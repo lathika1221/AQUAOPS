@@ -1,0 +1,30 @@
+{
+  "TargetMetadata": { "SupportLobs": true, "LimitedSizeLobMode": true, "LobMaxSize": 64 },
+  "FullLoadSettings": { "TargetTablePrepMode": "DROP_AND_CREATE", "MaxFullLoadSubTasks": 4, "CommitRate": 10000 },
+  "Logging": {
+    "EnableLogging": true,
+    "LogComponents": [
+      { "Id": "SOURCE_CAPTURE", "Severity": "LOGGER_SEVERITY_DEFAULT" },
+      { "Id": "TARGET_APPLY", "Severity": "LOGGER_SEVERITY_DEFAULT" },
+      { "Id": "VALIDATOR_EXT", "Severity": "LOGGER_SEVERITY_DEFAULT" }
+    ]
+  },
+  "ValidationSettings": {
+    "EnableValidation": true,
+    "ValidationMode": "ROW_LEVEL",
+    "ThreadCount": 2,
+    "FailureMaxCount": 10000,
+    "HandleCollationDiff": false,
+    "RecordFailureDelayLimitInMinutes": 0
+  },
+  "ChangeProcessingTuning": { "BatchApplyEnabled": false, "MinTransactionSize": 1000, "CommitTimeout": 1 },
+  "ErrorBehavior": {
+    "DataErrorPolicy": "LOG_ERROR",
+    "ApplyErrorDeletePolicy": "LOG_ERROR",
+    "ApplyErrorInsertPolicy": "LOG_ERROR",
+    "ApplyErrorUpdatePolicy": "LOG_ERROR",
+    "TableErrorPolicy": "SUSPEND_TABLE",
+    "RecoverableErrorCount": 5,
+    "RecoverableErrorInterval": 5
+  }
+}

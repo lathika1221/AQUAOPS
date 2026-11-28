@@ -1,0 +1,76 @@
+# Exported to the AQUAOPS_* environment variables by scripts/p2_env_from_terraform.sh
+output "env" {
+  value = var.env
+}
+
+output "region" {
+  value = var.region
+}
+
+output "lake_bucket" {
+  value = module.lake.lake_bucket
+}
+
+output "artifacts_bucket" {
+  value = module.lake.artifacts_bucket
+}
+
+output "logs_bucket" {
+  value = module.lake.logs_bucket
+}
+
+output "kinesis_stream" {
+  value = module.kinesis.stream_name
+}
+
+output "state_table" {
+  value = module.dynamodb.state_table
+}
+
+output "ledger_table" {
+  value = module.dynamodb.ledger_table
+}
+
+output "ecr_repository_url" {
+  value = module.lambda.ecr_repository_url
+}
+
+output "glue_databases" {
+  value = module.glue.database_names
+}
+
+output "glue_jobs" {
+  value = module.glue.job_names
+}
+
+output "emr_application_id" {
+  value = module.emr_serverless.application_id
+}
+
+output "emr_ecr_repository_url" {
+  value = module.emr_serverless.ecr_repository_url
+}
+
+output "emr_runtime_role_arn" {
+  value = module.iam.emr_runtime_role_arn
+}
+
+output "aurora_cluster_arn" {
+  value = try(module.aurora[0].cluster_arn, null)
+}
+
+output "aurora_secret_arn" {
+  value = try(module.aurora[0].master_secret_arn, null)
+}
+
+output "dms_task_arn" {
+  value = module.dms.replication_task_arn
+}
+
+output "redshift_workgroup" {
+  value = module.redshift.workgroup_name
+}
+
+output "alerts_topic_arn" {
+  value = module.observability.alerts_topic_arn
+}
