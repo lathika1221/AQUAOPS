@@ -31,6 +31,9 @@ def _metric(cw: Any, ns: str, name: str, dims: dict[str, str], stat: str, minute
 
 
 def emr_job_driver(lake_root: str, start: str, end: str, cs: str, ce: str) -> dict[str, Any]:
+    """Job driver for the EMR Serverless application. Python 3.12 and the P0/P1 dependencies
+    come from the custom application image (docker/emr.Dockerfile); the repository code is
+    shipped as a zip so a code change does not need an image rebuild."""
     art = os.environ.get("AQUAOPS_ARTIFACTS_URI", "s3://unset")
     return {"sparkSubmit": {
         "entryPoint": f"{art}/jobs/emr_backfill_reconcile.py",
@@ -38,11 +41,9 @@ def emr_job_driver(lake_root: str, start: str, end: str, cs: str, ce: str) -> di
                                 "--compare-end", ce, "--runtime", "emr", "--table-format", "iceberg"],
         # resource configuration for the measured workload (see docs/p2/SPARK.md for the sizing)
         "sparkSubmitParameters": " ".join([
-            f"--conf spark.archives={art}/env/aquaops_pyenv.tar.gz#environment",
-            "--conf spark.emr-serverless.driverEnv.PYSPARK_DRIVER_PYTHON=./environment/bin/python",
-            "--conf spark.emr-serverless.driverEnv.PYSPARK_PYTHON=./environment/bin/python",
-            "--conf spark.executorEnv.PYSPARK_PYTHON=./environment/bin/python",
             f"--conf spark.submit.pyFiles={art}/pkg/aquaops_src.zip",
+            "--conf spark.emr-serverless.driverEnv.PYSPARK_PYTHON=/usr/local/bin/python3.12",
+            "--conf spark.executorEnv.PYSPARK_PYTHON=/usr/local/bin/python3.12",
             "--conf spark.driver.cores=2 --conf spark.driver.memory=4g",
             "--conf spark.executor.cores=4 --conf spark.executor.memory=8g",
             "--conf spark.dynamicAllocation.enabled=true --conf spark.dynamicAllocation.maxExecutors=4",

@@ -1,0 +1,4 @@
+# dbt in its own virtualenv (its pins conflict with Airflow's)
+dbt-core==1.12.7
+dbt-postgres==1.11.0        # local stand-in for Redshift
+dbt-redshift==1.11.2        # AWS target (not exercised: no AWS account in P2 runs)

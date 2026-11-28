@@ -1,0 +1,11 @@
+# Lambda runtime: the P0/P1 scientific pins (the P1 processor imports the P0 evaluation
+# package, which imports matplotlib and scikit-learn) without Kafka, PostgreSQL or the dashboard.
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+PyYAML==6.0.3
+requests==2.34.2
+boto3==1.44.13
+awslambdaric==4.2.3
