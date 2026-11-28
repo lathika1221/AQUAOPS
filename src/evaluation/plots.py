@@ -62,7 +62,10 @@ def pd_curves(path: Path, df: pd.DataFrame, title: str, target: float) -> None:
         for det, g in sub.groupby("detector"):
             g = g.sort_values("leak_lph")
             g = g[g.leak_lph > 0]
-            ax.plot(g.leak_lph, g.pd, marker="o", markersize=3, linewidth=1.5, color=DETECTOR_COLOR.get(str(det), SERIES[3]), label=det)
+            col = DETECTOR_COLOR.get(str(det), SERIES[3])
+            if "pd_ci95_low" in g:
+                ax.fill_between(g.leak_lph, g.pd_ci95_low, g.pd_ci95_high, color=col, alpha=0.15, linewidth=0)
+            ax.plot(g.leak_lph, g.pd, marker="o", markersize=3, linewidth=1.5, color=col, label=det)
         ax.axhline(target, color=TEXT2, linewidth=0.7, linestyle="--")
         ax.set_xscale("log")
         ax.set_ylim(-0.02, 1.02)
@@ -88,16 +91,21 @@ def sensitivity_plot(path: Path, mdl: pd.DataFrame, scenarios: Sequence[str], ti
     for ax, det in zip(axes.ravel(), dets):
         for i, (site, mode) in enumerate(combos):
             g = mdl[(mdl.detector == det) & (mdl.site == site) & (mdl["mode"] == mode)].set_index("scenario").reindex(scenarios)
-            ax.plot(x, g.mdl_lph, marker="o", markersize=4, linewidth=1.5, color=SERIES[i % len(SERIES)], label=f"{site}/{mode}")
+            col = SERIES[i % len(SERIES)]
+            xo = x + (i - len(combos) / 2) * 0.04
+            ax.plot(xo, g.mdl_point_lph, marker="o", markersize=4, linewidth=1.2, color=col, label=f"{site}/{mode}")
+            lo = g.mdl_optimistic_lph.fillna(g.mdl_point_lph)
+            hi = g.mdl_conservative_lph.fillna(g.max_leak_tested_lph)
+            ax.vlines(xo, lo, hi, color=col, linewidth=1.0, alpha=0.6)
         ax.set_xticks(x, scenarios, fontsize=8)
-        if (mdl[mdl.detector == det].mdl_lph > 0).any():
+        if (mdl[mdl.detector == det].mdl_point_lph > 0).any():
             ax.set_yscale("log")
             ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
             ax.yaxis.set_minor_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}" if str(int(v))[0] in "25" else ""))
         else:
             ax.text(0.5, 0.5, "target not reached in tested range", transform=ax.transAxes, ha="center", fontsize=8, color=TEXT2)
         ax.set_title(det, loc="left", fontsize=9, color=TEXT)
-        ax.set_ylabel("MDL (L/h); gaps = not reached", fontsize=8, color=TEXT2)
+        ax.set_ylabel("MDL (L/h): point, bar = Wilson bracket", fontsize=8, color=TEXT2)
         _style(ax)
     axes[0, 0].legend(fontsize=6, frameon=False)
     fig.suptitle(title, x=0.01, ha="left", fontsize=11, color=TEXT)

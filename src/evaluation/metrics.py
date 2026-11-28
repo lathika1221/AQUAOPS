@@ -5,7 +5,7 @@ from typing import Sequence
 
 import numpy as np
 import pandas as pd
-from numpy.typing import NDArray
+from numpy.typing import ArrayLike, NDArray
 
 from faults.events import FaultEvent
 
@@ -122,3 +122,64 @@ def false_positive_breakdown(alarm: B, label: B, normal_event: B, recovery: B) -
     return {"fp_hours": int(fp.sum()), "fp_in_normal_event": int((fp & normal_event).sum()),
             "fp_in_post_fault_recovery": int((fp & recovery & ~normal_event).sum()),
             "fp_elsewhere": int((fp & ~recovery & ~normal_event).sum())}
+
+
+def wilson_interval(k: ArrayLike, n: ArrayLike, z: float = 1.96) -> tuple[F, F]:
+    """Wilson score interval for a binomial proportion (default 95 %)."""
+    k = np.asarray(k, float)
+    n = np.asarray(n, float)
+    p = np.where(n > 0, k / np.maximum(n, 1), np.nan)
+    den = 1 + z**2 / n
+    centre = (p + z**2 / (2 * n)) / den
+    half = z * np.sqrt(p * (1 - p) / n + z**2 / (4 * n**2)) / den
+    return np.clip(centre - half, 0, 1), np.clip(centre + half, 0, 1)
+
+
+def _sustained_index(values: F, target: float) -> int | None:
+    """First index i with values[j] >= target for every j >= i (a sustained crossing)."""
+    ok = np.asarray(values) >= target
+    if not ok[-1]:
+        return None
+    i = len(ok) - 1
+    while i > 0 and ok[i - 1]:
+        i -= 1
+    return i
+
+
+def mdl_analysis(magnitudes: ArrayLike, detected: ArrayLike, n: ArrayLike, target: float, z: float = 1.96) -> dict[str, object]:
+    """Minimum detectable leak with sampling uncertainty.
+
+    * ``mdl_point``: first crossing of an isotonic (monotone non-decreasing, n-weighted)
+      fit of the empirical P_d curve, linearly interpolated between grid points.
+    * ``mdl_optimistic`` / ``mdl_conservative``: smallest grid magnitude from which the
+      Wilson upper / lower bound stays >= target at every larger tested magnitude.
+    * ``status``: "established" if the conservative bound is reached on the grid,
+      "unstable" if only the point estimate or optimistic bound is, "not_reached" otherwise.
+    Magnitude 0 is excluded from the search.
+    """
+    from sklearn.isotonic import IsotonicRegression
+
+    m = np.asarray(magnitudes, float)
+    k = np.asarray(detected, float)
+    nn = np.asarray(n, float)
+    keep = m > 0
+    m, k, nn = m[keep], k[keep], nn[keep]
+    o = np.argsort(m)
+    m, k, nn = m[o], k[o], nn[o]
+    p = k / nn
+    lo, hi = wilson_interval(k, nn, z)
+    iso = IsotonicRegression(increasing=True, y_min=0, y_max=1).fit(m, p, sample_weight=nn).predict(m)
+    i = _sustained_index(iso, target)
+    if i is None:
+        point = float("nan")
+    elif i == 0 or iso[i] == iso[i - 1]:
+        point = float(m[i])
+    else:
+        point = float(m[i - 1] + (target - iso[i - 1]) * (m[i] - m[i - 1]) / (iso[i] - iso[i - 1]))
+    i_lo, i_hi = _sustained_index(lo, target), _sustained_index(hi, target)
+    cons = float(m[i_lo]) if i_lo is not None else float("nan")
+    opt = float(m[i_hi]) if i_hi is not None else float("nan")
+    status = "established" if np.isfinite(cons) else ("unstable" if np.isfinite(point) or np.isfinite(opt) else "not_reached")
+    n_viol = int(np.sum(np.diff(p) < 0))
+    return {"mdl_point": point, "mdl_optimistic": opt, "mdl_conservative": cons, "status": status,
+            "n_monotonicity_violations": n_viol}

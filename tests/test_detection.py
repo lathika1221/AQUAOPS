@@ -70,3 +70,23 @@ def test_physics_detector_finds_injected_offset():
     st = StaticThreshold().fit(feats(0.0))
     st.calibrate(feats(0.0), 1.0)
     assert np.isfinite(st.threshold)
+
+
+def test_wilson_and_mdl_analysis():
+    from evaluation.metrics import mdl_analysis, wilson_interval
+
+    lo, hi = wilson_interval(np.array([0, 20, 40]), np.array([40, 40, 40]))
+    assert lo[0] == 0 and hi[2] == 1 and lo[1] < 0.5 < hi[1]
+    assert lo[2] == pytest.approx(0.9124, abs=1e-3)           # 40/40 -> Wilson lower bound ~0.912
+    m = [0, 100, 200, 400, 800, 1600]
+    n = [200] * 6
+    # non-monotone curve: dips below target after first crossing
+    k = [10, 40, 186, 176, 200, 200]
+    r = mdl_analysis(m, k, n, 0.9)
+    assert r["n_monotonicity_violations"] == 1
+    assert 100 < r["mdl_point"] <= 400                         # isotonic fit pools the dip (0.93, 0.88 -> 0.905)
+    assert r["mdl_conservative"] == 800 and r["status"] == "established"
+    weak = mdl_analysis(m, [0, 1, 2, 3, 4, 37], [40] * 6, 0.9)
+    assert weak["status"] == "unstable" and np.isnan(weak["mdl_conservative"])
+    none = mdl_analysis(m, [0, 1, 2, 3, 4, 5], [40] * 6, 0.9)
+    assert none["status"] == "not_reached"

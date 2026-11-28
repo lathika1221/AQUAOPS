@@ -189,13 +189,20 @@ def climate_rows(real: Realisation, wdf: pd.DataFrame) -> list[dict[str, Any]]:
             "it_energy_mwh": it_mwh, "compressor_mwh": g.w_compressor_kw.sum() / 1000.0,
             "pumps_mwh": (g.p_chw_pump_kw + g.p_cw_pump_kw).sum() / 1000.0,
             "fans_mwh": (g.p_tower_fan_kw + g.p_dry_fan_kw).sum() / 1000.0, "cooling_energy_mwh": cool,
-            "pue_energy_weighted": (it_mwh + cool) / it_mwh, "cop_mean": float(np.nanmean(g.cop)) if g.cop.notna().any() else np.nan,
+            # not facility PUE: excludes UPS / power distribution / other overheads
+            "pue_cooling_boundary_proxy": (it_mwh + cool) / it_mwh, "cop_mean": float(np.nanmean(g.cop)) if g.cop.notna().any() else np.nan,
             "withdrawal_m3": led.withdrawal_kg * to_m3, "discharge_m3": led.discharge_kg * to_m3,
             "consumption_m3": led.consumption_kg * to_m3, "evaporation_m3": led.evaporation_kg * to_m3, "drift_m3": led.drift_kg * to_m3,
-            "wue_consumption_l_per_kwh_it": led.consumption_kg * to_m3 * 1000.0 / (it_mwh * 1000.0),
-            "wue_withdrawal_l_per_kwh_it": led.withdrawal_kg * to_m3 * 1000.0 / (it_mwh * 1000.0),
+            # Site WUE (The Green Grid boundary: site water usage = makeup/withdrawal, incl. evaporation,
+            # blowdown and drift) vs net consumptive intensity (evaporation + drift + leak, excl. blowdown)
+            "site_wue_l_per_kwh_it": led.withdrawal_kg * to_m3 * 1000.0 / (it_mwh * 1000.0),
+            "consumptive_intensity_l_per_kwh_it": led.consumption_kg * to_m3 * 1000.0 / (it_mwh * 1000.0),
             "dry_only_hours": int(((g.q_tower_kw <= 0) & (g.q_dry_kw > 0)).sum()),
-            "supply_setpoint_exceeded_hours": int(g.supply_exceeded.sum()), "mean_coc": g.coc.mean(),
+            "thermally_infeasible_hours": int(g.supply_exceeded.sum()),
+            "supply_shortfall_max_k": float(g.supply_shortfall_c.max()),
+            "supply_shortfall_mean_k_when_infeasible": float(g.supply_shortfall_c[g.supply_exceeded].mean()) if g.supply_exceeded.any() else 0.0,
+            "supply_shortfall_kelvin_hours": float(g.supply_shortfall_c.sum()),
+            "mean_coc": g.coc.mean(),
         })
     return out
 
@@ -228,7 +235,7 @@ def run(config_path: str | Path, quick: bool = False, sites: list[str] | None = 
     weather_meta: dict[str, Any] = {}
     climate, ev_rows, pm_rows, fa_rows, mc_frames, fc_frames, thr_rows = [], [], [], [], [], [], []
     for site in site_list:
-        wdf, meta = load_site_weather(Path(wcfg["cache_dir"]), site, wcfg["start_date"], wcfg["end_date"])
+        wdf, meta = load_site_weather(Path(wcfg["cache_dir"]), site, wcfg["start_date"], wcfg["end_date"], wcfg["model"])
         weather_meta[site] = meta
         splits = split_indices(wdf["time_utc"], cfg)
         te = splits["test"]
@@ -317,21 +324,32 @@ def run(config_path: str | Path, quick: bool = False, sites: list[str] | None = 
     mc = pd.concat(mc_frames, ignore_index=True)
     mc.to_csv(rep_dir / "monte_carlo_episodes.csv.gz", index=False)
     pdc = (mc.groupby(["site", "mode", "scenario", "detector", "leak_lph"])
-           .agg(pd=("detected", "mean"), n=("detected", "size"), median_delay_h=("delay_h", "median")).reset_index())
+           .agg(pd=("detected", "mean"), k=("detected", "sum"), n=("detected", "size"), median_delay_h=("delay_h", "median"))
+           .reset_index())
+    pdc["pd_ci95_low"], pdc["pd_ci95_high"] = M.wilson_interval(pdc.k, pdc.n)
     pdc.to_csv(rep_dir / "detection_probability_by_leak.csv", index=False)
+    fa_summary = (fa_df.groupby(["site", "mode", "scenario", "detector"]).false_alarms_per_30d_clean_test
+                  .agg(["mean", "min", "max", "count"]).reset_index()
+                  .rename(columns={"mean": "fa_mean_per_30d", "min": "fa_min_per_30d", "max": "fa_max_per_30d", "count": "n_realisations"}))
+    fa_summary.to_csv(rep_dir / "false_alarms_summary.csv", index=False)
     mdl_rows = []
     for (site, mode, scen, det), g in pdc.groupby(["site", "mode", "scenario", "detector"]):
         g = g.sort_values("leak_lph")
-        mdl = M.minimum_detectable(g.leak_lph.to_numpy(), g.pd.to_numpy(), target)
+        r = M.mdl_analysis(g.leak_lph.to_numpy(), g.k.to_numpy(), g.n.to_numpy(), target)
         fa = fa_df[(fa_df.site == site) & (fa_df["mode"] == mode) & (fa_df.scenario == scen) & (fa_df.detector == det)]
         c = clim[(clim.site == site) & (clim["mode"] == mode) & (clim.year == test_year)]
         mean_mk = float(c.withdrawal_m3.iloc[0] / c.hours.iloc[0] * 1000.0) if len(c) else np.nan
+        pt = float(r["mdl_point"])  # type: ignore[arg-type]
+        z0 = g[g.leak_lph == 0]
         mdl_rows.append({"site": site, "mode": mode, "scenario": scen, "detector": det, "pd_target": target,
+                         "mdl_status": r["status"], "mdl_point_lph": pt, "mdl_optimistic_lph": r["mdl_optimistic"],
+                         "mdl_conservative_lph": r["mdl_conservative"], "n_monotonicity_violations": r["n_monotonicity_violations"],
+                         "episodes_per_level": int(g.n.iloc[0]), "mean_makeup_lph": mean_mk,
+                         "mdl_point_pct_of_mean_makeup": pt / mean_mk * 100 if np.isfinite(pt) and mean_mk > 0 else np.nan,
+                         "pd_at_zero_leak": float(z0.pd.iloc[0]) if len(z0) else np.nan,
                          "fa_target_per_30d": cfg["detection"]["false_alarm_target_per_30d"],
-                         "fa_achieved_clean_test_per_30d": float(fa.false_alarms_per_30d_clean_test.mean()) if len(fa) else np.nan,
-                         "pd_at_zero_leak": float(g[g.leak_lph == 0].pd.iloc[0]) if (g.leak_lph == 0).any() else np.nan,
-                         "mdl_lph": mdl, "mean_makeup_lph": mean_mk,
-                         "mdl_pct_of_mean_makeup": mdl / mean_mk * 100 if np.isfinite(mdl) and mean_mk > 0 else np.nan,
+                         "fa_clean_test_mean_per_30d": float(fa.false_alarms_per_30d_clean_test.mean()) if len(fa) else np.nan,
+                         "fa_clean_test_max_per_30d": float(fa.false_alarms_per_30d_clean_test.max()) if len(fa) else np.nan,
                          "max_leak_tested_lph": float(g.leak_lph.max())})
     mdl_df = pd.DataFrame(mdl_rows)
     mdl_df.to_csv(rep_dir / "minimum_detectable_leak.csv", index=False)

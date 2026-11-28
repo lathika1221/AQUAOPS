@@ -25,7 +25,7 @@ def small(tmp_path_factory):
 def test_realisation_is_seed_deterministic(small):
     _, cfg = small
     fac = Facility.from_cfg(cfg)
-    w, _ = load_site_weather(Path(cfg["weather"]["cache_dir"]), "testsite", cfg["weather"]["start_date"], cfg["weather"]["end_date"])
+    w, _ = load_site_weather(Path(cfg["weather"]["cache_dir"]), "testsite", cfg["weather"]["start_date"], cfg["weather"]["end_date"], cfg["weather"]["model"])
     a = build_realisation(cfg, fac, "testsite", w, "chiller_tower", "typical", 0)
     b = build_realisation(cfg, fac, "testsite", w, "chiller_tower", "typical", 0)
     c = build_realisation(cfg, fac, "testsite", w, "chiller_tower", "typical", 1)

@@ -50,7 +50,7 @@ def small_config(tmp: Path, days: int = 45) -> tuple[Path, dict[str, Any]]:
     w = analytic_weather(cfg["weather"]["start_date"], cfg["weather"]["end_date"], 22, 8, 50)
     raw = Path(cfg["weather"]["cache_dir"])
     raw.mkdir(parents=True, exist_ok=True)
-    csv, meta = cache_paths(raw, "testsite", cfg["weather"]["start_date"], cfg["weather"]["end_date"])
+    csv, meta = cache_paths(raw, "testsite", cfg["weather"]["start_date"], cfg["weather"]["end_date"], cfg["weather"]["model"])
     w.to_csv(csv, index=False)
     meta.write_text(json.dumps({"source": "TEST FIXTURE (analytic, not weather data)", "synthetic": True}))
     p = tmp / "cfg.yaml"
