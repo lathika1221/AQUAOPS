@@ -1,0 +1,22 @@
+event_id,fault_type,start_idx,end_idx,severity,is_fault,site,mode,severity_units,start_time_utc,end_time_utc,synthetic,extra_power_mult
+chennai-chiller_tower-020,leak,17693,17765,2398.0744,True,chennai,chiller_tower,L/h,2024-01-08 05:00:00,2024-01-11 05:00:00,True,
+chennai-chiller_tower-004,makeup_meter_drift,18103,18289,-1.6141,True,chennai,chiller_tower,pct_per_day,2024-01-25 07:00:00,2024-02-02 01:00:00,True,
+chennai-chiller_tower-003,leak,18728,18845,1476.5219,True,chennai,chiller_tower,L/h,2024-02-20 08:00:00,2024-02-25 05:00:00,True,
+chennai-chiller_tower-013,makeup_meter_drift,19677,19854,-2.3276,True,chennai,chiller_tower,pct_per_day,2024-03-30 21:00:00,2024-04-07 06:00:00,True,
+chennai-chiller_tower-015,leak,19990,20036,1470.2187,True,chennai,chiller_tower,L/h,2024-04-12 22:00:00,2024-04-14 20:00:00,True,
+chennai-chiller_tower-012,leak,20771,20858,2177.9595,True,chennai,chiller_tower,L/h,2024-05-15 11:00:00,2024-05-19 02:00:00,True,
+chennai-chiller_tower-005,fan_staging,21218,21271,0.9716,False,chennai,chiller_tower,f_evap_multiplier,2024-06-03 02:00:00,2024-06-05 07:00:00,True,1.295799528532526
+chennai-chiller_tower-018,fan_staging,21322,21411,0.957,False,chennai,chiller_tower,f_evap_multiplier,2024-06-07 10:00:00,2024-06-11 03:00:00,True,1.2862131427274195
+chennai-chiller_tower-000,leak,21576,21614,2719.7208,True,chennai,chiller_tower,L/h,2024-06-18 00:00:00,2024-06-19 14:00:00,True,
+chennai-chiller_tower-002,makeup_meter_drift,22062,22299,-1.8685,True,chennai,chiller_tower,pct_per_day,2024-07-08 06:00:00,2024-07-18 03:00:00,True,
+chennai-chiller_tower-010,stuck_blowdown,22353,22417,0.3294,True,chennai,chiller_tower,valve_open_fraction,2024-07-20 09:00:00,2024-07-23 01:00:00,True,
+chennai-chiller_tower-016,fan_staging,22587,22749,0.9519,False,chennai,chiller_tower,f_evap_multiplier,2024-07-30 03:00:00,2024-08-05 21:00:00,True,1.2401297834124148
+chennai-chiller_tower-014,leak,23234,23300,875.7435,True,chennai,chiller_tower,L/h,2024-08-26 02:00:00,2024-08-28 20:00:00,True,
+chennai-chiller_tower-001,stuck_blowdown,23598,23633,0.5871,True,chennai,chiller_tower,valve_open_fraction,2024-09-10 06:00:00,2024-09-11 17:00:00,True,
+chennai-chiller_tower-019,fan_staging,23884,23925,0.9605,False,chennai,chiller_tower,f_evap_multiplier,2024-09-22 04:00:00,2024-09-23 21:00:00,True,1.3045135276354456
+chennai-chiller_tower-009,leak,24012,24116,2247.77,True,chennai,chiller_tower,L/h,2024-09-27 12:00:00,2024-10-01 20:00:00,True,
+chennai-chiller_tower-006,leak,24809,24891,1453.2632,True,chennai,chiller_tower,L/h,2024-10-30 17:00:00,2024-11-03 03:00:00,True,
+chennai-chiller_tower-008,stuck_blowdown,25216,25279,0.0,True,chennai,chiller_tower,valve_open_fraction,2024-11-16 16:00:00,2024-11-19 07:00:00,True,
+chennai-chiller_tower-011,leak,25331,25400,2151.1086,True,chennai,chiller_tower,L/h,2024-11-21 11:00:00,2024-11-24 08:00:00,True,
+chennai-chiller_tower-007,stuck_blowdown,25914,25999,0.3999,True,chennai,chiller_tower,valve_open_fraction,2024-12-15 18:00:00,2024-12-19 07:00:00,True,
+chennai-chiller_tower-017,leak,26091,26147,694.6909,True,chennai,chiller_tower,L/h,2024-12-23 03:00:00,2024-12-25 11:00:00,True,

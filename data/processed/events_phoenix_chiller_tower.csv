@@ -1,0 +1,22 @@
+event_id,fault_type,start_idx,end_idx,severity,is_fault,site,mode,severity_units,start_time_utc,end_time_utc,synthetic,extra_power_mult
+phoenix-chiller_tower-007,leak,18406,18512,1667.713,True,phoenix,chiller_tower,L/h,2024-02-06 22:00:00,2024-02-11 08:00:00,True,
+phoenix-chiller_tower-004,leak,18723,18759,2544.604,True,phoenix,chiller_tower,L/h,2024-02-20 03:00:00,2024-02-21 15:00:00,True,
+phoenix-chiller_tower-000,makeup_meter_drift,19219,19445,-2.3615,True,phoenix,chiller_tower,pct_per_day,2024-03-11 19:00:00,2024-03-21 05:00:00,True,
+phoenix-chiller_tower-012,leak,19496,19546,2072.391,True,phoenix,chiller_tower,L/h,2024-03-23 08:00:00,2024-03-25 10:00:00,True,
+phoenix-chiller_tower-010,stuck_blowdown,19710,19775,0.0,True,phoenix,chiller_tower,valve_open_fraction,2024-04-01 06:00:00,2024-04-03 23:00:00,True,
+phoenix-chiller_tower-017,makeup_meter_drift,20009,20090,2.866,True,phoenix,chiller_tower,pct_per_day,2024-04-13 17:00:00,2024-04-17 02:00:00,True,
+phoenix-chiller_tower-008,fan_staging,20415,20474,0.9777,False,phoenix,chiller_tower,f_evap_multiplier,2024-04-30 15:00:00,2024-05-03 02:00:00,True,1.4094152357157608
+phoenix-chiller_tower-006,leak,20715,20802,1065.8402,True,phoenix,chiller_tower,L/h,2024-05-13 03:00:00,2024-05-16 18:00:00,True,
+phoenix-chiller_tower-016,leak,21352,21382,1817.6649,True,phoenix,chiller_tower,L/h,2024-06-08 16:00:00,2024-06-09 22:00:00,True,
+phoenix-chiller_tower-003,leak,22163,22266,1251.6409,True,phoenix,chiller_tower,L/h,2024-07-12 11:00:00,2024-07-16 18:00:00,True,
+phoenix-chiller_tower-013,stuck_blowdown,22314,22374,0.4577,True,phoenix,chiller_tower,valve_open_fraction,2024-07-18 18:00:00,2024-07-21 06:00:00,True,
+phoenix-chiller_tower-018,makeup_meter_drift,22555,22743,1.5604,True,phoenix,chiller_tower,pct_per_day,2024-07-28 19:00:00,2024-08-05 15:00:00,True,
+phoenix-chiller_tower-005,leak,23302,23419,545.9778,True,phoenix,chiller_tower,L/h,2024-08-28 22:00:00,2024-09-02 19:00:00,True,
+phoenix-chiller_tower-011,leak,23730,23812,657.6027,True,phoenix,chiller_tower,L/h,2024-09-15 18:00:00,2024-09-19 04:00:00,True,
+phoenix-chiller_tower-020,leak,24003,24116,503.4446,True,phoenix,chiller_tower,L/h,2024-09-27 03:00:00,2024-10-01 20:00:00,True,
+phoenix-chiller_tower-009,fan_staging,24165,24328,0.9662,False,phoenix,chiller_tower,f_evap_multiplier,2024-10-03 21:00:00,2024-10-10 16:00:00,True,1.4039537417676422
+phoenix-chiller_tower-002,fan_staging,24501,24554,0.9541,False,phoenix,chiller_tower,f_evap_multiplier,2024-10-17 21:00:00,2024-10-20 02:00:00,True,1.369745231938839
+phoenix-chiller_tower-001,stuck_blowdown,25047,25122,0.0,True,phoenix,chiller_tower,valve_open_fraction,2024-11-09 15:00:00,2024-11-12 18:00:00,True,
+phoenix-chiller_tower-015,leak,25191,25231,1375.619,True,phoenix,chiller_tower,L/h,2024-11-15 15:00:00,2024-11-17 07:00:00,True,
+phoenix-chiller_tower-014,fan_staging,25469,25514,0.9574,False,phoenix,chiller_tower,f_evap_multiplier,2024-11-27 05:00:00,2024-11-29 02:00:00,True,1.472576430549987
+phoenix-chiller_tower-019,stuck_blowdown,25743,25780,0.6448,True,phoenix,chiller_tower,valve_open_fraction,2024-12-08 15:00:00,2024-12-10 04:00:00,True,

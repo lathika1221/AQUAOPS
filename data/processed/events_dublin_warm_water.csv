@@ -1,0 +1,22 @@
+event_id,fault_type,start_idx,end_idx,severity,is_fault,site,mode,severity_units,start_time_utc,end_time_utc,synthetic,extra_power_mult
+dublin-warm_water-004,leak,17745,17861,1791.0891,True,dublin,warm_water,L/h,2024-01-10 09:00:00,2024-01-15 05:00:00,True,
+dublin-warm_water-014,leak,18326,18361,2133.8455,True,dublin,warm_water,L/h,2024-02-03 14:00:00,2024-02-05 01:00:00,True,
+dublin-warm_water-018,fan_staging,18612,18700,0.9603,False,dublin,warm_water,f_evap_multiplier,2024-02-15 12:00:00,2024-02-19 04:00:00,True,1.2328725720444926
+dublin-warm_water-006,stuck_blowdown,18761,18832,0.0,True,dublin,warm_water,valve_open_fraction,2024-02-21 17:00:00,2024-02-24 16:00:00,True,
+dublin-warm_water-007,makeup_meter_drift,19322,19434,-1.7476,True,dublin,warm_water,pct_per_day,2024-03-16 02:00:00,2024-03-20 18:00:00,True,
+dublin-warm_water-005,leak,20175,20239,363.5824,True,dublin,warm_water,L/h,2024-04-20 15:00:00,2024-04-23 07:00:00,True,
+dublin-warm_water-010,stuck_blowdown,20596,20662,0.0,True,dublin,warm_water,valve_open_fraction,2024-05-08 04:00:00,2024-05-10 22:00:00,True,
+dublin-warm_water-019,leak,20902,21003,1935.3035,True,dublin,warm_water,L/h,2024-05-20 22:00:00,2024-05-25 03:00:00,True,
+dublin-warm_water-020,leak,21333,21375,319.6546,True,dublin,warm_water,L/h,2024-06-07 21:00:00,2024-06-09 15:00:00,True,
+dublin-warm_water-002,stuck_blowdown,21722,21799,0.0,True,dublin,warm_water,valve_open_fraction,2024-06-24 02:00:00,2024-06-27 07:00:00,True,
+dublin-warm_water-013,leak,22154,22187,825.5029,True,dublin,warm_water,L/h,2024-07-12 02:00:00,2024-07-13 11:00:00,True,
+dublin-warm_water-017,makeup_meter_drift,22915,23076,0.8985,True,dublin,warm_water,pct_per_day,2024-08-12 19:00:00,2024-08-19 12:00:00,True,
+dublin-warm_water-016,stuck_blowdown,23633,23668,0.5644,True,dublin,warm_water,valve_open_fraction,2024-09-11 17:00:00,2024-09-13 04:00:00,True,
+dublin-warm_water-003,makeup_meter_drift,23871,23963,-0.7616,True,dublin,warm_water,pct_per_day,2024-09-21 15:00:00,2024-09-25 11:00:00,True,
+dublin-warm_water-008,fan_staging,24068,24151,0.9578,False,dublin,warm_water,f_evap_multiplier,2024-09-29 20:00:00,2024-10-03 07:00:00,True,1.2570041292721104
+dublin-warm_water-011,fan_staging,24214,24247,0.9727,False,dublin,warm_water,f_evap_multiplier,2024-10-05 22:00:00,2024-10-07 07:00:00,True,1.2847190433641593
+dublin-warm_water-001,fan_staging,24849,24920,0.9693,False,dublin,warm_water,f_evap_multiplier,2024-11-01 09:00:00,2024-11-04 08:00:00,True,1.3682532040143063
+dublin-warm_water-000,leak,25055,25095,2726.771,True,dublin,warm_water,L/h,2024-11-09 23:00:00,2024-11-11 15:00:00,True,
+dublin-warm_water-012,leak,25361,25459,378.4808,True,dublin,warm_water,L/h,2024-11-22 17:00:00,2024-11-26 19:00:00,True,
+dublin-warm_water-015,leak,25848,25919,1126.0133,True,dublin,warm_water,L/h,2024-12-13 00:00:00,2024-12-15 23:00:00,True,
+dublin-warm_water-009,leak,26113,26200,2848.6036,True,dublin,warm_water,L/h,2024-12-24 01:00:00,2024-12-27 16:00:00,True,

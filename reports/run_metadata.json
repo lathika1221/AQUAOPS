@@ -1,0 +1,163 @@
+{
+  "config": "experiments/p0.yaml",
+  "config_sha256": "fb0784cff43b5ac650acb7afc8b355c9ccebe03a95cb6a039e00416016d06caf",
+  "quick": false,
+  "seed": 20261130,
+  "git_commit": "963dd7c24f5771aee82e4480a354a9037f381c63",
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "pandas": "3.0.5",
+  "runtime_s": 382.9,
+  "sites": [
+    "phoenix",
+    "dublin",
+    "chennai"
+  ],
+  "weather": {
+    "phoenix": {
+      "source": "Open-Meteo Historical Weather API (reanalysis based, e.g. ERA5)",
+      "api_url": "https://archive-api.open-meteo.com/v1/archive",
+      "request_params": {
+        "latitude": 33.4484,
+        "longitude": -112.074,
+        "start_date": "2022-01-01",
+        "end_date": "2024-12-31",
+        "hourly": "temperature_2m,relative_humidity_2m,wet_bulb_temperature_2m,dew_point_2m,surface_pressure",
+        "timezone": "GMT"
+      },
+      "retrieval_date_utc": "2026-11-28T08:08:29+00:00",
+      "site": {
+        "key": "phoenix",
+        "name": "Phoenix, Arizona, USA",
+        "latitude": 33.4484,
+        "longitude": -112.074,
+        "local_tz": "America/Phoenix"
+      },
+      "returned_latitude": 33.427063,
+      "returned_longitude": -112.02719,
+      "returned_elevation_m": 333.0,
+      "timezone": "GMT",
+      "utc_offset_seconds": 0,
+      "period": {
+        "start": "2022-01-01",
+        "end": "2024-12-31"
+      },
+      "units": {
+        "time": "iso8601",
+        "t_db_c": "\u00b0C",
+        "rh_pct": "%",
+        "t_wb_c": "\u00b0C",
+        "t_dp_c": "\u00b0C",
+        "p_hpa": "hPa"
+      },
+      "wet_bulb_source": "open-meteo:wet_bulb_temperature_2m",
+      "n_rows": 26304,
+      "n_missing": {
+        "t_db_c": 0,
+        "rh_pct": 0,
+        "t_wb_c": 0,
+        "t_dp_c": 0,
+        "p_hpa": 0
+      },
+      "synthetic": false,
+      "n_interpolated_hours": 0
+    },
+    "dublin": {
+      "source": "Open-Meteo Historical Weather API (reanalysis based, e.g. ERA5)",
+      "api_url": "https://archive-api.open-meteo.com/v1/archive",
+      "request_params": {
+        "latitude": 53.3498,
+        "longitude": -6.2603,
+        "start_date": "2022-01-01",
+        "end_date": "2024-12-31",
+        "hourly": "temperature_2m,relative_humidity_2m,wet_bulb_temperature_2m,dew_point_2m,surface_pressure",
+        "timezone": "GMT"
+      },
+      "retrieval_date_utc": "2026-11-28T08:08:29+00:00",
+      "site": {
+        "key": "dublin",
+        "name": "Dublin, Ireland",
+        "latitude": 53.3498,
+        "longitude": -6.2603,
+        "local_tz": "Europe/Dublin"
+      },
+      "returned_latitude": 53.391914,
+      "returned_longitude": -6.171417,
+      "returned_elevation_m": 11.0,
+      "timezone": "GMT",
+      "utc_offset_seconds": 0,
+      "period": {
+        "start": "2022-01-01",
+        "end": "2024-12-31"
+      },
+      "units": {
+        "time": "iso8601",
+        "t_db_c": "\u00b0C",
+        "rh_pct": "%",
+        "t_wb_c": "\u00b0C",
+        "t_dp_c": "\u00b0C",
+        "p_hpa": "hPa"
+      },
+      "wet_bulb_source": "open-meteo:wet_bulb_temperature_2m",
+      "n_rows": 26304,
+      "n_missing": {
+        "t_db_c": 0,
+        "rh_pct": 0,
+        "t_wb_c": 0,
+        "t_dp_c": 0,
+        "p_hpa": 0
+      },
+      "synthetic": false,
+      "n_interpolated_hours": 0
+    },
+    "chennai": {
+      "source": "Open-Meteo Historical Weather API (reanalysis based, e.g. ERA5)",
+      "api_url": "https://archive-api.open-meteo.com/v1/archive",
+      "request_params": {
+        "latitude": 13.0827,
+        "longitude": 80.2707,
+        "start_date": "2022-01-01",
+        "end_date": "2024-12-31",
+        "hourly": "temperature_2m,relative_humidity_2m,wet_bulb_temperature_2m,dew_point_2m,surface_pressure",
+        "timezone": "GMT"
+      },
+      "retrieval_date_utc": "2026-11-28T08:08:30+00:00",
+      "site": {
+        "key": "chennai",
+        "name": "Chennai, India",
+        "latitude": 13.0827,
+        "longitude": 80.2707,
+        "local_tz": "Asia/Kolkata"
+      },
+      "returned_latitude": 13.110721,
+      "returned_longitude": 80.2459,
+      "returned_elevation_m": 12.0,
+      "timezone": "GMT",
+      "utc_offset_seconds": 0,
+      "period": {
+        "start": "2022-01-01",
+        "end": "2024-12-31"
+      },
+      "units": {
+        "time": "iso8601",
+        "t_db_c": "\u00b0C",
+        "rh_pct": "%",
+        "t_wb_c": "\u00b0C",
+        "t_dp_c": "\u00b0C",
+        "p_hpa": "hPa"
+      },
+      "wet_bulb_source": "open-meteo:wet_bulb_temperature_2m",
+      "n_rows": 26304,
+      "n_missing": {
+        "t_db_c": 0,
+        "rh_pct": 0,
+        "t_wb_c": 0,
+        "t_dp_c": 0,
+        "p_hpa": 0
+      },
+      "synthetic": false,
+      "n_interpolated_hours": 0
+    }
+  },
+  "synthetic_facility_data": true
+}
