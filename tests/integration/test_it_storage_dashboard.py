@@ -55,7 +55,7 @@ def test_stale_checkpoint_is_detected(dbs, loaded):
     p, repo = loaded["processor"], loaded["repo"]
     e = make_event(400, site="phoenix", mode="warm_water", variant="clean", t0=T0)
     res = p.process([Message("raw", 0, 400, key_of(e), payload(e))])
-    res.checkpoints[0]["expected_events_applied"] -= 1           # pretend another consumer advanced the stream
+    res.checkpoints[0]["expected_revision"] -= 1                 # pretend another consumer wrote the checkpoint
     with pytest.raises(StaleStateError):
         repo.write_batch(res.telemetry, res.scores, res.incidents.values(), res.dq, res.checkpoints)
     assert count(dbs, "telemetry_events") == 400                  # the whole transaction rolled back
@@ -114,3 +114,58 @@ def test_acknowledged_status_survives_reprocessing(dbs, loaded):
     c = connect(dbs["reader"])
     assert Q.incident(c, inc.incident_id.iloc[0])["status"] == "acknowledged"
     c.close()
+
+
+def test_concurrent_late_only_batches_cannot_overwrite_each_other(dbs, loaded):
+    """Regression: late-only batches do not advance events_applied but do change incident state and the Kafka
+    position, so two consumers holding the same checkpoint must not both succeed (revision check)."""
+    models = {("phoenix", "warm_water"): load_model("phoenix", "warm_water")}
+    repo_a, repo_b = Repository(connect(dbs["app"])), Repository(connect(dbs["app"]))
+    pa, pb = Processor(models, repo_a, "it-storage", "it-a"), Processor(models, repo_b, "it-storage", "it-b")
+    early = T0 - timedelta(hours=100)                                # hours before anything stored: late arrivals
+    late_a = make_event(90, site="phoenix", mode="warm_water", variant="clean", t0=early)
+    late_b = make_event(80, site="phoenix", mode="warm_water", variant="clean", t0=early)
+    msg_a, msg_b = Message("raw", 0, 5000, key_of(late_a), payload(late_a)), Message("raw", 0, 5001, key_of(late_b), payload(late_b))
+
+    def checkpoint():
+        with psycopg.connect(**dbs["owner"].connect_kwargs()) as c:  # type: ignore[arg-type]
+            return c.execute("SELECT revision, events_applied, incident_state FROM pipeline_checkpoints "
+                             "WHERE pipeline='it-storage'").fetchone()
+
+    rev0, applied0, _ = checkpoint()
+    try:
+        ra, rb = pa.process([msg_a]), pb.process([msg_b])           # both start from the same stored checkpoint
+        assert ra.counters.late == 1 and rb.counters.late == 1
+        assert ra.checkpoints[0]["events_applied"] == rb.checkpoints[0]["events_applied"] == applied0
+        repo_a.write_batch(ra.telemetry, ra.scores, ra.incidents.values(), ra.dq, ra.checkpoints)
+        pa.commit_state(ra)
+        with pytest.raises(StaleStateError):                         # stale writer rejected, whole batch rolled back
+            repo_b.write_batch(rb.telemetry, rb.scores, rb.incidents.values(), rb.dq, rb.checkpoints)
+        pb.drop_state()                                              # what the consumer does on StaleStateError
+        rb2 = pb.process([msg_b])
+        repo_b.write_batch(rb2.telemetry, rb2.scores, rb2.incidents.values(), rb2.dq, rb2.checkpoints)
+        pb.commit_state(rb2)
+    finally:
+        repo_a.conn.close()
+        repo_b.conn.close()
+
+    rev, applied, state = checkpoint()
+    assert rev == rev0 + 2 and applied == applied0                   # two writes, no detector updates for late events
+    dq_inc = state["open"]["data_quality"]
+    assert dq_inc["evidence"]["signals"]["late:out_of_order_or_late"] == 2   # neither late event's update was lost
+    with psycopg.connect(**dbs["owner"].connect_kwargs()) as c:  # type: ignore[arg-type]
+        n = c.execute("SELECT count(*) FROM data_quality_events WHERE category='late' AND event_id = ANY(%s)",
+                      ([late_a["event_id"], late_b["event_id"]],)).fetchone()[0]
+    assert n == 2
+
+
+def test_recommendations_must_stay_advisory(dbs, loaded):
+    """The database refuses a recommendation that does not require approval or names an automated action."""
+    with psycopg.connect(**dbs["owner"].connect_kwargs()) as c:  # type: ignore[arg-type]
+        iid = c.execute("SELECT incident_id FROM anomaly_incidents LIMIT 1").fetchone()[0]
+        for bad in ('{"steps": [], "approval_required": false, "automated_action": "none"}',
+                    '{"steps": [], "approval_required": true, "automated_action": "close blowdown valve"}',
+                    '{"steps": []}', '[]'):
+            with pytest.raises(psycopg.errors.CheckViolation):
+                with c.transaction():
+                    c.execute("UPDATE anomaly_incidents SET recommendations = %s::jsonb WHERE incident_id = %s", (bad, iid))

@@ -10,6 +10,7 @@ SHA-256 in `schema_migrations`; a changed, already-applied file is refused). All
 | V001 core schema | tables below, hypertables, indexes |
 | V002 roles and dashboard views | `aquaops_writer` / `aquaops_dashboard` group roles and grants, `telemetry_daily` continuous aggregate + refresh policy |
 | V003 consumer health DB latency | DB batch-latency percentiles on `consumer_health` |
+| V004 checkpoint revision and advisory check | `pipeline_checkpoints.revision` concurrency token; `recommendations_advisory_only` check on incidents |
 
 ## Tables
 
@@ -17,7 +18,7 @@ SHA-256 in `schema_migrations`; a changed, already-applied file is refused). All
 |---|---|---|---|
 | `telemetry_events` | hypertable, 30-day chunks on `event_time` | `(event_id, event_time)` | raw validated telemetry, exactly as received (+ `ingestion_time`, `processed_time`, `arrival_status`, Kafka partition/offset) |
 | `anomaly_scores` | hypertable, 30-day chunks | `(event_id, detector_version, event_time)` | detector output per event: score, threshold, status, alarm, warm-up flag, contributing residuals (JSONB), modelled evaporation and drift, data-quality status |
-| `anomaly_incidents` | table | `incident_id` (deterministic) | incidents with evidence and recommendations (JSONB); `requires_human_approval` is constrained `true`, `automated_action_taken` constrained `false` |
+| `anomaly_incidents` | table | `incident_id` (deterministic) | incidents with evidence and recommendations (JSONB); `requires_human_approval` is constrained `true`, `automated_action_taken` constrained `false`, and `recommendations` must be an object with `approval_required: true` and an `automated_action` starting with `none` (V004) |
 | `pipeline_checkpoints` | table | `(pipeline, stream_key)` | serialised detector and incident state per stream, model hash, last event, Kafka position |
 | `replay_runs` | table | `replay_id` | replay parameters, dataset files and SHA-256, publish counts and throughput |
 | `data_quality_events` | table | `dq_id` (deterministic) | rejections (DLQ), duplicates, late events, gaps |
@@ -35,9 +36,11 @@ this is still the logical identity of an event.
 
 `Repository.write_batch` is the only write path for the stream. One call = one transaction:
 
-1. lock this consumer's checkpoint rows (`SELECT ... FOR UPDATE`) and check `events_applied`
+1. lock this consumer's checkpoint rows (`SELECT ... FOR UPDATE`) and check that `revision`
    equals the value the consumer loaded (optimistic concurrency; otherwise `StaleStateError`
-   and the batch is reprocessed from the stored state);
+   and the batch is reprocessed from the stored state). `revision` increases on every
+   checkpoint write; `events_applied` alone is not enough because late-only batches change
+   incident state and the Kafka position without applying events to the detector;
 2. `INSERT ... ON CONFLICT DO NOTHING` telemetry, scores and data-quality rows;
 3. upsert incidents (`ON CONFLICT (incident_id) DO UPDATE`), never overwriting a human
    `acknowledged`/`closed` status;

@@ -26,8 +26,11 @@ class MemStore:
     def commit(self, res) -> None:
         self.ids |= {r["event_id"] for r in res.telemetry}
         for c in res.checkpoints:
-            self.cp[c["stream_key"]] = json.loads(json.dumps({k: c[k] for k in ("model_sha256", "events_applied", "detector_state",
-                                                                                 "incident_state")}, default=str))
+            stored = self.cp.get(c["stream_key"])
+            assert (stored["revision"] if stored else 0) == c["expected_revision"], "stale checkpoint"
+            self.cp[c["stream_key"]] = json.loads(json.dumps({**{k: c[k] for k in ("model_sha256", "events_applied", "detector_state",
+                                                                                   "incident_state")},
+                                                              "revision": c["expected_revision"] + 1}, default=str))
 
 
 def msgs(events, start_offset=0, partition=0):

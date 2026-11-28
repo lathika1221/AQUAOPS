@@ -41,7 +41,7 @@ before it could write it; the outage is visible in the consumer log and in the r
 
 ## 2. Integration tests against real Redpanda and TimescaleDB
 
-`make test-integration` (13 tests, passing locally and in the CI integration job) uses a hook
+`make test-integration` (15 tests, passing locally and in the CI integration job) uses a hook
 in the consumer to fail at exact points, so each case is deterministic:
 
 | case | test |
