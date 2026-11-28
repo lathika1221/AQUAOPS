@@ -63,6 +63,7 @@ Observed range over every realisation: 0.00 to 12.38 per 30 days. Per site/mode 
 * `mdl_optimistic_lph` / `mdl_conservative_lph`: smallest tested leak from which the 95 % Wilson upper / lower bound stays at or above the target for every larger tested leak.
 * `mdl_status`: `established` (conservative bound reached), `unstable` (only the point or optimistic bound reached: do not quote as a threshold), `not_reached`.
 * `pd_at_zero_leak` is the share of no-leak windows that alarmed anyway (false-detection floor).
+* **Interval qualification:** the Wilson intervals treat the 200 windows per leak size (40 windows x 5 facility realisations) as independent Bernoulli trials. Windows within one realisation share its sampled plant parameters, sensor biases and the site's 2024 weather, so they are correlated. These are **episode-level binomial intervals conditional on this Monte Carlo design**, not cluster-adjusted uncertainty across a population of facilities, and are likely too narrow for that purpose. More independent realisations and a cluster-aware (by realisation) bootstrap are future work.
 
 ### Scenario `spec_best`
 

@@ -34,6 +34,13 @@
 * **MDL sampling uncertainty.** Each leak size has a finite number of Monte Carlo
   windows, and several empirical curves are non-monotone. MDLs are reported with
   a Wilson bracket and a status; `unstable` values should not be quoted as thresholds.
+* **Wilson intervals are not cluster-adjusted.** The 200 windows per leak size are
+  40 windows in each of 5 facility realisations. Windows in one realisation share
+  its plant parameters, sensor biases and weather year, so they are not independent.
+  The intervals are episode-level binomial intervals conditional on this Monte Carlo
+  design, not uncertainty across a population of data centres, and are likely too
+  narrow for that. A later study should use more independent realisations and a
+  cluster-aware bootstrap.
 * **False-detection floor in the Monte Carlo.** With about 1 false alarm per 30 days,
   a 96 h scoring window alarms by chance in roughly 5-15 % of no-leak windows
   (`pd_at_zero_leak`). Detection probabilities include this floor.
