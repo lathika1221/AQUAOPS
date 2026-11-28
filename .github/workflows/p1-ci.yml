@@ -1,0 +1,99 @@
+name: p1-ci
+# P1 streaming platform checks. Credentials below are throwaway values for CI-only service containers.
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+
+env:
+  PYTHONPATH: src
+  AQUAOPS_DB_HOST: localhost
+  AQUAOPS_DB_PORT: "5432"
+  AQUAOPS_DB_NAME: aquaops
+  AQUAOPS_DB_OWNER_USER: aquaops_owner
+  AQUAOPS_DB_OWNER_PASSWORD: ci-only-owner
+  AQUAOPS_DB_APP_USER: aquaops_app
+  AQUAOPS_DB_APP_PASSWORD: ci-only-app
+  AQUAOPS_DB_READER_USER: aquaops_reader
+  AQUAOPS_DB_READER_PASSWORD: ci-only-reader
+  AQUAOPS_KAFKA_BOOTSTRAP: localhost:19092
+
+jobs:
+  fast:
+    name: unit tests + batch/stream equivalence on P0 data
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements-dev.txt
+      - name: Regenerate P0 processed datasets (committed ERA5 cache, P0 code)
+        run: python -m aquaops_stream.replay.datasets prepare && python -m aquaops_stream.replay.datasets check
+      - name: Models in the repository match a fresh fit
+        run: |
+          python -m aquaops_stream.detection.model prepare
+          git diff --stat -- models
+          python - <<'PY'
+          import json, pathlib, subprocess
+          old = {p.name: json.loads(subprocess.run(["git", "show", f"HEAD:models/{p.name}"], capture_output=True, text=True).stdout)
+                 for p in pathlib.Path("models").glob("*.json")}
+          new = {p.name: json.loads(p.read_text()) for p in pathlib.Path("models").glob("*.json")}
+          bad = [k for k in new if new[k]["model_sha256"] != old[k]["model_sha256"]]
+          print("model hashes identical" if not bad else f"model hash differs: {bad}")
+          raise SystemExit(1 if bad else 0)
+          PY
+      - name: P0 tests and P1 unit tests (integration tests skip without services)
+        run: python -m pytest -q
+      - name: Streaming vs batch equivalence report
+        run: python -m aquaops_stream.detection.equivalence --restart-every 1000 --out equivalence.csv
+      - uses: actions/upload-artifact@v4
+        with: {name: equivalence, path: equivalence.csv}
+
+  integration:
+    name: integration tests (Redpanda + TimescaleDB containers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      timescaledb:
+        image: timescale/timescaledb:2.30.2-pg17
+        env:
+          POSTGRES_DB: aquaops
+          POSTGRES_USER: aquaops_owner
+          POSTGRES_PASSWORD: ci-only-owner
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U aquaops_owner -d aquaops" --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements-dev.txt
+      - name: Start Redpanda (needs a start command, so it runs as a step rather than a service container)
+        run: |
+          docker run -d --name redpanda -p 19092:19092 redpandadata/redpanda:v25.3.18 redpanda start --mode=dev-container \
+            --smp=1 --memory=1G --kafka-addr=0.0.0.0:19092 --advertise-kafka-addr=localhost:19092
+          for i in $(seq 1 60); do docker exec redpanda rpk cluster health 2>/dev/null | grep -qE 'Healthy:.+true' && break; sleep 2; done
+          docker exec redpanda rpk cluster health
+      - name: Migrations and roles
+        run: python -m aquaops_stream.storage.migrate --bootstrap-roles
+      - name: Regenerate P0 processed datasets
+        run: python -m aquaops_stream.replay.datasets prepare
+      - name: Integration tests
+        run: AQUAOPS_INTEGRATION=1 python -m pytest -q tests/integration
+      - if: failure()
+        run: docker logs redpanda | tail -100
+
+  compose-smoke:
+    name: docker compose stack smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements-dev.txt
+      - name: Start the full stack, replay one month of one stream, check the database and dashboard
+        run: scripts/demo.sh --smoke
+      - if: always()
+        run: docker compose logs --tail 80
