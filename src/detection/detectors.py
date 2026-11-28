@@ -11,7 +11,7 @@ from typing import Mapping, Protocol
 import numpy as np
 from numpy.typing import NDArray
 
-from detection.features import rolling_mean
+from detection.features import rolling_mean, rolling_median
 
 F = NDArray[np.float64]
 B = NDArray[np.bool_]
@@ -26,6 +26,14 @@ def persistent(exceed: B, n: int) -> B:
     out = np.zeros(x.shape, bool)
     out[..., n - 1:] = (c[..., n:] - c[..., :-n]) == n
     return out
+
+
+def onsets(alarm: B) -> B:
+    """True where an alarm episode starts (rising edge) along the last axis."""
+    a = np.asarray(alarm, bool)
+    prev = np.zeros_like(a)
+    prev[..., 1:] = a[..., :-1]
+    return a & ~prev
 
 
 def alarm_episodes(alarm: B) -> int:
@@ -100,7 +108,7 @@ class PhysicsResidual(BaseDetector):
     * water balance: r = M - B - E_hat - D_hat, with a linear recalibration
       r ~ a + b*E_hat learned on clean training data (absorbs a constant bias in
       the nominal evaporative fraction), minus a lagged rolling baseline
-      (``baseline_window`` h ending ``baseline_lag`` h ago; 0 disables);
+      median (``baseline_window`` h ending ``baseline_lag`` h ago; 0 disables);
     * valve consistency: measured blowdown minus controller command (same lagged baseline);
     * conductivity deviation from setpoint.
     """
@@ -124,11 +132,11 @@ class PhysicsResidual(BaseDetector):
         }
 
     def _baseline(self, x: F) -> F | float:
-        """Mean over [t - lag - window, t - lag): absorbs slow meter drift and seasonal model
-        bias, but not faults shorter than the lag. 0 if disabled."""
+        """Median over [t - lag - window, t - lag): absorbs slow meter drift and seasonal model
+        bias; robust to faults covering less than half the window. 0 if disabled."""
         if self.baseline_window <= 0:
             return 0.0
-        base = rolling_mean(x, self.baseline_window)
+        base = rolling_median(x, self.baseline_window)
         lagged = np.full(base.shape, np.nan)
         lagged[..., self.baseline_lag:] = base[..., : base.shape[-1] - self.baseline_lag]
         return lagged
@@ -147,14 +155,21 @@ class PhysicsResidual(BaseDetector):
     def z(self, feats: Mapping[str, F]) -> dict[str, F]:
         return {k: (v - self.stats[k][0]) / self.stats[k][1] for k, v in self._components(feats).items()}
 
-    def score(self, feats: Mapping[str, F]) -> F:
+    def _parts(self, feats: Mapping[str, F]) -> dict[str, F]:
         z = self.z(feats)
-        return np.fmax(np.fmax(np.abs(z["water"]), np.abs(z["valve"])), np.abs(z["cond"]))
+        # conductivity: high side only (over-concentration / scaling risk). Low conductivity after
+        # dilution can persist for weeks when evaporation is ~0 (dry operation) and carries no
+        # scaling risk; leaks and stuck-open valves are covered by the water and valve residuals.
+        return {"water": np.abs(z["water"]), "valve": np.abs(z["valve"]), "cond": np.where(np.isnan(z["cond"]), np.nan, np.maximum(z["cond"], 0.0))}
+
+    def score(self, feats: Mapping[str, F]) -> F:
+        p = self._parts(feats)
+        return np.fmax(np.fmax(p["water"], p["valve"]), p["cond"])
 
     def attribution(self, feats: Mapping[str, F]) -> NDArray[np.object_]:
-        z = self.z(feats)
+        z = self._parts(feats)
         keys = list(z)
-        stack = np.stack([np.nan_to_num(np.abs(z[k]), nan=-1) for k in keys])
+        stack = np.stack([np.nan_to_num(z[k], nan=-1) for k in keys])
         return np.array(keys, dtype=object)[np.argmax(stack, axis=0)]
 
 

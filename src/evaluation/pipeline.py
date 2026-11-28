@@ -18,7 +18,7 @@ import pandas as pd
 import yaml
 from numpy.typing import NDArray
 
-from detection.detectors import BaseDetector, IsolationForestDetector, PhysicsResidual, StaticThreshold
+from detection.detectors import BaseDetector, onsets, IsolationForestDetector, PhysicsResidual, StaticThreshold
 from detection.features import residual_features, rolling_mean
 from evaluation import metrics as M
 from evaluation import plots
@@ -137,7 +137,7 @@ def mc_leak_windows(cfg: Mapping[str, Any], fac: Facility, real: Realisation, de
         meas = measure(td, scen, real.biases, rng_for(seed, "mcnoise", real.site, real.mode, real.scenario, real.rep))
         feats = residual_features(meas, real.mode, fac)
         for det in dets:
-            al = det.alarms(feats)[:, ctx:ctx + dur + grace]
+            al = onsets(det.alarms(feats))[:, ctx:ctx + dur + grace]   # alarm must start during the leak window
             hit = al.any(axis=1)
             first = np.where(hit, np.argmax(al, axis=1), -1)
             for e in range(k):
@@ -254,14 +254,19 @@ def run(config_path: str | Path, quick: bool = False, sites: list[str] | None = 
             ev_local = [FaultEvent(e.event_id, e.fault_type, e.start_idx - int(te[0]), e.end_idx - int(te[0]), e.severity, e.is_fault, e.extra)
                         for e in events]
             label = evald.truth_df["label_fault"].to_numpy()[te]
+            normal_ev = evald.truth_df["label_type"].to_numpy()[te] == "fan_staging"
+            rec = M.recovery_mask(ev_local, len(te), int(cfg["detection"]["recovery_window_h"])) & ~label
             for det in dets:
                 thr_rows.append({"site": site, "mode": mode, "detector": det.name, "threshold": det.threshold})
                 fa_rows.append({"site": site, "mode": mode, "scenario": base_scen, "rep": 0, "detector": det.name,
                                 "false_alarms_per_30d_clean_test": M.false_alarms_per_30d(det.alarms(clean_te))})
                 al = det.alarms(eval_te)
                 pm = M.point_metrics(al, label)
+                pm_x = M.point_metrics(al[~rec], label[~rec])
                 er, summ = M.event_metrics(al, ev_local, int(cfg["detection"]["event_grace_h"]))
-                pm_rows.append({"site": site, "mode": mode, "detector": det.name, **pm, **summ})
+                pm_rows.append({"site": site, "mode": mode, "detector": det.name, **pm,
+                                **{f"{k}_excl_recovery": v for k, v in pm_x.items() if k in ("precision", "recall", "fpr")},
+                                **M.false_positive_breakdown(al, label, normal_ev, rec), **summ})
                 er.insert(0, "detector", det.name)
                 er.insert(0, "mode", mode)
                 er.insert(0, "site", site)

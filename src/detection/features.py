@@ -27,6 +27,16 @@ def rolling_mean(x: F, w: int) -> F:
     return out
 
 
+def rolling_median(x: F, w: int, min_frac: float = 0.5) -> F:
+    """Trailing rolling median along the last axis (NaN until min_frac*w samples exist)."""
+    import pandas as pd
+
+    x = np.asarray(x, float)
+    flat = x.reshape(-1, x.shape[-1])
+    med = pd.DataFrame(flat.T).rolling(w, min_periods=max(1, int(w * min_frac))).median().to_numpy().T
+    return med.reshape(x.shape)
+
+
 def nominal_water_model(meas: Mapping[str, F], mode: str, fac: Facility) -> dict[str, F]:
     """Expected evaporation and drift from measured IT power and site weather (kg/h)."""
     p_it = np.asarray(meas["m_p_it_kw"], float)

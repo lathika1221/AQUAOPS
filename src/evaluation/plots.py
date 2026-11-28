@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 import matplotlib
+import matplotlib.ticker
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -91,6 +92,8 @@ def sensitivity_plot(path: Path, mdl: pd.DataFrame, scenarios: Sequence[str], ti
         ax.set_xticks(x, scenarios, fontsize=8)
         if (mdl[mdl.detector == det].mdl_lph > 0).any():
             ax.set_yscale("log")
+            ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+            ax.yaxis.set_minor_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}" if str(int(v))[0] in "25" else ""))
         else:
             ax.text(0.5, 0.5, "target not reached in tested range", transform=ax.transAxes, ha="center", fontsize=8, color=TEXT2)
         ax.set_title(det, loc="left", fontsize=9, color=TEXT)
