@@ -3,11 +3,6 @@ name: experiment
 # reports/ and the processed datasets as an artifact. (The `tests` workflow runs pytest only,
 # whose end-to-end test uses an analytic fixture, not the real weather.)
 on:
-  # Runs once when this workflow file changes (which also registers it with GitHub, since
-  # workflow_dispatch alone is only dispatchable once the workflow exists on the default branch).
-  push:
-    paths:
-      - ".github/workflows/experiment.yml"
   workflow_dispatch:
     inputs:
       quick:
@@ -28,6 +23,32 @@ jobs:
         run: ls -l data/raw/weather && cat data/raw/weather/*.meta.json | grep -E '"model"|"n_rows"|retrieval'
       - name: Run full P0 experiment
         run: python experiments/run_p0.py --config experiments/p0.yaml ${{ inputs.quick && '--quick' || '' }}
+      - name: Compare regenerated outputs with committed reports
+        run: |
+          echo "Files changed vs committed versions:"
+          git status --porcelain -- reports data/processed
+          python - <<'PY'
+          import glob, subprocess, io
+          import numpy as np, pandas as pd
+          files = sorted(glob.glob("reports/*.csv") + glob.glob("data/processed/*.csv"))
+          n_same = 0
+          for f in files:
+              old = subprocess.run(["git", "show", f"HEAD:{f}"], capture_output=True, text=True)
+              if old.returncode != 0:
+                  print(f"NEW (not committed): {f}"); continue
+              a, b = pd.read_csv(io.StringIO(old.stdout)), pd.read_csv(f)
+              if a.shape != b.shape or list(a.columns) != list(b.columns):
+                  print(f"DIFF shape/columns: {f} {a.shape} vs {b.shape}"); continue
+              num = a.select_dtypes("number").columns
+              d = float(np.nanmax(np.abs(a[num].to_numpy(float) - b[num].to_numpy(float)))) if len(num) else 0.0
+              same_text = a.drop(columns=num).astype(str).equals(b.drop(columns=num).astype(str))
+              nan_same = bool((a[num].isna().to_numpy() == b[num].isna().to_numpy()).all()) if len(num) else True
+              if d == 0.0 and same_text and nan_same:
+                  n_same += 1; print(f"IDENTICAL: {f}")
+              else:
+                  print(f"DIFF: {f} max_abs_numeric_diff={d:.6g} text_equal={same_text} nan_pattern_equal={nan_same}")
+          print(f"{n_same}/{len(files)} CSV tables identical to the committed versions")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: aquaops-p0-results
