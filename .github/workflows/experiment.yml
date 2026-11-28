@@ -3,6 +3,11 @@ name: experiment
 # reports/ and the processed datasets as an artifact. (The `tests` workflow runs pytest only,
 # whose end-to-end test uses an analytic fixture, not the real weather.)
 on:
+  # Runs once when this workflow file changes (which also registers it with GitHub, since
+  # workflow_dispatch alone is only dispatchable once the workflow exists on the default branch).
+  push:
+    paths:
+      - ".github/workflows/experiment.yml"
   workflow_dispatch:
     inputs:
       quick:
@@ -19,7 +24,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python experiments/run_p0.py --config experiments/p0.yaml ${{ inputs.quick && '--quick' || '' }}
+      - name: Show weather cache provenance
+        run: ls -l data/raw/weather && cat data/raw/weather/*.meta.json | grep -E '"model"|"n_rows"|retrieval'
+      - name: Run full P0 experiment
+        run: python experiments/run_p0.py --config experiments/p0.yaml ${{ inputs.quick && '--quick' || '' }}
       - uses: actions/upload-artifact@v4
         with:
           name: aquaops-p0-results
