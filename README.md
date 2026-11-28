@@ -9,6 +9,11 @@ direct-to-chip without chiller).
 **Facility data are synthetic (`synthetic=true`). Weather is real hourly Open-Meteo
 reanalysis.** Nothing here is a real-world validation.
 
+P1 adds a real-time operations platform on top of P0: a deterministic replay producer,
+Redpanda (Kafka API), a stateful streaming version of the P0 physics detector, TimescaleDB,
+incident management and a Streamlit dashboard. It monitors and advises only; it never
+controls cooling equipment. See [P1: real-time operations platform](#p1-real-time-operations-platform).
+
 ## Quick start
 
 ```bash
@@ -51,3 +56,31 @@ and `data/processed/` as an artifact.
   `minimum_detectable_leak.csv`, `detection_probability_by_leak.csv`, `forecast_performance.csv`
 * `reports/figures/water_balance_residual_<site>.png`, `detection_probability_vs_leak.png`, `sensitivity_mdl_by_scenario.png`
 * `reports/RESULTS.md` (generated from the CSVs) and `reports/run_metadata.json`
+
+## P1: real-time operations platform
+
+```bash
+scripts/demo.sh        # one command: Redpanda + TimescaleDB + consumer + dashboard + replay -> http://localhost:8501
+```
+
+| | |
+|---|---|
+| Architecture and delivery semantics | [docs/p1/ARCHITECTURE.md](docs/p1/ARCHITECTURE.md) |
+| Event schema v1 | [docs/p1/EVENT_SCHEMA.md](docs/p1/EVENT_SCHEMA.md), [JSON Schema](docs/p1/telemetry_v1.schema.json) |
+| Streaming detector, batch-vs-stream equivalence, fault replay | [docs/p1/STREAMING_DETECTOR.md](docs/p1/STREAMING_DETECTOR.md) |
+| Database schema, migrations, retention | [docs/p1/DATABASE.md](docs/p1/DATABASE.md) |
+| Running, ports, runbook, security | [docs/p1/OPERATIONS.md](docs/p1/OPERATIONS.md) |
+| Tests | [docs/p1/TESTING.md](docs/p1/TESTING.md) |
+| Failure injection results | [docs/p1/FAILURE_INJECTION.md](docs/p1/FAILURE_INJECTION.md) |
+| Benchmark | [docs/p1/BENCHMARK.md](docs/p1/BENCHMARK.md) |
+| Known limitations | [docs/p1/LIMITATIONS.md](docs/p1/LIMITATIONS.md) |
+| Dashboard screenshots | [docs/p1/screenshots/](docs/p1/screenshots/) |
+
+```bash
+python -m aquaops_stream.replay --site chennai --mode chiller_tower --speed 60   # replay one stream
+python -m pytest -q                                                              # P0 + P1 unit tests
+make test-integration                                                            # real Redpanda + TimescaleDB
+```
+
+P1 code lives in `src/aquaops_stream/` and reuses the P0 packages through `src/aquaops_stream/p0.py`;
+nothing from P0 is duplicated or modified.

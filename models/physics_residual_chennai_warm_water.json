@@ -1,0 +1,57 @@
+{
+  "detector": "physics_residual",
+  "detector_version": "physics_residual-v1+e0938a47ddd6",
+  "metadata": {
+    "calibration_period": [
+      "2023-01-01",
+      "2023-12-31 23:00"
+    ],
+    "calibration_target_false_alarms_per_30d": 1.0,
+    "created_utc": "2026-11-28T11:22:00Z",
+    "fitted_on": "P0 processed CSV (4 significant digits), not P0 in-memory arrays",
+    "p0_batch_threshold_reference": 2.51085754779902,
+    "p0_config_sha256": "cc632b3e2ef0d2c2c367e88de63b8b33cbebf365b4b4de5f8787114bfd10eb49",
+    "source_commit": "a019b1153513f3a0bf826bcac51719fc825129e6",
+    "synthetic_training_data": true,
+    "test_period_not_used": [
+      "2024-01-01",
+      "2024-12-31 23:00"
+    ],
+    "train_period": [
+      "2022-01-01",
+      "2022-12-31 23:00"
+    ],
+    "training_dataset": "clean_chennai_warm_water.csv.gz",
+    "training_dataset_sha256": "75086adebafd54819a1e98bb094035bec96454bf193f7c0e67434dd65f1067a7",
+    "validation_false_alarms_per_30d": 0.9863013698630138
+  },
+  "model_format": "aquaops.physics_residual.v1",
+  "model_sha256": "e0938a47ddd6284f3f1fc432351293a43fadbe6286fd0c99dabbe0b69d389459",
+  "params": {
+    "baseline_lag": 96,
+    "baseline_window": 504,
+    "coef": [
+      27.529800614150755,
+      -0.028810829674364317
+    ],
+    "mode": "warm_water",
+    "persistence": 3,
+    "site": "chennai",
+    "stats": {
+      "cond": [
+        3.700743415417188e-17,
+        0.013265501036408852
+      ],
+      "valve": [
+        0.666666666666667,
+        17.621895067074547
+      ],
+      "water": [
+        9.224958828921437,
+        197.80436898705028
+      ]
+    },
+    "threshold": 2.4666979954489756,
+    "window": 12
+  }
+}

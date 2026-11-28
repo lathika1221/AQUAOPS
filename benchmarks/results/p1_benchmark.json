@@ -1,0 +1,97 @@
+{
+  "run_at_utc": "2026-11-28T12:03:24.164925+00:00",
+  "synthetic_data": true,
+  "conditions": {
+    "host": "vm",
+    "cpus": 4,
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+    "docker": "29.9.3",
+    "redpanda_image": "redpandadata/redpanda:v25.3.18 (dev-container, --smp=1, --memory=1G)",
+    "timescaledb_image": "timescale/timescaledb:2.30.2-pg17 (default settings)",
+    "consumer": "1 container, batch 500, 6 partitions",
+    "dataset": "12 streams x 8,784 h (2024)",
+    "mem_total_gib": 15.7
+  },
+  "throughput": {
+    "events": 105408,
+    "producer": {
+      "replay_id": "bench-throughput",
+      "status": "completed",
+      "events_read": 105408,
+      "messages_sent": 105408,
+      "delivered": 105408,
+      "delivery_failures": 0,
+      "duration_s": 4.086,
+      "producer_throughput_eps": 25797.3,
+      "first_event_time": "2024-01-01T00:00:00Z",
+      "last_event_time": "2024-12-31T23:00:00Z",
+      "injected": {}
+    },
+    "producer_throughput_eps": 25797.3,
+    "consumer_wall_s": 58.86,
+    "consumer_throughput_eps": 1790.8,
+    "replay_to_fully_persisted_s": 60.8,
+    "max_consumer_lag_reported": 91408,
+    "max_rolling_throughput_eps_reported": 2118.98510706633,
+    "db_batch_ms": {
+      "p50_max_over_reports": 111.76402999990387,
+      "p95_max_over_reports": 159.37810200011882,
+      "max": 190.91363799998362
+    },
+    "end_to_end_latency_ms_unpaced": {
+      "p50": 23808.866500000004,
+      "p95": 52367.69745,
+      "p99": 53603.42338,
+      "max": 54928.521,
+      "n": 105408
+    },
+    "note": "unpaced: the producer outruns the consumer, so latency here is mostly time spent queued in Redpanda"
+  },
+  "paced_latency": {
+    "events": 8640,
+    "target_rate_eps": 300,
+    "producer": {
+      "replay_id": "bench-latency",
+      "status": "completed",
+      "events_read": 8640,
+      "messages_sent": 8640,
+      "delivered": 8640,
+      "delivery_failures": 0,
+      "duration_s": 28.765,
+      "producer_throughput_eps": 300.4,
+      "first_event_time": "2023-06-01T00:00:00Z",
+      "last_event_time": "2023-06-30T23:00:00Z",
+      "injected": {}
+    },
+    "end_to_end_latency_ms": {
+      "p50": 627.3015,
+      "p95": 1147.0764000000001,
+      "p99": 1235.195,
+      "max": 1309.3870000000002,
+      "n": 8640
+    },
+    "duration_s": 31.2
+  },
+  "resources": {
+    "aquaops-consumer-1": {
+      "cpu_pct_mean": 24.7,
+      "cpu_pct_max": 60.25,
+      "mem_mib_max": 212.5,
+      "samples": 19
+    },
+    "aquaops-timescaledb-1": {
+      "cpu_pct_mean": 31.3,
+      "cpu_pct_max": 74.47,
+      "mem_mib_max": 336.1,
+      "samples": 19
+    },
+    "aquaops-redpanda-1": {
+      "cpu_pct_mean": 4.4,
+      "cpu_pct_max": 11.11,
+      "mem_mib_max": 221.3,
+      "samples": 19
+    }
+  },
+  "caveat": "Single-host docker compose benchmark in a shared cloud sandbox. It is not a production capacity estimate."
+}

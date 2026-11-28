@@ -1,0 +1,127 @@
+# AQUAOPS P1 local stack. Start everything with:   scripts/demo.sh
+# (or `docker compose up -d --build` after creating .env from .env.example).
+#
+# Host ports (all bound to 127.0.0.1):
+#   19092  Redpanda Kafka API (external listener)      19644  Redpanda admin API
+#   55432  TimescaleDB / PostgreSQL                     8501   Streamlit operations dashboard
+#
+# The stack MONITORS simulated telemetry. No service in it can actuate facility equipment.
+
+name: aquaops
+
+x-app: &app
+  image: aquaops-app:p1
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+  env_file: .env
+  environment: &app-env
+    AQUAOPS_DB_HOST: timescaledb
+    AQUAOPS_DB_PORT: "5432"
+    AQUAOPS_KAFKA_BOOTSTRAP: redpanda:9092
+    AQUAOPS_PROCESSED_DIR: /app/data/processed
+    AQUAOPS_FAULT_INJECT: ${AQUAOPS_FAULT_INJECT:-}   # test-only crash injection, empty in normal use
+  volumes:
+    - ./data:/app/data
+
+services:
+  redpanda:
+    image: redpandadata/redpanda:v25.3.18
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=1G
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+      - --rpc-addr=redpanda:33145
+      - --advertise-rpc-addr=redpanda:33145
+    ports:
+      - "127.0.0.1:19092:19092"
+      - "127.0.0.1:19644:9644"
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  timescaledb:
+    image: timescale/timescaledb:2.30.2-pg17
+    environment:
+      POSTGRES_DB: ${AQUAOPS_DB_NAME:-aquaops}
+      POSTGRES_USER: ${AQUAOPS_DB_OWNER_USER:?set in .env}
+      POSTGRES_PASSWORD: ${AQUAOPS_DB_OWNER_PASSWORD:?set in .env}
+      TIMESCALEDB_TELEMETRY: "off"
+    ports:
+      - "127.0.0.1:${AQUAOPS_DB_PORT:-55432}:5432"
+    volumes:
+      - timescale-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    command: ["migrate"]
+    depends_on:
+      timescaledb: {condition: service_healthy}
+    restart: "no"
+
+  prepare:
+    <<: *app
+    command: ["prepare"]
+    # writes into the ./data bind mount, so it runs as the host user that owns the checkout
+    user: "${AQUAOPS_UID:-10001}:${AQUAOPS_GID:-10001}"
+    environment:
+      <<: *app-env
+      HOME: /tmp
+      MPLCONFIGDIR: /tmp/matplotlib
+    restart: "no"
+
+  consumer:
+    <<: *app
+    command: ["consumer"]
+    depends_on:
+      redpanda: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      # heartbeat file is touched every poll loop (<= ~2 s)
+      test: ["CMD-SHELL", "python -c \"import os,sys,time; sys.exit(0 if time.time()-os.path.getmtime('/tmp/aquaops_consumer_heartbeat')<30 else 1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  dashboard:
+    <<: *app
+    command: ["dashboard"]
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+  replay:
+    <<: *app
+    command: ["replay", "--site", "all", "--mode", "all", "--dataset", "both", "--speed", "0"]
+    depends_on:
+      redpanda: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    profiles: ["replay"]
+    restart: "no"
+
+volumes:
+  redpanda-data:
+  timescale-data:
