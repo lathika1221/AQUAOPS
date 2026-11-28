@@ -1,0 +1,47 @@
+{
+  "source": "Open-Meteo Historical Weather API (reanalysis based, e.g. ERA5)",
+  "api_url": "https://archive-api.open-meteo.com/v1/archive",
+  "request_params": {
+    "latitude": 33.4484,
+    "longitude": -112.074,
+    "start_date": "2022-01-01",
+    "end_date": "2024-12-31",
+    "hourly": "temperature_2m,relative_humidity_2m,wet_bulb_temperature_2m,dew_point_2m,surface_pressure",
+    "timezone": "GMT"
+  },
+  "retrieval_date_utc": "2026-11-28T08:08:29+00:00",
+  "site": {
+    "key": "phoenix",
+    "name": "Phoenix, Arizona, USA",
+    "latitude": 33.4484,
+    "longitude": -112.074,
+    "local_tz": "America/Phoenix"
+  },
+  "returned_latitude": 33.427063,
+  "returned_longitude": -112.02719,
+  "returned_elevation_m": 333.0,
+  "timezone": "GMT",
+  "utc_offset_seconds": 0,
+  "period": {
+    "start": "2022-01-01",
+    "end": "2024-12-31"
+  },
+  "units": {
+    "time": "iso8601",
+    "t_db_c": "\u00b0C",
+    "rh_pct": "%",
+    "t_wb_c": "\u00b0C",
+    "t_dp_c": "\u00b0C",
+    "p_hpa": "hPa"
+  },
+  "wet_bulb_source": "open-meteo:wet_bulb_temperature_2m",
+  "n_rows": 26304,
+  "n_missing": {
+    "t_db_c": 0,
+    "rh_pct": 0,
+    "t_wb_c": 0,
+    "t_dp_c": 0,
+    "p_hpa": 0
+  },
+  "synthetic": false
+}
