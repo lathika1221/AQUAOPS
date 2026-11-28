@@ -50,8 +50,8 @@ def test_pue_is_output_not_multiplier(fac):
     """Doubling auxiliary coefficients must not change heat rejected beyond the pump heat terms."""
     p_it, _, t_wb = _inputs()
     en = chiller_tower(p_it, t_wb, fac.chiller, fac.aux, fac.tower.range_c)
-    assert np.all(en.pue > 1.0)
-    np.testing.assert_allclose(en.pue, (en.p_it_kw + en.p_cooling_total_kw) / en.p_it_kw)
+    assert np.all(en.pue_cooling_boundary > 1.0)
+    np.testing.assert_allclose(en.pue_cooling_boundary, (en.p_it_kw + en.p_cooling_total_kw) / en.p_it_kw)
     # fan power leaves with the air: changing it does not change water-side heat
     en2 = chiller_tower(p_it, t_wb, fac.chiller, fac.aux, fac.tower.range_c, fan_power_mult=2.0)
     np.testing.assert_allclose(en2.q_rejected_kw, en.q_rejected_kw)
@@ -65,3 +65,16 @@ def test_no_negative_energy_flows(fac):
         for k in ("q_cooling_kw", "w_compressor_kw", "q_rejected_kw", "q_tower_kw", "q_dry_kw", "p_chw_pump_kw",
                   "p_cw_pump_kw", "p_tower_fan_kw", "p_dry_fan_kw"):
             assert np.all(getattr(en, k) >= 0), k
+
+
+def test_warm_water_infeasible_hours_not_clamped(fac):
+    """When T_wb + approach exceeds the supply setpoint the attainable temperature is reported."""
+    t_db = np.array([40.0, 35.0, 10.0])
+    t_wb = np.array([30.0, 25.0, 5.0])
+    en = warm_water(np.full(3, 8000.0), t_db, t_wb, fac.warm, fac.aux, fac.tower.range_c)
+    over = 30.0 + fac.warm.tower_approach_c - fac.warm.facility_supply_c
+    assert en.supply_exceeded.tolist() == [True, False, False]
+    assert en.supply_shortfall_c[0] == pytest.approx(over)
+    assert en.t_supply_c[0] == pytest.approx(30.0 + fac.warm.tower_approach_c)
+    assert en.t_supply_c[1] == pytest.approx(fac.warm.facility_supply_c)
+    assert en.t_tower_water_c[0] == pytest.approx(en.t_supply_c[0] + fac.tower.range_c / 2)

@@ -5,6 +5,12 @@ seed: 20261130
 weather:
   source: open-meteo-archive
   api_url: https://archive-api.open-meteo.com/v1/archive
+  model: era5            # pinned; never Open-Meteo's default "best_match" (which can mix IFS HRES, ERA5, ERA5-Land)
+  model_rationale: >-
+    ERA5 (0.25 deg, ECMWF reanalysis) is one consistent model for every site and year and
+    provides every requested variable. ERA5-Land has finer resolution but is land-only, and
+    two of the three sites (Dublin, Chennai) are coastal, where land-masked cells can shift
+    the grid point; a single consistent global model was preferred for cross-climate comparison.
   start_date: "2022-01-01"
   end_date: "2024-12-31"
   timezone: GMT          # data is requested and stored in UTC; local tz kept for diurnal profiles

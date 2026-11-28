@@ -36,8 +36,8 @@ class SiteSpec:
     local_tz: str
 
 
-def cache_paths(cache_dir: Path, site: str, start: str, end: str) -> tuple[Path, Path]:
-    stem = f"{site}_{start}_{end}"
+def cache_paths(cache_dir: Path, site: str, start: str, end: str, model: str) -> tuple[Path, Path]:
+    stem = f"{site}_{model}_{start}_{end}"
     return Path(cache_dir) / f"{stem}.csv", Path(cache_dir) / f"{stem}.meta.json"
 
 
@@ -76,7 +76,9 @@ def fetch_site(
     hourly: list[str],
     api_url: str,
     cache_dir: Path,
+    model: str,
     timezone: str = "GMT",
+    model_rationale: str = "",
 ) -> Path:
     """Download one site's hourly archive and write CSV + provenance JSON."""
     cache_dir = Path(cache_dir)
@@ -87,14 +89,17 @@ def fetch_site(
         "start_date": start,
         "end_date": end,
         "hourly": ",".join(hourly),
+        "models": model,
         "timezone": timezone,
     }
     payload = _get(api_url, params)
     df, wb_source = payload_to_frame(payload, hourly)
-    csv_path, meta_path = cache_paths(cache_dir, site.key, start, end)
+    csv_path, meta_path = cache_paths(cache_dir, site.key, start, end, model)
     df.to_csv(csv_path, index=False, float_format="%.3f")
     meta = {
-        "source": "Open-Meteo Historical Weather API (reanalysis based, e.g. ERA5)",
+        "source": f"Open-Meteo Historical Weather API, model pinned to '{model}'",
+        "model": model,
+        "model_rationale": model_rationale,
         "api_url": api_url,
         "request_params": params,
         "retrieval_date_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
@@ -115,9 +120,9 @@ def fetch_site(
     return csv_path
 
 
-def load_site_weather(cache_dir: Path, site: str, start: str, end: str) -> tuple[pd.DataFrame, dict[str, Any]]:
+def load_site_weather(cache_dir: Path, site: str, start: str, end: str, model: str) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Load cached real weather. Gaps up to 6 h are linearly interpolated and counted."""
-    csv_path, meta_path = cache_paths(Path(cache_dir), site, start, end)
+    csv_path, meta_path = cache_paths(Path(cache_dir), site, start, end, model)
     if not csv_path.exists():
         raise FileNotFoundError(
             f"No cached Open-Meteo data at {csv_path}. Run `python -m weather.openmeteo "
@@ -146,11 +151,12 @@ def main() -> None:
     cache = Path(cfg["cache_dir"])
     for key, s in cfg["sites"].items():
         spec = SiteSpec(key=key, **s)
-        csv_path, _ = cache_paths(cache, key, cfg["start_date"], cfg["end_date"])
+        csv_path, _ = cache_paths(cache, key, cfg["start_date"], cfg["end_date"], cfg["model"])
         if csv_path.exists() and not a.force:
             print(f"{key}: cached at {csv_path}")
             continue
-        p = fetch_site(spec, cfg["start_date"], cfg["end_date"], cfg["hourly"], cfg["api_url"], cache, cfg["timezone"])
+        p = fetch_site(spec, cfg["start_date"], cfg["end_date"], cfg["hourly"], cfg["api_url"], cache, cfg["model"],
+                       cfg["timezone"], cfg.get("model_rationale", ""))
         print(f"{key}: wrote {p}")
 
 

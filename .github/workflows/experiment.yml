@@ -1,0 +1,28 @@
+name: experiment
+# Manual only: runs the FULL P0 experiment on the cached Open-Meteo weather and uploads
+# reports/ and the processed datasets as an artifact. (The `tests` workflow runs pytest only,
+# whose end-to-end test uses an analytic fixture, not the real weather.)
+on:
+  workflow_dispatch:
+    inputs:
+      quick:
+        description: "Smaller Monte Carlo (--quick)"
+        type: boolean
+        default: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python experiments/run_p0.py --config experiments/p0.yaml ${{ inputs.quick && '--quick' || '' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aquaops-p0-results
+          path: |
+            reports/
+            data/processed/

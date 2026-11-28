@@ -7,7 +7,12 @@ Sign/energy conventions (all kW, hourly-average power):
 * Chiller: Q_condenser = Q_cooling + W_compressor = Q_cooling * (1 + 1/COP).
 * Heat rejected to the tower water = Q_condenser + condenser-water pump heat.
 * Tower fan and dry-cooler fan power leaves with the exhaust air (not added to water).
-* PUE is computed as an output only: (P_IT + all cooling power) / P_IT.
+* A cooling-boundary PUE proxy is computed as an output only:
+  (P_IT + modelled cooling power) / P_IT. It omits UPS / power-distribution losses,
+  lighting and other facility overheads, so it is NOT a facility PUE.
+* Thermal feasibility: the supply temperature actually attainable is reported.
+  In warm-water mode it is never clamped to the setpoint; hours where the
+  setpoint cannot be met are flagged and the shortfall (K) is reported.
 """
 from __future__ import annotations
 
@@ -77,14 +82,17 @@ class EnergyResult:
     p_cw_pump_kw: F
     p_tower_fan_kw: F
     p_dry_fan_kw: F
-    supply_exceeded: NDArray[np.bool_]   # warm-water supply setpoint not achievable
+    supply_exceeded: NDArray[np.bool_]   # supply setpoint not achievable (thermally infeasible hour)
+    t_supply_c: F                        # attainable facility/chilled-water supply temperature
+    supply_shortfall_c: F                # max(attainable - setpoint, 0)
 
     @property
     def p_cooling_total_kw(self) -> F:
         return self.w_compressor_kw + self.p_chw_pump_kw + self.p_cw_pump_kw + self.p_tower_fan_kw + self.p_dry_fan_kw
 
     @property
-    def pue(self) -> F:
+    def pue_cooling_boundary(self) -> F:
+        """(P_IT + modelled cooling power) / P_IT. Not facility PUE: no UPS/distribution/other losses."""
         return (self.p_it_kw + self.p_cooling_total_kw) / self.p_it_kw
 
 
@@ -136,6 +144,7 @@ def chiller_tower(
         q_condenser_kw=q_cond, q_rejected_kw=q_rej, q_tower_kw=q_rej, q_dry_kw=zeros,
         t_tower_water_c=t_cw + range_c / 2.0, p_chw_pump_kw=p_chw, p_cw_pump_kw=p_cw,
         p_tower_fan_kw=fan, p_dry_fan_kw=zeros.copy(), supply_exceeded=np.zeros_like(p_it, dtype=bool),
+        t_supply_c=np.full_like(p_it, p.evap_leaving_c), supply_shortfall_c=zeros.copy(),
     )
 
 
@@ -167,14 +176,21 @@ def warm_water(
     q_dry = fd * q_rej
     q_tower = q_rej - q_dry
     t_wb = np.asarray(t_wb_c, float)
-    exceeded = (fd < 1.0) & (t_wb + p.tower_approach_c > p.facility_supply_c)
+    # Attainable supply from the evaporative path is T_wb + approach. When it is below the
+    # setpoint, controls hold the setpoint; when above, the supply runs warm (shortfall).
+    # Fully dry hours are feasible by construction (T_db <= setpoint - dry approach - band).
+    t_attain_evap = t_wb + p.tower_approach_c
+    evap_used = fd < 1.0
+    shortfall = np.where(evap_used, np.maximum(t_attain_evap - p.facility_supply_c, 0.0), 0.0)
+    exceeded = shortfall > 0.0
+    t_supply = p.facility_supply_c + shortfall
     fan = aux.tower_fan_kw_per_kw_rejected * q_tower * np.asarray(fan_power_mult, float)
     dry_fan = aux.dry_cooler_fan_kw_per_kw * q_dry
     zeros = np.zeros_like(p_it)
-    t_leave = np.minimum(t_wb + p.tower_approach_c, p.facility_supply_c)
     return EnergyResult(
         p_it_kw=p_it, q_it_kw=q_it, q_cooling_kw=q_cool, cop=np.full_like(p_it, np.nan),
         w_compressor_kw=zeros, q_condenser_kw=q_cool, q_rejected_kw=q_rej, q_tower_kw=q_tower,
-        q_dry_kw=q_dry, t_tower_water_c=t_leave + range_c / 2.0, p_chw_pump_kw=p_chw,
+        q_dry_kw=q_dry, t_tower_water_c=t_supply + range_c / 2.0, p_chw_pump_kw=p_chw,
         p_cw_pump_kw=p_cw, p_tower_fan_kw=fan, p_dry_fan_kw=dry_fan, supply_exceeded=exceeded,
+        t_supply_c=t_supply, supply_shortfall_c=shortfall,
     )
