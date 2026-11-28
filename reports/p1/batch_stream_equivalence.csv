@@ -1,0 +1,13 @@
+site,mode,variant,start,end,n_events,restart_every,detector_version,undefined_score_positions_identical,n_scored_both,max_abs_score_diff,n_score_outside_tolerance,alarm_mismatches,alarm_hours_batch,alarm_hours_stream,warming_up_events,min_history_h,equivalent
+phoenix,chiller_tower,clean,2024-01-01,2024-12-31 23:00,8784,1000,physics_residual-v1+e1d6069dc8ae,True,8782,8.471001677889944e-13,0,0,22,22,347,348,True
+phoenix,chiller_tower,fault_injected,2024-01-01,2024-12-31 23:00,8784,1000,physics_residual-v1+e1d6069dc8ae,True,8782,2.367883666920534e-12,0,0,1562,1562,347,348,True
+phoenix,warm_water,clean,2024-01-01,2024-12-31 23:00,8784,1000,physics_residual-v1+b566edb3ddcb,True,8782,3.414490912234669e-13,0,0,12,12,347,348,True
+phoenix,warm_water,fault_injected,2024-01-01,2024-12-31 23:00,8784,1000,physics_residual-v1+b566edb3ddcb,True,8782,8.438111320785424e-13,0,0,985,985,347,348,True
+dublin,chiller_tower,clean,2024-01-01,2024-12-31 23:00,8784,1000,physics_residual-v1+8716a983f26a,True,8782,2.0228263508670352e-13,0,0,92,92,347,348,True
+dublin,chiller_tower,fault_injected,2024-01-01,2024-12-31 23:00,8784,1000,physics_residual-v1+8716a983f26a,True,8782,4.238387418808998e-12,0,0,1529,1529,347,348,True
+dublin,warm_water,clean,2024-01-01,2024-12-31 23:00,8784,1000,physics_residual-v1+4fef022fcbaa,True,8782,4.2543746303636e-13,0,0,69,69,347,348,True
+dublin,warm_water,fault_injected,2024-01-01,2024-12-31 23:00,8784,1000,physics_residual-v1+4fef022fcbaa,True,8782,1.0658141036401503e-12,0,0,685,685,347,348,True
+chennai,chiller_tower,clean,2024-01-01,2024-12-31 23:00,8784,1000,physics_residual-v1+b5e81dd50ea7,True,8782,2.091660178393795e-13,0,0,8,8,347,348,True
+chennai,chiller_tower,fault_injected,2024-01-01,2024-12-31 23:00,8784,1000,physics_residual-v1+b5e81dd50ea7,True,8782,9.663381206337363e-13,0,0,1674,1674,317,348,True
+chennai,warm_water,clean,2024-01-01,2024-12-31 23:00,8784,1000,physics_residual-v1+e0938a47ddd6,True,8782,2.944311461305915e-13,0,0,403,403,347,348,True
+chennai,warm_water,fault_injected,2024-01-01,2024-12-31 23:00,8784,1000,physics_residual-v1+e0938a47ddd6,True,8782,3.525180147789797e-12,0,0,2893,2893,345,348,True
