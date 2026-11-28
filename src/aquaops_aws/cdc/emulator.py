@@ -90,8 +90,11 @@ def lsn_int(lsn: str) -> int:
 
 
 class LocalDmsEmulator:
-    def __init__(self, conn: Any, store: ObjectStore, folder: str = "cdc/aurora", slot: str = "aquaops_dms_emulator",
+    def __init__(self, conn: Any, store: ObjectStore, folder: str = "cdc/aurora", slot: str | None = None,
                  tables: list[str] | None = None):
+        # replication slots are cluster-wide but belong to one database: name them per database
+        # so two source databases on one server (tests, local runs) never share a slot
+        slot = slot or "aquaops_dms_" + re.sub(r"[^a-z0-9_]", "_", conn.info.dbname.lower())
         self.conn, self.store, self.folder, self.slot = conn, store, folder, slot
         self.tables = tables or list(PRIMARY_KEYS)
         self.types = self._column_types()

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("airflow")
+pytest.importorskip("airflow.sdk")   # not just "airflow": the repo's airflow/ folder is importable as a namespace package
 
 DAGS = Path(__file__).resolve().parents[3] / "airflow" / "dags"
 ORDER = ["replay_or_ingest", "ingestion_health_check", "validate_raw", "glue_catalog_update", "glue_etl", "decide_backfill",

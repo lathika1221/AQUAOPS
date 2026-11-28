@@ -86,7 +86,7 @@ def plan_update(current: list[dict[str, str]], desired: list[dict[str, str]]) ->
             "action": "none" if not (added or removed or retyped) else ("add_columns" if not removed and not retyped else "refuse")}
 
 
-def apply_update(glue: Any, database: str, table: str, desired: list[dict[str, str]]) -> dict[str, Any]:  # pragma: no cover - AWS
+def apply_update(glue: Any, database: str, table: str, desired: list[dict[str, str]]) -> dict[str, Any]:
     t = glue.get_table(DatabaseName=database, Name=table)["Table"]
     plan = plan_update(t["StorageDescriptor"]["Columns"], desired)
     if plan["action"] == "refuse":
