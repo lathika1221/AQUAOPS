@@ -1,0 +1,70 @@
+{
+  "runtime": "local PySpark (stand-in for EMR Serverless)",
+  "wall_s": 31.0,
+  "run_id": "compose-1-emr",
+  "status": "succeeded",
+  "stage_seconds": {
+    "backfill_rows": 5.502,
+    "merge_silver_telemetry": 9.646,
+    "score": 9.769,
+    "reconcile": 6.024
+  },
+  "backfill_rows": 17856,
+  "backfill_scores": 17856,
+  "silver_merge": {
+    "new_rows": 17856,
+    "duplicates_dropped": 8928,
+    "existing_rows": 8928,
+    "event_dates": 62
+  },
+  "reconciliation": {
+    "telemetry": {
+      "both": 8928,
+      "backfill_only": 0,
+      "streaming_only": 0,
+      "value_mismatch": 0,
+      "passed": true
+    },
+    "scores": {
+      "compared": 1692,
+      "missing": 0,
+      "max_abs_diff": 3.3858907099379925e-13,
+      "outside_tolerance": 0,
+      "alarm_mismatches": 0,
+      "excluded_before_full_history": 7236,
+      "passed": true,
+      "note": "compared only after baseline_lag + baseline_window + persistence hours of streaming history; before that the cold-started streaming detector and the batch reference with history legitimately differ"
+    },
+    "dimension_join_unmatched": 0,
+    "gold_glue_vs_emr": {
+      "rows": 372,
+      "mismatched_rows": 0,
+      "passed": true
+    }
+  },
+  "plans": {
+    "score": {
+      "partition_filters": false,
+      "pushed_filters": false,
+      "broadcast_hash_join": false,
+      "adaptive": true
+    },
+    "silver_read": {
+      "partition_filters": true,
+      "pushed_filters": true,
+      "broadcast_hash_join": false,
+      "adaptive": false
+    },
+    "dimension_join": {
+      "partition_filters": true,
+      "pushed_filters": false,
+      "broadcast_hash_join": true,
+      "adaptive": true
+    }
+  },
+  "spark_conf": {
+    "spark.sql.adaptive.enabled": "true",
+    "spark.sql.shuffle.partitions": "24",
+    "spark.sql.autoBroadcastJoinThreshold": "33554432"
+  }
+}

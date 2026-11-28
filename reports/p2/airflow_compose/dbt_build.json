@@ -1,0 +1,64 @@
+{
+  "warehouse": "PostgreSQL 16 standing in for Redshift Serverless (local)",
+  "loaded": {
+    "lake_silver.telemetry": 17856,
+    "lake_silver.anomaly_scores": 8928,
+    "lake_gold.facility_daily": 372,
+    "lake_silver.ops_locations": 3,
+    "lake_silver.ops_facilities": 6,
+    "lake_silver.ops_cooling_systems": 12,
+    "lake_silver.ops_incidents": 11,
+    "lake_silver.ops_incident_actions": 1,
+    "lake_silver.ops_audit_log": 60,
+    "lake_silver.ops_cdc_heartbeat": 1
+  },
+  "dbt": {
+    "build": {
+      "returncode": 0,
+      "seconds": 9.3,
+      "tail": [
+        "\u001b[0m14:35:09  ",
+        "\u001b[0m14:35:09  Finished running 2 incremental models, 6 table models, 45 data tests, 10 view models in 0 hours 0 minutes and 2.85 seconds (2.85s).",
+        "\u001b[0m14:35:09  ",
+        "\u001b[0m14:35:09  \u001b[32mCompleted successfully\u001b[0m",
+        "\u001b[0m14:35:09  ",
+        "\u001b[0m14:35:09  Done. PASS=63 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=63"
+      ],
+      "results": {
+        "analysis:success": 1,
+        "model:success": 18,
+        "test:success": 45
+      }
+    },
+    "freshness": {
+      "returncode": 0,
+      "seconds": 4.6,
+      "tail": [
+        "\u001b[0m14:35:14  1 of 3 PASS freshness of lake_silver.anomaly_scores ............................ [\u001b[32mPASS\u001b[0m in 0.05s]",
+        "\u001b[0m14:35:14  2 of 3 PASS freshness of lake_silver.ops_incidents ............................. [\u001b[32mPASS\u001b[0m in 0.05s]",
+        "\u001b[0m14:35:14  3 of 3 PASS freshness of lake_silver.telemetry ................................. [\u001b[32mPASS\u001b[0m in 0.05s]",
+        "\u001b[0m14:35:14  ",
+        "\u001b[0m14:35:14  Finished running 3 sources in 0 hours 0 minutes and 0.19 seconds (0.19s).",
+        "\u001b[0m14:35:14  Done."
+      ],
+      "sources": {
+        "lake_silver.anomaly_scores": "pass",
+        "lake_silver.ops_incidents": "pass",
+        "lake_silver.telemetry": "pass"
+      }
+    },
+    "docs": {
+      "returncode": 0,
+      "seconds": 5.3,
+      "tail": [
+        "\u001b[0m14:35:17  Found 18 models, 1 analysis, 45 data tests, 8 sources, 484 macros",
+        "\u001b[0m14:35:18  ",
+        "\u001b[0m14:35:18  Concurrency: 4 threads (target='local')",
+        "\u001b[0m14:35:18  ",
+        "\u001b[0m14:35:19  Building catalog",
+        "\u001b[0m14:35:19  Catalog written to /tmp/dbt-target/catalog.json"
+      ]
+    }
+  },
+  "passed": true
+}
