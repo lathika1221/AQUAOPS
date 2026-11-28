@@ -225,3 +225,8 @@ __marimo__/
 # AQUAOPS: large regenerated outputs (reproduce with experiments/run_p0.py)
 data/processed/*.csv.gz
 reports/monte_carlo_episodes.csv.gz
+
+# AQUAOPS P1 local secrets and run outputs
+.env
+benchmarks/results/*.log
+reports/p1/*.log

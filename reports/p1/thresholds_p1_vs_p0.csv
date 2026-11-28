@@ -1,0 +1,7 @@
+site,mode,p1_threshold,p0_threshold,detector_version
+phoenix,chiller_tower,2.711580667343039,2.713930731737613,physics_residual-v1+e1d6069dc8ae
+phoenix,warm_water,4.22455066907343,4.226519857874422,physics_residual-v1+b566edb3ddcb
+dublin,chiller_tower,2.4931710521463124,2.482090561168796,physics_residual-v1+8716a983f26a
+dublin,warm_water,4.99372454701147,5.037906870299001,physics_residual-v1+4fef022fcbaa
+chennai,chiller_tower,2.9526915569124235,2.957209684595405,physics_residual-v1+b5e81dd50ea7
+chennai,warm_water,2.4666979954489756,2.51085754779902,physics_residual-v1+e0938a47ddd6

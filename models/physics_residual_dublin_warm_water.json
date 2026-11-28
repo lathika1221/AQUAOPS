@@ -1,0 +1,57 @@
+{
+  "detector": "physics_residual",
+  "detector_version": "physics_residual-v1+4fef022fcbaa",
+  "metadata": {
+    "calibration_period": [
+      "2023-01-01",
+      "2023-12-31 23:00"
+    ],
+    "calibration_target_false_alarms_per_30d": 1.0,
+    "created_utc": "2026-11-28T11:21:59Z",
+    "fitted_on": "P0 processed CSV (4 significant digits), not P0 in-memory arrays",
+    "p0_batch_threshold_reference": 5.037906870299001,
+    "p0_config_sha256": "cc632b3e2ef0d2c2c367e88de63b8b33cbebf365b4b4de5f8787114bfd10eb49",
+    "source_commit": "a019b1153513f3a0bf826bcac51719fc825129e6",
+    "synthetic_training_data": true,
+    "test_period_not_used": [
+      "2024-01-01",
+      "2024-12-31 23:00"
+    ],
+    "train_period": [
+      "2022-01-01",
+      "2022-12-31 23:00"
+    ],
+    "training_dataset": "clean_dublin_warm_water.csv.gz",
+    "training_dataset_sha256": "68949ceb370db1c9eb7ff007c2549c50a79072717451559796a7e52d2034cbc3",
+    "validation_false_alarms_per_30d": 0.9863013698630138
+  },
+  "model_format": "aquaops.physics_residual.v1",
+  "model_sha256": "4fef022fcbaaa5349e4031089d50a271b035e6b20bb06de1271f1ba6f0bf443e",
+  "params": {
+    "baseline_lag": 96,
+    "baseline_window": 504,
+    "coef": [
+      5.465511563627263,
+      -0.07050939362049723
+    ],
+    "mode": "warm_water",
+    "persistence": 3,
+    "site": "dublin",
+    "stats": {
+      "cond": [
+        -0.0045833333333339015,
+        0.013748798776582838
+      ],
+      "valve": [
+        0.0,
+        1.6009795921080332
+      ],
+      "water": [
+        3.304023721284466e-13,
+        42.00227967930734
+      ]
+    },
+    "threshold": 4.99372454701147,
+    "window": 12
+  }
+}
