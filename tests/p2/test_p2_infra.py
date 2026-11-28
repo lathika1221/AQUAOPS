@@ -91,3 +91,27 @@ def test_terraform_fmt_and_validate(tmp_path):
     r = subprocess.run(["terraform", f"-chdir={d}", "validate", "-json"], env=env, capture_output=True, text=True)
     out = json.loads(r.stdout)
     assert out["valid"], out["diagnostics"]
+
+
+def test_catalog_schema_update_against_moto_glue(moto_aws):
+    """Additive column: applied. Type change or removal: refused, table unchanged (Moto Glue, not AWS)."""
+    import boto3
+
+    from aquaops_aws.catalog import apply_update, definitions
+    glue = boto3.client("glue", region_name="us-east-1")
+    d = definitions()["bronze.telemetry"]
+    glue.create_database(DatabaseInput={"Name": "aquaops_test_bronze"})
+    glue.create_table(DatabaseName="aquaops_test_bronze", TableInput={
+        "Name": "telemetry", "TableType": "EXTERNAL_TABLE", "PartitionKeys": d["partition_keys"],
+        "StorageDescriptor": {"Columns": d["columns"], "Location": "s3://lake/bronze/telemetry/"}})
+    added = d["columns"] + [{"Name": "new_optional_field", "Type": "double", "Comment": "test"}]
+    assert apply_update(glue, "aquaops_test_bronze", "telemetry", added)["action"] == "add_columns"
+    cols = glue.get_table(DatabaseName="aquaops_test_bronze", Name="telemetry")["Table"]["StorageDescriptor"]["Columns"]
+    assert [c["Name"] for c in cols][-1] == "new_optional_field"
+    retyped = [{**c, "Type": "string"} if c["Name"] == "p_it_kw" else c for c in added]
+    with pytest.raises(RuntimeError, match="incompatible"):
+        apply_update(glue, "aquaops_test_bronze", "telemetry", retyped)
+    with pytest.raises(RuntimeError, match="incompatible"):
+        apply_update(glue, "aquaops_test_bronze", "telemetry", added[1:])
+    after = glue.get_table(DatabaseName="aquaops_test_bronze", Name="telemetry")["Table"]["StorageDescriptor"]["Columns"]
+    assert after == cols

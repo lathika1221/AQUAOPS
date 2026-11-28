@@ -394,10 +394,14 @@ def main() -> None:
     a = ap.parse_args()
     ctx = Ctx.from_env(a.run_id)
     print(json.dumps(asdict(ctx), indent=1))
+    failed = []
     for s in a.steps.split(","):
         t0 = time.monotonic()
         out = REGISTRY[s](ctx)
-        print(f"{s}: {'passed' if out.get('passed', True) else 'FAILED'} in {time.monotonic() - t0:.1f}s")
+        ok = out.get("passed", True)
+        failed += [] if ok else [s]
+        print(f"{s}: {'passed' if ok else 'FAILED'} in {time.monotonic() - t0:.1f}s")
+    raise SystemExit(1 if failed else 0)
 
 
 if __name__ == "__main__":

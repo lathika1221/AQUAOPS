@@ -83,6 +83,8 @@ resource "aws_dms_s3_endpoint" "target" {
   cdc_min_file_size                = 32000 # KB: fewer, larger files (no small-file flood)
   preserve_transactions            = false
   add_column_name                  = true
+  date_partition_enabled           = true # CDC files under <table>/<YYYYMMDD>/ (the reader lists recursively)
+  date_partition_sequence          = "YYYYMMDD"
   tags                             = var.tags
 }
 

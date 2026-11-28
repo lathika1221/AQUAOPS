@@ -10,6 +10,7 @@ documented ones for those runtimes; they are not validated until a job runs on A
 from __future__ import annotations
 
 import os
+import sys
 from typing import Any
 
 # settings shared by every runtime; the reasons are in docs/p2/SPARK.md
@@ -45,6 +46,9 @@ def get_spark(app: str, runtime: str = "local", shuffle_partitions: int = 24, ex
     b = SparkSession.builder.appName(app)
     conf = {**COMMON_CONF, "spark.sql.shuffle.partitions": str(shuffle_partitions)}
     if runtime == "local":
+        # Python workers must be the driver's interpreter (a different minor version on PATH fails)
+        os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
+        os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
         b = b.master(os.environ.get("AQUAOPS_SPARK_MASTER", "local[4]"))
         conf.update({"spark.ui.enabled": "false", "spark.driver.memory": os.environ.get("AQUAOPS_SPARK_DRIVER_MEMORY", "3g"),
                      # Arrow (pandas UDFs) on Java 17+/21 needs these opens; harmless where Spark already adds them
