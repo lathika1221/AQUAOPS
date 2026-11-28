@@ -1,0 +1,291 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aquaops.telemetry.v1",
+  "title": "AQUAOPS simulated cooling-water telemetry event v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "facility_id",
+    "site",
+    "cooling_mode",
+    "dataset_variant",
+    "event_time_utc",
+    "ingestion_time_utc",
+    "replay_id",
+    "sequence_no",
+    "synthetic",
+    "weather_source",
+    "weather_model",
+    "p_it_kw",
+    "makeup_kg_h",
+    "blowdown_kg_h",
+    "blowdown_cmd_kg_h",
+    "conductivity_us_cm",
+    "t_db_c",
+    "t_wb_c",
+    "rh_pct"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "'<major>.<minor>'; consumer accepts major 1"
+    },
+    "event_id": {
+      "type": "string",
+      "description": "deterministic: sha256(facility_id|cooling_mode|event_time_utc)[:32]"
+    },
+    "facility_id": {
+      "type": "string",
+      "description": "simulated facility identifier, e.g. sim-chennai-fault_injected"
+    },
+    "site": {
+      "enum": [
+        "phoenix",
+        "dublin",
+        "chennai"
+      ]
+    },
+    "cooling_mode": {
+      "enum": [
+        "chiller_tower",
+        "warm_water"
+      ]
+    },
+    "dataset_variant": {
+      "enum": [
+        "clean",
+        "fault_injected"
+      ]
+    },
+    "event_time_utc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "measurement hour, ISO-8601 with offset, must be UTC and hour-aligned"
+    },
+    "ingestion_time_utc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "time the producer published the event"
+    },
+    "replay_id": {
+      "type": "string"
+    },
+    "sequence_no": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "row index in the source dataset"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "weather_source": {
+      "type": "string"
+    },
+    "weather_model": {
+      "type": "string"
+    },
+    "p_it_kw": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1000000.0,
+      "description": "measured IT electrical power [kW]"
+    },
+    "makeup_kg_h": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 10000000.0,
+      "description": "measured tower makeup flow (= site withdrawal) [kg/h]"
+    },
+    "blowdown_kg_h": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 10000000.0,
+      "description": "measured blowdown flow (= discharge) [kg/h]"
+    },
+    "blowdown_cmd_kg_h": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 10000000.0,
+      "description": "blowdown controller command (digital output) [kg/h]"
+    },
+    "conductivity_us_cm": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 100000.0,
+      "description": "measured basin conductivity [uS/cm]"
+    },
+    "t_db_c": {
+      "type": "number",
+      "minimum": -60.0,
+      "maximum": 65.0,
+      "description": "measured site dry-bulb temperature [degC]"
+    },
+    "t_wb_c": {
+      "type": "number",
+      "minimum": -60.0,
+      "maximum": 45.0,
+      "description": "measured site wet-bulb temperature [degC]"
+    },
+    "rh_pct": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 100.0,
+      "description": "measured relative humidity [%]"
+    },
+    "t_supply_c": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -10.0,
+          "maximum": 80.0,
+          "description": "attainable facility / chilled-water supply temperature [degC]"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "supply_setpoint_c": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -10.0,
+          "maximum": 80.0,
+          "description": "supply temperature setpoint [degC]"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "supply_shortfall_c": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 80.0,
+          "description": "max(supply - setpoint, 0) [K]"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "thermal_feasible": {
+      "anyOf": [
+        {
+          "type": "boolean",
+          "description": "false when the setpoint cannot be met"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "q_cooling_kw": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1000000.0,
+          "description": "[kW]"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cop": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "description": "chiller COP (null in warm-water mode) [-]"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "w_compressor_kw": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1000000.0,
+          "description": "[kW]"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "p_chw_pump_kw": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1000000.0,
+          "description": "[kW]"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "p_cw_pump_kw": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1000000.0,
+          "description": "[kW]"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "p_tower_fan_kw": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1000000.0,
+          "description": "[kW]"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "p_dry_fan_kw": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1000000.0,
+          "description": "[kW]"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cooling_power_kw": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1000000.0,
+          "description": "sum of compressor, pump and fan power (cooling energy proxy) [kW]"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}
