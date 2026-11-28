@@ -43,6 +43,7 @@ def small_config(tmp: Path, days: int = 45) -> tuple[Path, dict[str, Any]]:
     ev = cfg["faults"]["evaluation_schedule"]
     ev.update(n_leak=2, n_stuck_blowdown=1, n_meter_drift=1, n_fan_staging=1, min_gap_h=24)
     cfg["monte_carlo"].update(episodes_per_magnitude=3, replicates=1, leak_lph=[200, 3200], context_h=72)
+    cfg["detection"]["physics"].update(baseline_window_h=48, baseline_lag_h=12)
     cfg["detection"]["isolation_forest"]["n_estimators"] = 20
     cfg["uncertainty_scenarios"] = {k: cfg["uncertainty_scenarios"][k] for k in ("typical", "degraded")}
     cfg["output"] = {"processed_dir": str(tmp / "processed"), "reports_dir": str(tmp / "reports")}

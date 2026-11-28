@@ -89,7 +89,10 @@ def sensitivity_plot(path: Path, mdl: pd.DataFrame, scenarios: Sequence[str], ti
             g = mdl[(mdl.detector == det) & (mdl.site == site) & (mdl["mode"] == mode)].set_index("scenario").reindex(scenarios)
             ax.plot(x, g.mdl_lph, marker="o", markersize=4, linewidth=1.5, color=SERIES[i % len(SERIES)], label=f"{site}/{mode}")
         ax.set_xticks(x, scenarios, fontsize=8)
-        ax.set_yscale("log")
+        if (mdl[mdl.detector == det].mdl_lph > 0).any():
+            ax.set_yscale("log")
+        else:
+            ax.text(0.5, 0.5, "target not reached in tested range", transform=ax.transAxes, ha="center", fontsize=8, color=TEXT2)
         ax.set_title(det, loc="left", fontsize=9, color=TEXT)
         ax.set_ylabel("MDL (L/h); gaps = not reached", fontsize=8, color=TEXT2)
         _style(ax)

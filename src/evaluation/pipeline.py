@@ -87,7 +87,8 @@ def make_detectors(cfg: Mapping[str, Any], seed: int) -> list[BaseDetector]:
     per = int(d["min_persistence_h"])
     dets: list[BaseDetector] = [
         StaticThreshold(persistence=per, signal="m_net_kg_h" if d["static"]["signal"] == "makeup_minus_blowdown" else "m_makeup_kg_h"),
-        PhysicsResidual(persistence=per, window=int(d["physics"]["smoothing_window_h"])),
+        PhysicsResidual(persistence=per, window=int(d["physics"]["smoothing_window_h"]),
+                        baseline_window=int(d["physics"]["baseline_window_h"]), baseline_lag=int(d["physics"]["baseline_lag_h"])),
     ]
     if d["isolation_forest"]["enabled"]:
         dets.append(IsolationForestDetector(persistence=per, window=int(d["isolation_forest"]["smoothing_window_h"]),
