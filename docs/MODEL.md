@@ -135,7 +135,9 @@ a point estimate from the first crossing of a monotone (isotonic, sample-weighte
 fit of the detection curve, plus an optimistic and a conservative bound (smallest
 tested leak from which the Wilson upper / lower bound stays above the target at
 every larger tested leak). MDL status is `established` only if the conservative
-bound is reached; otherwise `unstable` or `not_reached`.
+bound is reached; otherwise `unstable` or `not_reached`. The Wilson intervals
+assume independent windows; windows from the same facility realisation are
+correlated, so they are conditional episode-level intervals (see LIMITATIONS).
 
 ## 8. Monte Carlo
 
