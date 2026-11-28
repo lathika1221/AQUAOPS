@@ -1,0 +1,22 @@
+event_id,fault_type,start_idx,end_idx,severity,is_fault,site,mode,severity_units,start_time_utc,end_time_utc,synthetic,extra_power_mult
+phoenix-warm_water-013,fan_staging,18737,18868,0.9707,False,phoenix,warm_water,f_evap_multiplier,2024-02-20 17:00:00,2024-02-26 04:00:00,True,1.2728326635326557
+phoenix-warm_water-000,fan_staging,19301,19452,0.9727,False,phoenix,warm_water,f_evap_multiplier,2024-03-15 05:00:00,2024-03-21 12:00:00,True,1.4889061447220029
+phoenix-warm_water-014,leak,19852,19933,700.7567,True,phoenix,warm_water,L/h,2024-04-07 04:00:00,2024-04-10 13:00:00,True,
+phoenix-warm_water-020,stuck_blowdown,20209,20246,0.0,True,phoenix,warm_water,valve_open_fraction,2024-04-22 01:00:00,2024-04-23 14:00:00,True,
+phoenix-warm_water-018,stuck_blowdown,20355,20382,0.5956,True,phoenix,warm_water,valve_open_fraction,2024-04-28 03:00:00,2024-04-29 06:00:00,True,
+phoenix-warm_water-015,makeup_meter_drift,20451,20635,2.3688,True,phoenix,warm_water,pct_per_day,2024-05-02 03:00:00,2024-05-09 19:00:00,True,
+phoenix-warm_water-019,leak,20920,20963,2227.0546,True,phoenix,warm_water,L/h,2024-05-21 16:00:00,2024-05-23 11:00:00,True,
+phoenix-warm_water-008,stuck_blowdown,21106,21153,0.0,True,phoenix,warm_water,valve_open_fraction,2024-05-29 10:00:00,2024-05-31 09:00:00,True,
+phoenix-warm_water-007,makeup_meter_drift,21338,21573,1.4346,True,phoenix,warm_water,pct_per_day,2024-06-08 02:00:00,2024-06-17 21:00:00,True,
+phoenix-warm_water-006,leak,21827,21921,2537.0239,True,phoenix,warm_water,L/h,2024-06-28 11:00:00,2024-07-02 09:00:00,True,
+phoenix-warm_water-010,leak,22376,22430,806.7964,True,phoenix,warm_water,L/h,2024-07-21 08:00:00,2024-07-23 14:00:00,True,
+phoenix-warm_water-003,leak,22493,22574,2729.378,True,phoenix,warm_water,L/h,2024-07-26 05:00:00,2024-07-29 14:00:00,True,
+phoenix-warm_water-001,leak,22635,22707,2353.3612,True,phoenix,warm_water,L/h,2024-08-01 03:00:00,2024-08-04 03:00:00,True,
+phoenix-warm_water-005,leak,23424,23531,529.8734,True,phoenix,warm_water,L/h,2024-09-03 00:00:00,2024-09-07 11:00:00,True,
+phoenix-warm_water-011,fan_staging,23753,23818,0.9696,False,phoenix,warm_water,f_evap_multiplier,2024-09-16 17:00:00,2024-09-19 10:00:00,True,1.262381490805948
+phoenix-warm_water-002,leak,23911,23994,238.9391,True,phoenix,warm_water,L/h,2024-09-23 07:00:00,2024-09-26 18:00:00,True,
+phoenix-warm_water-004,fan_staging,24566,24604,0.9706,False,phoenix,warm_water,f_evap_multiplier,2024-10-20 14:00:00,2024-10-22 04:00:00,True,1.2570160212333203
+phoenix-warm_water-012,leak,24957,24997,1781.9229,True,phoenix,warm_water,L/h,2024-11-05 21:00:00,2024-11-07 13:00:00,True,
+phoenix-warm_water-017,leak,25141,25187,1616.9985,True,phoenix,warm_water,L/h,2024-11-13 13:00:00,2024-11-15 11:00:00,True,
+phoenix-warm_water-016,makeup_meter_drift,25513,25717,1.7497,True,phoenix,warm_water,pct_per_day,2024-11-29 01:00:00,2024-12-07 13:00:00,True,
+phoenix-warm_water-009,stuck_blowdown,25837,25884,0.0,True,phoenix,warm_water,valve_open_fraction,2024-12-12 13:00:00,2024-12-14 12:00:00,True,
