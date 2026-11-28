@@ -1,0 +1,1 @@
+DagRun Finished: dag_id=aquaops_p2_pipeline, logical_date=2026-11-28 13:45:45.724231+00:00, run_id=manual__2026-11-28T13:45:45.916319+00:00, run_start_date=2026-11-28 13:45:45.724231+00:00, run_end_date=2026-11-28 13:47:59.041046+00:00, run_duration=133.316815, state=success
