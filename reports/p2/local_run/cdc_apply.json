@@ -1,0 +1,138 @@
+{
+  "replication": "LOCAL EMULATOR (PostgreSQL logical decoding), not AWS DMS",
+  "full_load": {
+    "locations": 3,
+    "facilities": 6,
+    "cooling_systems": 12,
+    "incidents": 11,
+    "incident_actions": 0,
+    "audit_log": 37,
+    "cdc_heartbeat": 1,
+    "_slot_lsn": "0/6B258D8"
+  },
+  "poll": {
+    "changes": 9,
+    "transactions": 6,
+    "files": {
+      "incident_actions": {
+        "key": "cdc/aurora/ops/incident_actions/20261128/20261128-134725999013.parquet",
+        "rows": 1
+      },
+      "audit_log": {
+        "key": "cdc/aurora/ops/audit_log/20261128/20261128-134725999013.parquet",
+        "rows": 2
+      },
+      "incidents": {
+        "key": "cdc/aurora/ops/incidents/20261128/20261128-134725999013.parquet",
+        "rows": 1
+      },
+      "cdc_heartbeat": {
+        "key": "cdc/aurora/ops/cdc_heartbeat/20261128/20261128-134725999013.parquet",
+        "rows": 5
+      }
+    }
+  },
+  "apply": [
+    {
+      "table": "locations",
+      "files_total": 1,
+      "files_new": 1,
+      "changes": 3,
+      "by_op": {
+        "I": 3
+      },
+      "duplicates_dropped": 0,
+      "late_superseded": 0,
+      "live_rows": 3,
+      "tombstones": 0,
+      "schema_drift": []
+    },
+    {
+      "table": "facilities",
+      "files_total": 1,
+      "files_new": 1,
+      "changes": 6,
+      "by_op": {
+        "I": 6
+      },
+      "duplicates_dropped": 0,
+      "late_superseded": 0,
+      "live_rows": 6,
+      "tombstones": 0,
+      "schema_drift": []
+    },
+    {
+      "table": "cooling_systems",
+      "files_total": 1,
+      "files_new": 1,
+      "changes": 12,
+      "by_op": {
+        "I": 12
+      },
+      "duplicates_dropped": 0,
+      "late_superseded": 0,
+      "live_rows": 12,
+      "tombstones": 0,
+      "schema_drift": []
+    },
+    {
+      "table": "incidents",
+      "files_total": 2,
+      "files_new": 2,
+      "changes": 12,
+      "by_op": {
+        "I": 11,
+        "U": 1
+      },
+      "duplicates_dropped": 0,
+      "late_superseded": 0,
+      "live_rows": 11,
+      "tombstones": 0,
+      "schema_drift": []
+    },
+    {
+      "table": "incident_actions",
+      "files_total": 2,
+      "files_new": 2,
+      "changes": 1,
+      "by_op": {
+        "I": 1
+      },
+      "duplicates_dropped": 0,
+      "late_superseded": 0,
+      "live_rows": 1,
+      "tombstones": 0,
+      "schema_drift": []
+    },
+    {
+      "table": "audit_log",
+      "files_total": 2,
+      "files_new": 2,
+      "changes": 39,
+      "by_op": {
+        "I": 39
+      },
+      "duplicates_dropped": 0,
+      "late_superseded": 0,
+      "live_rows": 39,
+      "tombstones": 0,
+      "schema_drift": []
+    },
+    {
+      "table": "cdc_heartbeat",
+      "files_total": 2,
+      "files_new": 2,
+      "changes": 6,
+      "by_op": {
+        "I": 1,
+        "U": 5
+      },
+      "duplicates_dropped": 0,
+      "late_superseded": 0,
+      "live_rows": 1,
+      "tombstones": 0,
+      "schema_drift": []
+    }
+  ],
+  "passed": true
+}

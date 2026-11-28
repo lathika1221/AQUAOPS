@@ -29,7 +29,7 @@ from aquaops_aws import lake
 from aquaops_stream.settings import ROOT
 
 STEPS = ["replay_and_ingest", "ingestion_health", "validate_raw", "catalog_update", "glue_etl", "emr_backfill",
-         "cdc_reconcile", "dbt_build", "warehouse_checks", "final_report"]
+         "cdc_apply", "cdc_reconcile", "dbt_build", "warehouse_checks", "final_report"]
 
 
 @dataclass
@@ -260,16 +260,11 @@ def emr_backfill(ctx: Ctx) -> dict[str, Any]:
                                                               "silver_merge", "reconciliation", "plans", "spark_conf")}})
 
 
-def cdc_reconcile(ctx: Ctx) -> dict[str, Any]:
-    import psycopg
-
+def cdc_apply(ctx: Ctx) -> dict[str, Any]:
+    """Emulated DMS (full load once, then CDC) + the Glue CDC apply job on local Spark."""
     from aquaops_aws.cdc.emulator import LocalDmsEmulator
-    from aquaops_aws.cdc.lag import lag_summary
-    from aquaops_aws.cdc.reconcile import reconcile_table
-    from aquaops_aws.cdc.tables import PRIMARY_KEYS
     from aquaops_aws.objectstore import LocalStore
     from aquaops_aws.spark.jobs import glue_cdc_apply
-    import pyarrow.parquet as pq
     ops = _pg(ctx.ops_dsn)
     emu = LocalDmsEmulator(ops, LocalStore(ctx.lake_root))
     first = not Path(ctx.lake_root, lake.CDC, "ops", "facilities", "LOAD00000001.parquet").exists()
@@ -285,7 +280,20 @@ def cdc_reconcile(ctx: Ctx) -> dict[str, Any]:
             ops.execute("SELECT ops.cdc_beat()")
         time.sleep(0.2)
     polled = emu.poll()
+    ops.close()
     rep = glue_cdc_apply.run({"lake-root": ctx.lake_root, "tables": "all", "mode": "incremental", "run-id": f"{ctx.run_id}-cdc"})
+    return _save(ctx, "cdc_apply", {"replication": "LOCAL EMULATOR (PostgreSQL logical decoding), not AWS DMS",
+                                    "full_load": loaded, "poll": polled, "apply": rep["tables"], "passed": rep["status"] == "succeeded"})
+
+
+def cdc_reconcile(ctx: Ctx) -> dict[str, Any]:
+    import psycopg
+    import pyarrow.parquet as pq
+
+    from aquaops_aws.cdc.lag import lag_summary
+    from aquaops_aws.cdc.reconcile import reconcile_table
+    from aquaops_aws.cdc.tables import PRIMARY_KEYS
+    ops = _pg(ctx.ops_dsn)
     results = []
     for table, pk in PRIMARY_KEYS.items():
         with ops.cursor(row_factory=psycopg.rows.dict_row) as cur:
@@ -295,14 +303,14 @@ def cdc_reconcile(ctx: Ctx) -> dict[str, Any]:
         snap = Path(ctx.lake_root, lake.SILVER, f"ops_{table}")
         tgt = [r for r in pq.read_table(str(snap)).to_pylist() if not r["_deleted"]] if snap.exists() else []
         results.append(reconcile_table(table, src, tgt, pk, list(src[0].keys()) if src else []))
+    ops.close()
     samples = []
     for f in sorted(Path(ctx.lake_root, lake.CDC, "ops", "cdc_heartbeat").rglob("2*.parquet")):
         d = datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc)
         samples += [(r["dms_commit_ts"], d) for r in pq.read_table(f).to_pylist()]
-    ops.close()
-    return _save(ctx, "cdc_reconcile", {"replication": "LOCAL EMULATOR (PostgreSQL logical decoding), not AWS DMS",
-                                        "full_load": loaded, "poll": polled, "apply": rep["tables"], "reconciliation": results,
-                                        "emulator_lag": lag_summary(samples), "passed": all(r["passed"] for r in results)})
+    return _save(ctx, "cdc_reconcile", {"reconciliation": results, "passed": all(r["passed"] for r in results),
+                                        "emulator_lag": lag_summary(samples),
+                                        "lag_note": "emulator polling delay, NOT AWS DMS replication lag"})
 
 
 def dbt_build(ctx: Ctx) -> dict[str, Any]:
