@@ -65,7 +65,10 @@ dew point, surface pressure) for Phoenix, Dublin and Chennai, 2022-2024, in UTC.
 Each cache file has a `.meta.json` with API URL, request parameters, retrieval
 time, returned coordinates/elevation, timezone, period, units, wet-bulb source
 and missing-value counts. Gaps up to 6 h are interpolated and counted. If the
-API does not return wet bulb, Stull (2011) is used and flagged. No synthetic
+API does not return wet bulb, Stull (2011) is used and flagged. In the fetched
+data the API's wet bulb agrees with Stull (2011) computed from the same dry bulb
+and RH to within 0.04-0.07 C mean absolute difference, so it is most likely
+derived the same way rather than independently observed. No synthetic
 weather is ever generated; the loader raises if the cache is missing.
 
 ## 5. Sensors (`src/simulation/sensors.py`)
@@ -99,11 +102,22 @@ the fault-labelled dataset share all random draws except the faults.
   training year: water balance `M - B - E_hat - D_hat` (with a linear
   recalibration on `E_hat` learned on training data), valve consistency
   (measured blowdown minus controller command) and conductivity deviation from
-  setpoint. Score = max |z|.
+  setpoint. The water and valve residuals subtract a lagged rolling-median
+  baseline (504 h window ending 96 h earlier) so that slow meter drift and
+  seasonal model bias do not accumulate into false alarms; the median keeps
+  faults shorter than half the window out of the baseline. Conductivity alarms on
+  the high side only (over-concentration). Score = max component z-score.
 * **Isolation Forest** (comparison) on smoothed measured and residual features.
 
 Time-based splits: train 2022, validation 2023 (threshold calibration to the
 false-alarm budget), test 2024. Alarms need 3 consecutive hours above threshold.
+
+A fault counts as detected only when an alarm episode **starts** between the
+fault start and 24 h after its end; an alarm already running does not count.
+Hour-level metrics are reported twice: with strict labels, and excluding the
+168 h after each fault (basin chemistry is still returning to setpoint, so
+alarms there are physically explainable). False-positive hours are broken down
+into normal events, post-fault recovery and elsewhere.
 
 Metrics: hour-level precision, recall, FPR; event-level detection and delay;
 false alarms per 30 days on the clean test year; detection probability by leak

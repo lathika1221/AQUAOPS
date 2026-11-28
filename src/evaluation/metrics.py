@@ -29,6 +29,9 @@ def point_metrics(alarm: B, label: B) -> dict[str, float]:
 def event_metrics(alarm: B, events: Sequence[FaultEvent], grace_h: int) -> tuple[pd.DataFrame, dict[str, float]]:
     """Per-event detection and delay; alarm episodes outside all fault windows are false alarms.
 
+    A fault counts as detected only if an alarm episode starts inside [start, end + grace);
+    an alarm already running before the fault does not count.
+
     Fault window = [start, end + grace). Alarms during normal operating events
     (fan staging) are counted as false alarms and also reported per event.
     """
@@ -38,14 +41,15 @@ def event_metrics(alarm: B, events: Sequence[FaultEvent], grace_h: int) -> tuple
     rows = []
     for ev in events:
         s, e = ev.start_idx, min(ev.end_idx + grace_h, n)
-        hit = np.flatnonzero(a[s:e])
+        on = a & ~np.concatenate([[False], a[:-1]])
+        hit = np.flatnonzero(on[s:e])              # an alarm must START during the event window
         if ev.is_fault:
             covered[s:e] = True
         rows.append({
             "event_id": ev.event_id, "fault_type": ev.fault_type, "is_fault": ev.is_fault,
             "severity": ev.severity, "severity_units": ev.severity_units, "duration_h": ev.end_idx - ev.start_idx,
             "detected": bool(len(hit)) if ev.is_fault else False,
-            "alarm_during_event": bool(len(hit)),
+            "alarm_during_event": bool(a[s:e].any()),
             "delay_h": float(hit[0]) if len(hit) else float("nan"),
         })
     starts = np.flatnonzero(a & ~np.concatenate([[False], a[:-1]]))
@@ -101,3 +105,20 @@ def wape(y: F, yhat: F) -> float:
     ok = np.isfinite(y) & np.isfinite(yhat)
     den = np.sum(np.abs(y[ok]))
     return float(np.sum(np.abs(y[ok] - yhat[ok])) / den * 100) if den > 0 else float("nan")
+
+
+def recovery_mask(events: Sequence[FaultEvent], n: int, hours: int) -> B:
+    """Hours in [end, end + hours) after each FAULT that are not themselves fault hours."""
+    m = np.zeros(n, bool)
+    for ev in events:
+        if ev.is_fault:
+            m[max(ev.end_idx, 0):min(ev.end_idx + hours, n)] = True
+    return m
+
+
+def false_positive_breakdown(alarm: B, label: B, normal_event: B, recovery: B) -> dict[str, int]:
+    """Where false-positive alarm hours fall."""
+    fp = np.asarray(alarm, bool) & ~np.asarray(label, bool)
+    return {"fp_hours": int(fp.sum()), "fp_in_normal_event": int((fp & normal_event).sum()),
+            "fp_in_post_fault_recovery": int((fp & recovery & ~normal_event).sum()),
+            "fp_elsewhere": int((fp & ~recovery & ~normal_event).sum())}

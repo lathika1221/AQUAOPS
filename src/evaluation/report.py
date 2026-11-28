@@ -65,7 +65,12 @@ def write_report(rep_dir: Path, cfg: Mapping[str, Any], meta: Mapping[str, Any])
     out += ["### Hour-level metrics on the fault-labelled test year", "",
             "Hour-level recall is low by construction for slow faults (alarms need time to accumulate evidence); "
             "event-level rates above are the primary measure.", "",
-            md_table(pm[["site", "mode", "detector", "precision", "recall", "fpr", "false_alarms_per_30d"]]), ""]
+            md_table(pm[["site", "mode", "detector", "precision", "recall", "fpr", "precision_excl_recovery", "fpr_excl_recovery",
+                          "false_alarms_per_30d"]]), "",
+            f"`*_excl_recovery` drops the {cfg['detection']['recovery_window_h']} h after each fault ends (basin chemistry "
+            "is still returning to setpoint, so alarms there are physically explainable but labelled normal).", "",
+            "### Where false-positive hours fall (fault-labelled test year)", "",
+            md_table(pm[["site", "mode", "detector", "fp_hours", "fp_in_normal_event", "fp_in_post_fault_recovery", "fp_elsewhere"]]), ""]
     out += ["## Forecast performance (clean test year, makeup water)", "",
             "MAPE is computed only over hours with actual makeup >= "
             f"{cfg['forecasting']['mape_min_actual_m3h']} m3/h (`mape_hour_coverage` = share of hours included).", ""]

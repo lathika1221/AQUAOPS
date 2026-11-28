@@ -139,11 +139,12 @@ detection:
   false_alarm_target_per_30d: 1.0      # calibrated on the clean validation year
   min_persistence_h: 3
   event_grace_h: 24
+  recovery_window_h: 168              # post-fault hours reported separately (chemistry still returning to setpoint)
   static:
     signal: makeup_minus_blowdown
   physics:
     smoothing_window_h: 12
-    baseline_window_h: 336             # lagged rolling baseline of the water residual (0 = off)
+    baseline_window_h: 504             # lagged rolling-median baseline of water and valve residuals (0 = off)
     baseline_lag_h: 96                 # faults shorter than this are not absorbed into the baseline
   isolation_forest:
     enabled: true
@@ -156,7 +157,7 @@ monte_carlo:
   episodes_per_magnitude: 40
   replicates: 5                        # facility realisations (parameter biases) per scenario
   detection_probability_target: 0.9
-  context_h: 456                       # history before the leak (>= baseline window + lag + smoothing)
+  context_h: 624                       # history before the leak (>= baseline window + lag + smoothing)
 
 forecasting:
   horizons_h: [1, 3, 6]
