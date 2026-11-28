@@ -47,7 +47,7 @@ class StreamContext:
     key: str
     detector: StreamingPhysicsDetector
     incidents: IncidentManager
-    loaded_events_applied: int          # optimistic-concurrency check against the stored checkpoint
+    revision: int                       # checkpoint revision loaded from the DB (optimistic-concurrency token)
     exists_in_db: bool
 
 
@@ -130,20 +130,20 @@ class Processor:
                                        "state (scripts/reset_state.sh) to evaluate a new model.")
                 ctx = StreamContext(key, StreamingPhysicsDetector(model, StreamState.from_json(cp["detector_state"])),
                                     IncidentManager(key, ev.raw["facility_id"], ev.raw["site"], ev.raw["cooling_mode"], cp["incident_state"]),
-                                    int(cp["events_applied"]), True)
+                                    int(cp["revision"]), True)
             self.cache[key] = ctx
             base = ctx
         # work on a copy so a failed transaction leaves the committed state untouched
         copy = StreamContext(key, StreamingPhysicsDetector(model, StreamState.from_json(base.detector.state.to_json())),
                              IncidentManager(key, base.incidents.facility_id, base.incidents.site, base.incidents.mode,
                                              json.loads(json.dumps(base.incidents.to_json()))),
-                             base.loaded_events_applied, base.exists_in_db)
+                             base.revision, base.exists_in_db)
         working[key] = copy
         return copy
 
     def commit_state(self, result: BatchResult) -> None:
         for key, ctx in result.new_state.items():
-            ctx.loaded_events_applied = ctx.detector.state.events_applied
+            ctx.revision += 1                   # write_batch stored expected_revision + 1
             ctx.exists_in_db = True
             self.cache[key] = ctx
 
@@ -257,7 +257,7 @@ class Processor:
                 "model_sha256": ctx.detector.model.model_sha256, "last_event_time": st.last_time, "last_event_id": st.last_event_id,
                 "events_applied": st.events_applied, "kafka_partition": part, "kafka_offset": off,
                 "detector_state": st.to_json(), "incident_state": ctx.incidents.to_json(),
-                "expected_events_applied": ctx.loaded_events_applied, "exists": ctx.exists_in_db})
+                "expected_revision": ctx.revision, "exists": ctx.exists_in_db})
         res.new_state = working
         return res
 
