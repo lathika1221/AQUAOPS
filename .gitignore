@@ -230,4 +230,5 @@ reports/monte_carlo_episodes.csv.gz
 .env
 benchmarks/results/*.log
 reports/p1/*.log
-reports/p1/fi/   # scratch evaluation written by scripts/failure_injection.py
+# scratch evaluation written by scripts/failure_injection.py (identical to reports/p1 on a passing run)
+reports/p1/fi/
