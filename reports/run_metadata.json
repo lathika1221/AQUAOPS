@@ -1,13 +1,13 @@
 {
   "config": "experiments/p0.yaml",
-  "config_sha256": "fb0784cff43b5ac650acb7afc8b355c9ccebe03a95cb6a039e00416016d06caf",
+  "config_sha256": "cc632b3e2ef0d2c2c367e88de63b8b33cbebf365b4b4de5f8787114bfd10eb49",
   "quick": false,
   "seed": 20261130,
-  "git_commit": "963dd7c24f5771aee82e4480a354a9037f381c63",
+  "git_commit": "baee63334b8944bc85b364ac9b2dd3b16100a2c1",
   "python": "3.13.18",
   "numpy": "2.5.3",
   "pandas": "3.0.5",
-  "runtime_s": 382.9,
+  "runtime_s": 412.0,
   "sites": [
     "phoenix",
     "dublin",
@@ -15,7 +15,9 @@
   ],
   "weather": {
     "phoenix": {
-      "source": "Open-Meteo Historical Weather API (reanalysis based, e.g. ERA5)",
+      "source": "Open-Meteo Historical Weather API, model pinned to 'era5'",
+      "model": "era5",
+      "model_rationale": "ERA5 (0.25 deg, ECMWF reanalysis) is one consistent model for every site and year and provides every requested variable. ERA5-Land has finer resolution but is land-only, and two of the three sites (Dublin, Chennai) are coastal, where land-masked cells can shift the grid point; a single consistent global model was preferred for cross-climate comparison.",
       "api_url": "https://archive-api.open-meteo.com/v1/archive",
       "request_params": {
         "latitude": 33.4484,
@@ -23,9 +25,10 @@
         "start_date": "2022-01-01",
         "end_date": "2024-12-31",
         "hourly": "temperature_2m,relative_humidity_2m,wet_bulb_temperature_2m,dew_point_2m,surface_pressure",
+        "models": "era5",
         "timezone": "GMT"
       },
-      "retrieval_date_utc": "2026-11-28T08:08:29+00:00",
+      "retrieval_date_utc": "2026-11-28T09:22:29+00:00",
       "site": {
         "key": "phoenix",
         "name": "Phoenix, Arizona, USA",
@@ -33,8 +36,8 @@
         "longitude": -112.074,
         "local_tz": "America/Phoenix"
       },
-      "returned_latitude": 33.427063,
-      "returned_longitude": -112.02719,
+      "returned_latitude": 33.5,
+      "returned_longitude": -112.0,
       "returned_elevation_m": 333.0,
       "timezone": "GMT",
       "utc_offset_seconds": 0,
@@ -63,7 +66,9 @@
       "n_interpolated_hours": 0
     },
     "dublin": {
-      "source": "Open-Meteo Historical Weather API (reanalysis based, e.g. ERA5)",
+      "source": "Open-Meteo Historical Weather API, model pinned to 'era5'",
+      "model": "era5",
+      "model_rationale": "ERA5 (0.25 deg, ECMWF reanalysis) is one consistent model for every site and year and provides every requested variable. ERA5-Land has finer resolution but is land-only, and two of the three sites (Dublin, Chennai) are coastal, where land-masked cells can shift the grid point; a single consistent global model was preferred for cross-climate comparison.",
       "api_url": "https://archive-api.open-meteo.com/v1/archive",
       "request_params": {
         "latitude": 53.3498,
@@ -71,9 +76,10 @@
         "start_date": "2022-01-01",
         "end_date": "2024-12-31",
         "hourly": "temperature_2m,relative_humidity_2m,wet_bulb_temperature_2m,dew_point_2m,surface_pressure",
+        "models": "era5",
         "timezone": "GMT"
       },
-      "retrieval_date_utc": "2026-11-28T08:08:29+00:00",
+      "retrieval_date_utc": "2026-11-28T09:22:30+00:00",
       "site": {
         "key": "dublin",
         "name": "Dublin, Ireland",
@@ -81,8 +87,8 @@
         "longitude": -6.2603,
         "local_tz": "Europe/Dublin"
       },
-      "returned_latitude": 53.391914,
-      "returned_longitude": -6.171417,
+      "returned_latitude": 53.25,
+      "returned_longitude": -6.25,
       "returned_elevation_m": 11.0,
       "timezone": "GMT",
       "utc_offset_seconds": 0,
@@ -111,7 +117,9 @@
       "n_interpolated_hours": 0
     },
     "chennai": {
-      "source": "Open-Meteo Historical Weather API (reanalysis based, e.g. ERA5)",
+      "source": "Open-Meteo Historical Weather API, model pinned to 'era5'",
+      "model": "era5",
+      "model_rationale": "ERA5 (0.25 deg, ECMWF reanalysis) is one consistent model for every site and year and provides every requested variable. ERA5-Land has finer resolution but is land-only, and two of the three sites (Dublin, Chennai) are coastal, where land-masked cells can shift the grid point; a single consistent global model was preferred for cross-climate comparison.",
       "api_url": "https://archive-api.open-meteo.com/v1/archive",
       "request_params": {
         "latitude": 13.0827,
@@ -119,9 +127,10 @@
         "start_date": "2022-01-01",
         "end_date": "2024-12-31",
         "hourly": "temperature_2m,relative_humidity_2m,wet_bulb_temperature_2m,dew_point_2m,surface_pressure",
+        "models": "era5",
         "timezone": "GMT"
       },
-      "retrieval_date_utc": "2026-11-28T08:08:30+00:00",
+      "retrieval_date_utc": "2026-11-28T09:22:31+00:00",
       "site": {
         "key": "chennai",
         "name": "Chennai, India",
@@ -129,8 +138,8 @@
         "longitude": 80.2707,
         "local_tz": "Asia/Kolkata"
       },
-      "returned_latitude": 13.110721,
-      "returned_longitude": 80.2459,
+      "returned_latitude": 13.0,
+      "returned_longitude": 80.25,
       "returned_elevation_m": 12.0,
       "timezone": "GMT",
       "utc_offset_seconds": 0,
