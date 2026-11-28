@@ -1,0 +1,26 @@
+# Teardown plan
+
+Goal: after an approved test window, nothing that bills by the hour remains, and every
+leftover is listed. Script: `scripts/p2_teardown.sh --account <id> [--env dev] [--dry-run]`
+(refuses to run if the credentials belong to another account).
+
+| Step | Why this order |
+|---|---|
+| 1. Disable the Lambda event-source mappings | stops consumers writing while things are deleted |
+| 2. Stop the DMS task and wait; if the Aurora cluster is kept, drop the `aquaops_dms` replication slot (`SELECT pg_drop_replication_slot(...)`) | the task holds a logical replication slot; a slot left behind keeps WAL growing and the cluster from pausing |
+| 3. Cancel running EMR Serverless jobs | the application cannot be deleted with running jobs |
+| 4. `terraform destroy` with the same variables as the apply | removes every resource Terraform created; `disposable = true` empties buckets, force-deletes ECR images and skips the final Aurora snapshot |
+| 5. Delete log groups the services create themselves (`/aws-glue/*`, `dms-tasks-*`, RDS and Redshift log exports) and list manual Aurora snapshots | Terraform does not own these |
+| 6. List anything still tagged `project=aquaops, environment=<env>` and exit non-zero if any | proves nothing is left, within the tagging API's few-minute lag |
+
+Things to check by hand after step 6, because they are untagged or account-wide:
+the account-level `dms-vpc-role` (kept if it existed before; deleting it can break other
+DMS users), Glue tables created by the Iceberg jobs outside Terraform (deleted with their
+databases), and Cost Explorer two days later for any line item still accruing.
+
+For a pause instead of a teardown (keep data, stop hourly charges): set `enable_dms = false`
+(removes the DMS instance and the interface endpoint), leave Aurora to auto-pause, set
+`kinesis_shards` to the minimum, or destroy only `module.kinesis` with `-target`; data in
+S3, DynamoDB and Aurora storage stays and bills only as storage.
+
+Status: the script has been syntax-checked only. It has not run against AWS.
