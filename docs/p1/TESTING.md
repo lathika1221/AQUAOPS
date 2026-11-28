@@ -32,7 +32,8 @@ names per test, and drop the database afterwards.
 * **Incidents**: classification rules, lifecycle (open → cleared after quiet hours), deterministic
   ids, state round-trip mid-incident, thermal violations, advisory-only recommendations.
 * **Repository**: idempotent batch writes, optimistic-concurrency rejection rolls back the whole
-  batch, human acknowledgement never overwritten by reprocessing, least-privilege roles.
+  batch (including two consumers writing late-only batches from the same checkpoint), non-advisory
+  recommendations refused by the database, human acknowledgement never overwritten by reprocessing, least-privilege roles.
 * **Integration (real services)**: end-to-end DLQ and duplicate replay, offsets committed only
   after DB commit, crash after DB commit / before offset commit, crash before DB commit, temporary
   DB connection loss, DB unavailable (no offsets committed), out-of-order and late events, graceful
@@ -44,7 +45,7 @@ names per test, and drop the database afterwards.
 
 * `python -m pytest -q`: 108 passed, 1 skipped (36 P0 tests, 60 P1 unit tests, 12 real-data
   equivalence tests; the integration package is skipped without `AQUAOPS_INTEGRATION=1`).
-* `AQUAOPS_INTEGRATION=1 python -m pytest -q tests/integration`: 13 passed (real Redpanda v25.3.18
+* `AQUAOPS_INTEGRATION=1 python -m pytest -q tests/integration`: 15 passed (real Redpanda v25.3.18
   and TimescaleDB 2.30.2 containers).
 * Docker-level failure injection: all checks passed ([FAILURE_INJECTION.md](FAILURE_INJECTION.md)).
 * CI: `.github/workflows/p1-ci.yml` (fast job, integration job with a TimescaleDB service

@@ -72,7 +72,7 @@ leaves them; gaps longer than 60 days reset the stream to a cold start.
 | crash after DB commit, before offset commit | batch redelivered; events found by id and skipped; state already includes them |
 | DB connection lost / DB down | bounded retries with exponential backoff and jitter (6 attempts, cap 10 s); after 3 failed rounds the process exits with status 75 and the container restart policy restarts it; nothing is acknowledged meanwhile |
 | malformed / invalid event | published to the DLQ with a reason, recorded in `data_quality_events`, offset advances (a poison message never blocks a partition) |
-| partition reassignment | cached state is dropped on revoke and reloaded from the checkpoint; an optimistic check (`events_applied`) refuses to overwrite a checkpoint another consumer advanced |
+| partition reassignment | cached state is dropped on revoke and reloaded from the checkpoint; an optimistic check on the checkpoint `revision` (incremented on every checkpoint write, including late-only batches) refuses to overwrite a checkpoint another consumer wrote |
 | Redpanda restart | clients reconnect; uncommitted batches are redelivered |
 
 ## Modules

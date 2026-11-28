@@ -46,13 +46,14 @@ class Repository:
     # ------------------------------------------------------------------ reads used by the processor
     def load_checkpoint(self, pipeline: str, key: str) -> dict[str, Any] | None:
         with self.conn.cursor() as cur:
-            cur.execute("SELECT model_sha256, events_applied, detector_state, incident_state FROM pipeline_checkpoints "
+            cur.execute("SELECT model_sha256, events_applied, detector_state, incident_state, revision FROM pipeline_checkpoints "
                         "WHERE pipeline = %s AND stream_key = %s", (pipeline, key))
             row = cur.fetchone()
         self.conn.commit()
         if row is None:
             return None
-        return {"model_sha256": row[0], "events_applied": row[1], "detector_state": row[2], "incident_state": row[3]}
+        return {"model_sha256": row[0], "events_applied": row[1], "detector_state": row[2], "incident_state": row[3],
+                "revision": int(row[4])}
 
     def existing_event_ids(self, ids: list[str]) -> set[str]:
         if not ids:
@@ -69,13 +70,14 @@ class Repository:
         t0 = time.perf_counter()
         stats: dict[str, float] = {}
         with self.conn.transaction(), self.conn.cursor() as cur:
-            # optimistic concurrency: lock our checkpoint rows and make sure nobody advanced them
+            # optimistic concurrency: lock our checkpoint rows and make sure nobody wrote them since we loaded them.
+            # revision changes on every checkpoint write (also late-only batches, where events_applied does not move).
             for cp in checkpoints:
                 if cp["exists"]:
-                    cur.execute("SELECT events_applied FROM pipeline_checkpoints WHERE pipeline=%s AND stream_key=%s FOR UPDATE",
+                    cur.execute("SELECT revision FROM pipeline_checkpoints WHERE pipeline=%s AND stream_key=%s FOR UPDATE",
                                 (cp["pipeline"], cp["stream_key"]))
                     row = cur.fetchone()
-                    if row is None or int(row[0]) != int(cp["expected_events_applied"]):
+                    if row is None or int(row[0]) != int(cp["expected_revision"]):
                         raise StaleStateError(f"checkpoint for {cp['stream_key']} changed concurrently")
             if telemetry:
                 cur.executemany(_ins("telemetry_events", TELEMETRY_COLS, "(event_id, event_time) DO NOTHING"),
@@ -96,16 +98,16 @@ class Repository:
             for cp in checkpoints:
                 vals = (cp["pipeline"], cp["stream_key"], cp["detector_version"], cp["model_sha256"], cp["last_event_time"],
                         cp["last_event_id"], cp["events_applied"], cp["kafka_partition"], cp["kafka_offset"],
-                        Jsonb(cp["detector_state"]), Jsonb(cp["incident_state"]))
+                        Jsonb(cp["detector_state"]), Jsonb(cp["incident_state"]), int(cp["expected_revision"]) + 1)
                 if cp["exists"]:
                     cur.execute("UPDATE pipeline_checkpoints SET detector_version=%s, model_sha256=%s, last_event_time=%s, "
                                 "last_event_id=%s, events_applied=%s, kafka_partition=COALESCE(%s, kafka_partition), "
-                                "kafka_offset=COALESCE(%s, kafka_offset), detector_state=%s, incident_state=%s, updated_at=now() "
+                                "kafka_offset=COALESCE(%s, kafka_offset), detector_state=%s, incident_state=%s, revision=%s, updated_at=now() "
                                 "WHERE pipeline=%s AND stream_key=%s", vals[2:] + vals[:2])
                 else:
                     cur.execute("INSERT INTO pipeline_checkpoints (pipeline, stream_key, detector_version, model_sha256, last_event_time, "
-                                "last_event_id, events_applied, kafka_partition, kafka_offset, detector_state, incident_state) "
-                                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (pipeline, stream_key) DO NOTHING", vals)
+                                "last_event_id, events_applied, kafka_partition, kafka_offset, detector_state, incident_state, revision) "
+                                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (pipeline, stream_key) DO NOTHING", vals)
                     if cur.rowcount == 0:
                         raise StaleStateError(f"checkpoint for {cp['stream_key']} was created concurrently")
         stats["db_ms"] = (time.perf_counter() - t0) * 1000.0
