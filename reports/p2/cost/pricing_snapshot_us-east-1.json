@@ -1,0 +1,239 @@
+{
+  "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<service>/current/us-east-1/index.json",
+  "region": "us-east-1",
+  "currency": "USD",
+  "term": "OnDemand",
+  "publication_dates": {
+    "AmazonKinesis": "2026-11-25T15:02:23Z",
+    "AWSLambda": "2026-11-25T20:57:55Z",
+    "AmazonDynamoDB": "2026-11-25T15:02:09Z",
+    "AmazonS3": "2026-11-27T22:33:27Z",
+    "AWSGlue": "2026-11-25T15:01:50Z",
+    "ElasticMapReduce": "2026-11-25T21:44:11Z",
+    "AmazonRDS": "2026-11-27T00:38:42Z",
+    "AWSDatabaseMigrationSvc": "2026-11-25T15:02:25Z",
+    "AmazonRedshift": "2026-11-25T15:01:52Z",
+    "AWSSecretsManager": "2026-11-25T15:01:45Z",
+    "AmazonVPC": "2026-11-25T05:52:56Z",
+    "AmazonCloudWatch": "2026-11-25T15:02:40Z",
+    "AmazonECR": "2026-11-27T15:28:12Z"
+  },
+  "prices": {
+    "kinesis_shard_hour": {
+      "usd": 0.015,
+      "unit": "ShardHour",
+      "usagetype": "Storage-ShardHour",
+      "service": "AmazonKinesis",
+      "sku": "7RXVY4V5SG8NQC38",
+      "description": "$0.015 per provisioned shard-hour"
+    },
+    "kinesis_put_payload_unit": {
+      "usd": 1.4e-08,
+      "unit": "PutRequest",
+      "usagetype": "PutRequestPayloadUnits",
+      "service": "AmazonKinesis",
+      "sku": "MAFXKQJ2YAQM6UDY",
+      "description": "$0.014 per 1 million payload units"
+    },
+    "lambda_gb_second": {
+      "usd": 1.66667e-05,
+      "unit": "Lambda-GB-Second",
+      "usagetype": "Lambda-GB-Second",
+      "service": "AWSLambda",
+      "sku": "TG3M4CAGBA3NYQBH",
+      "description": "AWS Lambda - Total Compute - US East (Northern Virginia)-Tier-1"
+    },
+    "lambda_request": {
+      "usd": 2e-07,
+      "unit": "Requests",
+      "usagetype": "Request",
+      "service": "AWSLambda",
+      "sku": "GU2ZS9HVP6QTQ7KE",
+      "description": "AWS Lambda - Total Requests - US East (Northern Virginia)"
+    },
+    "dynamodb_wru": {
+      "usd": 6.25e-07,
+      "unit": "WriteRequestUnits",
+      "usagetype": "WriteRequestUnits",
+      "service": "AmazonDynamoDB",
+      "sku": "FGXVD96DKJMUASY3",
+      "description": "$0.625 per million write request units (N. Virginia)"
+    },
+    "dynamodb_rru": {
+      "usd": 1.25e-07,
+      "unit": "ReadRequestUnits",
+      "usagetype": "ReadRequestUnits",
+      "service": "AmazonDynamoDB",
+      "sku": "4W4ZMC46EHE8XTTZ",
+      "description": "$0.125 per million read request units (N. Virginia)"
+    },
+    "dynamodb_storage_gb_month": {
+      "usd": 0.25,
+      "unit": "GB-Mo",
+      "usagetype": "TimedStorage-ByteHrs",
+      "service": "AmazonDynamoDB",
+      "sku": "F3E2EDSYC6ZNW7XP",
+      "description": "$0.25 per GB-Month of storage used beyond first 25 free GB-Months"
+    },
+    "s3_storage_gb_month": {
+      "usd": 0.023,
+      "unit": "GB-Mo",
+      "usagetype": "TimedStorage-ByteHrs",
+      "service": "AmazonS3",
+      "sku": "WP9ANXZGBYYSGJEA",
+      "description": "$0.023 per GB - first 50 TB / month of storage used"
+    },
+    "s3_put_request": {
+      "usd": 5e-06,
+      "unit": "Requests",
+      "usagetype": "Requests-Tier1",
+      "service": "AmazonS3",
+      "sku": "E9YHNFENF4XQBZR6",
+      "description": "$0.005 per 1,000 PUT, COPY, POST, or LIST requests"
+    },
+    "s3_get_request": {
+      "usd": 4e-07,
+      "unit": "Requests",
+      "usagetype": "Requests-Tier2",
+      "service": "AmazonS3",
+      "sku": "ZWQ6Q48CRJXX4FXE",
+      "description": "$0.004 per 10,000 GET and all other requests"
+    },
+    "glue_dpu_hour": {
+      "usd": 0.44,
+      "unit": "DPU-Hour",
+      "usagetype": "USE1-ETL-DPU-Hour",
+      "service": "AWSGlue",
+      "sku": "CXGYW3G8GS2SN9UG",
+      "description": "$0.44 per Data Processing Unit-Hour for AWS Glue ETL job"
+    },
+    "glue_crawler_dpu_hour": {
+      "usd": 0.44,
+      "unit": "DPU-Hour",
+      "usagetype": "USE1-Crawler-DPU-Hour",
+      "service": "AWSGlue",
+      "sku": "7TBP5C45D3X75RCH",
+      "description": "$0.44 per Data Processing Unit-Hour for AWS Glue crawler"
+    },
+    "emr_serverless_vcpu_hour": {
+      "usd": 0.052624,
+      "unit": "vCPU-Hours",
+      "usagetype": "USE1-EMR-SERVERLESS-vCPUHours",
+      "service": "ElasticMapReduce",
+      "sku": "BUBXH2SDZ7KNYCR5",
+      "description": "$0.052624 per vCPU per hour in US East (N. Virginia)"
+    },
+    "emr_serverless_gb_hour": {
+      "usd": 0.0057785,
+      "unit": "GB-Hours",
+      "usagetype": "USE1-EMR-SERVERLESS-MemoryGBHours",
+      "service": "ElasticMapReduce",
+      "sku": "FGBXCQKNA66397Q6",
+      "description": "$0.0057785 per GB per hour in US East (N. Virginia)"
+    },
+    "emr_serverless_storage_gb_hour": {
+      "usd": 0.000111,
+      "unit": "GB-Hours",
+      "usagetype": "USE1-EMR-SERVERLESS-StorageGBHours",
+      "service": "ElasticMapReduce",
+      "sku": "5EFW86B395YCZ8ZT",
+      "description": "$0.000111 per storage GB per hour in US East (N. Virginia)"
+    },
+    "aurora_pg_serverless_v2_acu_hour": {
+      "usd": 0.12,
+      "unit": "ACU-Hr",
+      "usagetype": "Aurora:ServerlessV2Usage",
+      "service": "AmazonRDS",
+      "sku": "AVKW7ZJP8D72HNQC",
+      "description": "USD 0.12 per Aurora Capacity Unit hour running Aurora PostgreSQL Serverless v2"
+    },
+    "aurora_storage_gb_month": {
+      "usd": 0.1,
+      "unit": "GB-Mo",
+      "usagetype": "Aurora:StorageUsage",
+      "service": "AmazonRDS",
+      "sku": "7GYUVAA992PFJPCB",
+      "description": "$0.10 per GB-month of consumed storage (Aurora PostgreSQL)"
+    },
+    "aurora_io_request": {
+      "usd": 2e-07,
+      "unit": "IOs",
+      "usagetype": "Aurora:StorageIOUsage",
+      "service": "AmazonRDS",
+      "sku": "7JDSZP38DMKT9B86",
+      "description": "$0.20 per 1 million I/O requests (Aurora PostgreSQL)"
+    },
+    "dms_t3_micro_hour": {
+      "usd": 0.0186,
+      "unit": "Hrs",
+      "usagetype": "InstanceUsg:dms.t3.micro",
+      "service": "AWSDatabaseMigrationSvc",
+      "sku": "MJ49KZGSUTCHSNV5",
+      "description": "$0.0186 per On Demand DMS t3.micro Instance Hour"
+    },
+    "dms_gp2_gb_month": {
+      "usd": 0.115,
+      "unit": "GB-Mo",
+      "usagetype": "DMS:GP2-Storage",
+      "service": "AWSDatabaseMigrationSvc",
+      "sku": "NGHFMXSFRMDZCHAW",
+      "description": "$0.115 per GB-month of provisioned GP2 storage"
+    },
+    "redshift_serverless_rpu_hour": {
+      "usd": 0.375,
+      "unit": "RPU-Hr",
+      "usagetype": "USE1-Redshift:ServerlessUsage",
+      "service": "AmazonRedshift",
+      "sku": "E5AB8HE46XNNWE2Z",
+      "description": "$0.375 per RPU-Hr for Redshift Serverless compute charges in US East (N. Virginia)"
+    },
+    "redshift_managed_storage_gb_month": {
+      "usd": 0.024,
+      "unit": "GB-Mo",
+      "usagetype": "USE1-RMS:Serverless",
+      "service": "AmazonRedshift",
+      "sku": "4D22YRE9BB4PNBSA",
+      "description": "$0.024 per GB-Mo for Redshift Managed Storage in US East (N. Virginia)"
+    },
+    "secret_month": {
+      "usd": 0.4,
+      "unit": "Secrets",
+      "usagetype": "USE1-AWSSecretsManager-Secrets",
+      "service": "AWSSecretsManager",
+      "sku": "BJ3PQ9BYGU6P632F",
+      "description": "$0.40 per Secret"
+    },
+    "vpc_interface_endpoint_hour": {
+      "usd": 0.01,
+      "unit": "Hrs",
+      "usagetype": "USE1-VpcEndpoint-Hours",
+      "service": "AmazonVPC",
+      "sku": "EN2N5TATXE673A3B",
+      "description": "$0.01 per VPC Endpoint Hour"
+    },
+    "cloudwatch_alarm_month": {
+      "usd": 0.1,
+      "unit": "Alarms",
+      "usagetype": "CW:AlarmMonitorUsage",
+      "service": "AmazonCloudWatch",
+      "sku": "EVETVUGEN3MUTMXM",
+      "description": "$0.10 per alarm metric month (standard resolution) - US East (Northern Virginia)"
+    },
+    "cloudwatch_logs_ingest_gb": {
+      "usd": 0.5,
+      "unit": "GB",
+      "usagetype": "USE1-DataProcessing-Bytes",
+      "service": "AmazonCloudWatch",
+      "sku": "S8QGXX5R2BKKMDSJ",
+      "description": "$0.50 per GB custom log data ingested in Standard log class - US East (Northern Virginia)"
+    },
+    "ecr_storage_gb_month": {
+      "usd": 0.1,
+      "unit": "GB-Mo",
+      "usagetype": "TimedStorage-ByteHrs",
+      "service": "AmazonECR",
+      "sku": "KJC988R4J65BDMTQ",
+      "description": "$0.10 per GB-month of data storage"
+    }
+  }
+}
