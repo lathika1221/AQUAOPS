@@ -14,9 +14,14 @@ leftover is listed. Script: `scripts/p2_teardown.sh --account <id> [--env dev] [
 | 6. List anything still tagged `project=aquaops, environment=<env>` and exit non-zero if any | proves nothing is left, within the tagging API's few-minute lag |
 
 Things to check by hand after step 6, because they are untagged or account-wide:
-the account-level `dms-vpc-role` (kept if it existed before; deleting it can break other
-DMS users), Glue tables created by the Iceberg jobs outside Terraform (deleted with their
+Glue tables created by the Iceberg jobs outside Terraform (deleted with their
 databases), and Cost Explorer two days later for any line item still accruing.
+
+The account-level DMS roles (`dms-vpc-role`, `dms-cloudwatch-logs-role`) are not part of
+this teardown. They live in `infra/terraform/account` (separate state), the environment
+only reads them, and the script never runs Terraform in that directory, so an environment
+teardown cannot delete them. They cost nothing and other DMS users in the account may rely
+on them; both carry `prevent_destroy`. See [CDC.md](CDC.md#account-level-dms-roles-terraform-infraterraformaccount).
 
 For a pause instead of a teardown (keep data, stop hourly charges): set `enable_dms = false`
 (removes the DMS instance and the interface endpoint), leave Aurora to auto-pause, set

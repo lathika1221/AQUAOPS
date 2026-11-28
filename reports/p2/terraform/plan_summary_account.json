@@ -1,0 +1,20 @@
+{
+  "note": "terraform plan against a Moto server (no AWS account); validates wiring only, not AWS acceptance",
+  "terraform_version": "1.17.2",
+  "stack": "account",
+  "flags": "(defaults)",
+  "resources_to_create": 4,
+  "resources_to_change": 4,
+  "actions": {
+    "create": 4
+  },
+  "by_module": {
+    "root": 4
+  },
+  "by_type": {
+    "aws_iam_role": 2,
+    "aws_iam_role_policy_attachment": 2
+  },
+  "imports": [],
+  "updated_attributes": {}
+}

@@ -223,7 +223,7 @@ resource "aws_iam_role_policy" "emr" {
   policy = data.aws_iam_policy_document.emr.json
 }
 
-# ---------- DMS: S3 target role (account-level dms-vpc-role is in the dms module) ----------
+# ---------- DMS: S3 target role (account-level DMS roles are in infra/terraform/account) ----------
 resource "aws_iam_role" "dms_s3" {
   name               = "${var.prefix}-dms-s3-target"
   assume_role_policy = data.aws_iam_policy_document.assume["dms"].json

@@ -38,7 +38,7 @@ rejects any non-human or automated action (CHECK constraints and triggers).
 | CDC | `aquaops_aws.cdc.*`, `spark/jobs/glue_cdc_apply.py` | See [CDC.md](CDC.md) |
 | Warehouse | `dbt/aquaops_warehouse` | Facts: telemetry, anomalies, incidents, facility-daily; dimensions: facility, location, cooling mode, time |
 | Orchestration | `airflow/dags/aquaops_p2_pipeline.py` | See [ORCHESTRATION.md](ORCHESTRATION.md) |
-| Infrastructure | `infra/terraform` | Modules per service + `envs/dev`; see [COST.md](COST.md) for what bills when idle |
+| Infrastructure | `infra/terraform` | Modules per service + `envs/dev`, and `account` for account-wide DMS roles; see [COST.md](COST.md) for what bills when idle |
 
 ## Small files
 

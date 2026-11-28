@@ -4,20 +4,20 @@
 # stopped (start_replication_task = false); an operator starts it for a measured window.
 # CDC lag is measured (CDCLatencySource/Target and the ops.cdc_heartbeat table); DMS is
 # not zero-latency.
-resource "aws_iam_role" "dms_vpc" {
-  count = var.enabled && var.create_dms_vpc_role ? 1 : 0
-  name  = "dms-vpc-role" # fixed name required by DMS (account-wide)
-  assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
-    Statement = [{ Effect = "Allow", Principal = { Service = "dms.amazonaws.com" }, Action = "sts:AssumeRole" }]
-  })
-  tags = var.tags
-}
 
-resource "aws_iam_role_policy_attachment" "dms_vpc" {
-  count      = var.enabled && var.create_dms_vpc_role ? 1 : 0
-  role       = aws_iam_role.dms_vpc[0].name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonDMSVPCManagementRole"
+# Account-level roles DMS looks up by fixed name (dms-vpc-role, dms-cloudwatch-logs-role)
+# are owned by infra/terraform/account, never by an environment, so an environment
+# teardown cannot delete them. Here they are only read: if one is missing, or does not
+# trust the DMS service, the plan fails before any DMS resource is created.
+data "aws_iam_role" "account" {
+  for_each = var.enabled ? toset(["dms-vpc-role", "dms-cloudwatch-logs-role"]) : toset([])
+  name     = each.key
+  lifecycle {
+    postcondition {
+      condition     = strcontains(self.assume_role_policy, "dms.amazonaws.com")
+      error_message = "${each.key} exists but does not trust dms.amazonaws.com. Fix it in infra/terraform/account (see docs/p2/CDC.md)."
+    }
+  }
 }
 
 resource "aws_dms_replication_subnet_group" "this" {
@@ -26,7 +26,7 @@ resource "aws_dms_replication_subnet_group" "this" {
   replication_subnet_group_description = "AQUAOPS DMS"
   subnet_ids                           = var.subnet_ids
   tags                                 = var.tags
-  depends_on                           = [aws_iam_role_policy_attachment.dms_vpc]
+  depends_on                           = [data.aws_iam_role.account] # dms-vpc-role must exist first
 }
 
 resource "aws_dms_replication_instance" "this" {

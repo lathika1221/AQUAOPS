@@ -109,7 +109,6 @@ module "dms" {
   source                 = "../../modules/dms"
   prefix                 = local.prefix
   enabled                = var.enable_dms && var.enable_aurora
-  create_dms_vpc_role    = var.create_dms_vpc_role
   subnet_ids             = module.network.private_subnet_ids
   security_group_id      = module.network.data_security_group_id
   database_name          = try(module.aurora[0].database_name, "aquaops")
