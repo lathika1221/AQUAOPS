@@ -57,9 +57,19 @@ def emr_configuration_overrides() -> dict[str, Any]:
                                         "cloudWatchLoggingConfiguration": {"enabled": True, "logGroupName": f"/aquaops/{ENV}/emr"}}}
 
 
+def _aurora_sql(sql: str) -> list[dict[str, Any]]:
+    rds = _client("rds-data")
+    r = rds.execute_statement(resourceArn=os.environ["AQUAOPS_AURORA_CLUSTER_ARN"], secretArn=os.environ["AQUAOPS_AURORA_SECRET_ARN"],
+                              database=os.environ.get("AQUAOPS_AURORA_DATABASE", "aquaops"), sql=sql, formatRecordsAs="JSON")
+    return json.loads(r.get("formattedRecords") or "[]")
+
+
 def replay_or_ingest(**context) -> dict[str, Any]:
-    """On AWS the producer is started separately for a measured test window; this task only records it."""
-    return {"note": "producer runs outside the DAG on AWS (python -m aquaops_aws.ingest.kinesis_producer)"}
+    """On AWS the producer is started separately for a measured test window. This task writes the
+    run's CDC heartbeat (ops.cdc_beat()) so cdc_reconciliation can prove its input is from this run."""
+    beat = _aurora_sql("SELECT ops.cdc_beat() AS beat_seq, clock_timestamp() AS beat_at")[0]
+    return {"note": "producer runs outside the DAG on AWS (python -m aquaops_aws.ingest.kinesis_producer)",
+            "heartbeat_seq": int(beat["beat_seq"]), "heartbeat_at": str(beat["beat_at"])}
 
 
 def ingestion_health_check(**context) -> dict[str, Any]:
@@ -100,19 +110,37 @@ def glue_catalog_update(**context) -> dict[str, Any]:
     return out
 
 
+def _metric_points(cw: Any, ns: str, name: str, dims: dict[str, str], minutes: int = 30) -> list[tuple[datetime, float]]:
+    end = datetime.now(timezone.utc)
+    r = cw.get_metric_statistics(Namespace=ns, MetricName=name, Dimensions=[{"Name": k, "Value": v} for k, v in dims.items()],
+                                 StartTime=end - timedelta(minutes=minutes), EndTime=end, Period=60, Statistics=["Maximum"])
+    return [(p["Timestamp"], float(p["Maximum"])) for p in r.get("Datapoints", [])]
+
+
 def cdc_reconciliation(**context) -> dict[str, Any]:
-    """DMS task state + CloudWatch CDC latency + row-level reconciliation (Aurora via Data API vs lake via Athena)."""
+    """Fails unless the CDC input is current (cdc.freshness.gate), then reconciles Aurora (Data API)
+    with the lake snapshot (Athena) row by row."""
+    import awswrangler as wr
+
+    from aquaops_aws.cdc.freshness import gate
     from aquaops_aws.orchestration.aws_reconcile import reconcile_all
     dms = _client("dms")
-    task = dms.describe_replication_tasks(Filters=[{"Name": "replication-task-id", "Values": [f"{PREFIX}-ops-cdc"]}])["ReplicationTasks"][0]
+    tasks = dms.describe_replication_tasks(Filters=[{"Name": "replication-task-id", "Values": [f"{PREFIX}-ops-cdc"]}])["ReplicationTasks"]
+    if not tasks:
+        raise RuntimeError(f"DMS task {PREFIX}-ops-cdc does not exist (enable_dms = false?)")
+    task = tasks[0]
     cw = _client("cloudwatch")
     dims = {"ReplicationInstanceIdentifier": f"{PREFIX}-dms", "ReplicationTaskIdentifier": task["ReplicationTaskArn"].rsplit(":", 1)[-1]}
-    lag = {"cdc_latency_source_s_max": _metric(cw, "AWS/DMS", "CDCLatencySource", dims, "Maximum"),
-           "cdc_latency_target_s_max": _metric(cw, "AWS/DMS", "CDCLatencyTarget", dims, "Maximum")}
+    beat = (context["ti"].xcom_pull(task_ids="replay_or_ingest") or {}).get("heartbeat_seq")
+    lake = wr.athena.read_sql_query("SELECT max(beat_seq) AS s FROM ops_cdc_heartbeat WHERE NOT _deleted",
+                                    database=f"aquaops_{ENV}_silver")
+    lake_seq = None if lake.empty or lake["s"].isna().all() else int(lake["s"].iloc[0])
+    fresh = gate(task["Status"], _metric_points(cw, "AWS/DMS", "CDCLatencyTarget", dims), beat, lake_seq, datetime.now(timezone.utc))
+    fresh["cdc_latency_source_s_max"] = _metric(cw, "AWS/DMS", "CDCLatencySource", dims, "Maximum")
     rec = reconcile_all()
     if not all(r["passed"] for r in rec):
         raise RuntimeError(f"CDC reconciliation failed: {[r for r in rec if not r['passed']]}")
-    return {"dms_status": task["Status"], "lag": lag, "tables": len(rec)}
+    return {"freshness": fresh, "tables": len(rec)}
 
 
 def dbt_build(**context) -> dict[str, Any]:

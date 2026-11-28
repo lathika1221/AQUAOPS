@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Tear down the AQUAOPS P2 AWS environment and check that nothing billable is left.
-#   scripts/p2_teardown.sh --account 123456789012 [--env dev] [--dry-run]
+#   scripts/p2_teardown.sh --account 123456789012 [--env dev]          # dry run: shows what would happen, changes nothing
+#   scripts/p2_teardown.sh --account 123456789012 [--env dev] --yes    # does it (after you have read the dry run)
 # Order matters: stop producers/consumers first, then DMS (it holds a replication slot on
 # Aurora), then terraform destroy, then sweep what Terraform does not own (log groups that
 # services create themselves, snapshots) and list any resource still tagged project=aquaops.
 # See docs/p2/TEARDOWN.md. Requires credentials for exactly the account given.
 set -euo pipefail
-ACCOUNT="" ENV=dev DRY=0
+ACCOUNT="" ENV=dev DRY=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --account) ACCOUNT=$2; shift 2 ;;
     --env) ENV=$2; shift 2 ;;
+    --yes) DRY=0; shift ;;
     --dry-run) DRY=1; shift ;;
     *) echo "unknown argument $1" >&2; exit 2 ;;
   esac
@@ -52,16 +54,25 @@ if [[ -n "$APP" ]]; then
 fi
 
 echo "== 4. terraform destroy (same variables as the apply)"
+# The destroy plan is shown and saved, and exactly that plan is applied: applying a saved
+# plan needs no interactive confirmation, and nothing outside the displayed plan is touched.
+PLAN=$(mktemp -d)/destroy.tfplan
+terraform -chdir="$TFDIR" plan -destroy -input=false -no-color -out="$PLAN" | grep -E "will be destroyed|^Plan:" || true
 if [[ $DRY == 1 ]]; then
-  terraform -chdir="$TFDIR" plan -destroy -input=false -no-color | tail -3
+  echo "dry run: nothing destroyed. Re-run with --yes to apply this destroy plan."
 else
-  terraform -chdir="$TFDIR" destroy -input=false
+  terraform -chdir="$TFDIR" apply -input=false "$PLAN"
 fi
 
-echo "== 5. sweep what services create outside Terraform"
-for g in $(aws logs describe-log-groups --region "$REGION" --query "logGroups[?starts_with(logGroupName, '/aws-glue/') || starts_with(logGroupName, 'dms-tasks-$PREFIX') || starts_with(logGroupName, '/aws/rds/cluster/$PREFIX') || starts_with(logGroupName, '/aws/redshift/')].logGroupName" --output text); do
+echo "== 5. sweep log groups this environment's services created outside Terraform"
+# Only groups named for this environment: dms-tasks-<prefix>-dms, /aws/rds/cluster/<prefix>-ops/...,
+# anything else containing "<prefix>-" or under /aquaops/<env>/. Shared defaults such as
+# /aws-glue/jobs/output, /aws-glue/jobs/error and /aws-glue/crawlers are NEVER deleted:
+# other jobs in the account write there (our Glue jobs log continuously to /aquaops/<env>/glue).
+for g in $(aws logs describe-log-groups --region "$REGION" --query "logGroups[?contains(logGroupName, '$PREFIX-') || starts_with(logGroupName, '/aquaops/$ENV/')].logGroupName" --output text); do
   run aws logs delete-log-group --region "$REGION" --log-group-name "$g"
 done
+echo "left untouched (shared): $(aws logs describe-log-groups --region "$REGION" --log-group-name-prefix /aws-glue/ --query 'logGroups[].logGroupName' --output text)"
 for s in $(aws rds describe-db-cluster-snapshots --region "$REGION" --snapshot-type manual --query "DBClusterSnapshots[?starts_with(DBClusterSnapshotIdentifier, '$PREFIX')].DBClusterSnapshotIdentifier" --output text); do
   echo "manual Aurora snapshot left (bills storage): $s  -> delete with: aws rds delete-db-cluster-snapshot --db-cluster-snapshot-identifier $s"
 done

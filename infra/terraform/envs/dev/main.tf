@@ -84,6 +84,7 @@ module "lambda" {
 
 module "glue" {
   source           = "../../modules/glue"
+  env              = var.env
   prefix           = local.prefix
   db_prefix        = replace(local.prefix, "-", "_")
   lake_bucket      = module.lake.lake_bucket

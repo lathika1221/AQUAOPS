@@ -48,6 +48,18 @@ on AWS through the RDS Data API):
 The Python reference and the Spark job implement the same rules and a test checks they
 produce the same snapshot (`tests/p2/test_p2_aurora_cdc.py`).
 
+## Freshness gate (AWS path)
+
+The DMS task is created stopped, so a scheduled run can meet a stopped or stale task while
+an older, already-reconciled snapshot sits in the lake. `aquaops_aws.cdc.freshness.gate`
+fails `cdc_reconciliation` unless (1) the task status is `running` (it must be started
+manually for the test window), (2) a `CDCLatencyTarget` datapoint exists from the last
+15 minutes and its maximum is at most 300 s, and (3) the lake copy of `ops.cdc_heartbeat`
+has reached the heartbeat that `replay_or_ingest` wrote at the start of this run, which
+proves a change committed during this run went through DMS and the CDC apply job. Only
+then are rows reconciled. Unit tests: `tests/p2/test_p2_cdc_freshness.py`; the opt-in
+cloud test fails (rather than skips) when the task is not running.
+
 ## Reconciliation and lag
 
 `aquaops_aws.cdc.reconcile` compares source tables with the live rows of the lake

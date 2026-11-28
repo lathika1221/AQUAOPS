@@ -35,7 +35,7 @@ provider "aws" {
 HCL
 export AWS_ACCESS_KEY_ID=testing AWS_SECRET_ACCESS_KEY=testing AWS_EC2_METADATA_DISABLED=true
 export NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
-VARS=(-var 'allowed_account_ids=["123456789012"]' "$@")
+VARS=(-var 'allowed_account_ids=["123456789012"]' -var 'alert_emails=["alerts@example.com"]' "$@")
 terraform init -backend=false -input=false -no-color >/dev/null
 terraform plan -input=false -no-color -lock=false -refresh=false "${VARS[@]}" -out=plan.bin > plan.txt
 terraform show -json plan.bin > plan.json

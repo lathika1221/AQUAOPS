@@ -17,6 +17,7 @@ locals {
     "--enable-metrics"                   = "true"
     "--enable-observability-metrics"     = "true"
     "--enable-continuous-cloudwatch-log" = "true"
+    "--continuous-log-logGroup"          = aws_cloudwatch_log_group.glue.name # own group, not the shared /aws-glue/* defaults
     "--enable-glue-datacatalog"          = "true"
     "--TempDir"                          = "${local.lake_uri}/_glue_tmp/"
     "--extra-py-files"                   = "${local.art}/pkg/aquaops_src.zip"
@@ -25,6 +26,12 @@ locals {
     "--runtime"                          = "glue"
     "--datalake-formats"                 = "iceberg" # catalog settings: aquaops_aws.spark.session.iceberg_conf
   }
+}
+
+resource "aws_cloudwatch_log_group" "glue" {
+  name              = "/aquaops/${var.env}/glue"
+  retention_in_days = var.log_retention_days
+  tags              = var.tags
 }
 
 resource "aws_glue_catalog_database" "zone" {

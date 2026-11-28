@@ -154,9 +154,11 @@ data "aws_iam_policy_document" "glue" {
     resources = ["*"]
   }
   statement {
-    sid       = "Logs"
-    actions   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents", "logs:AssociateKmsKey"]
-    resources = ["arn:${local.part}:logs:${var.region}:${local.account}:log-group:/aws-glue/*"]
+    sid     = "Logs"
+    actions = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents", "logs:AssociateKmsKey"]
+    # continuous logs go to /aquaops/<env>/glue; Glue still writes its driver output and error
+    # streams to the shared /aws-glue/jobs/* groups, which this role may append to but never delete
+    resources = ["${local.log_group_arn}:*", "arn:${local.part}:logs:${var.region}:${local.account}:log-group:/aws-glue/*"]
   }
   statement {
     sid       = "JobMetrics"
@@ -256,13 +258,28 @@ resource "aws_iam_role" "dms_secret" {
   tags               = var.tags
 }
 
-# DMS reads Secrets Manager through a regional service principal
+# DMS reads Secrets Manager through a regional service principal. Confused-deputy guard:
+# only DMS acting for this account, and only for DMS endpoints in this account and region
+# (endpoint ARNs end in a random id, so the source ARN is matched by pattern).
 data "aws_iam_policy_document" "assume_dms_regional" {
   statement {
     actions = ["sts:AssumeRole"]
     principals {
       type        = "Service"
       identifiers = ["dms.${var.region}.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account]
+    }
+    dynamic "condition" {
+      for_each = var.dms_restrict_source_arn ? [1] : []
+      content {
+        test     = "ArnLike"
+        variable = "aws:SourceArn"
+        values   = ["arn:${local.part}:dms:${var.region}:${local.account}:endpoint:*"]
+      }
     }
   }
 }

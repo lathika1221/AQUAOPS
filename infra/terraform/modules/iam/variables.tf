@@ -62,3 +62,9 @@ variable "tags" {
   type    = map(string)
   default = {}
 }
+
+variable "dms_restrict_source_arn" {
+  description = "Also require aws:SourceArn = a DMS endpoint of this account/region on the secret-access role. Verified by `aws dms test-connection` on first deployment; set false only if DMS does not send the key."
+  type        = bool
+  default     = true
+}

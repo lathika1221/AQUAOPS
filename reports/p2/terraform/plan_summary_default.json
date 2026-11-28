@@ -2,24 +2,24 @@
   "note": "terraform plan against a Moto server (no AWS account); validates wiring only, not AWS acceptance",
   "terraform_version": "1.17.2",
   "flags": "(defaults)",
-  "resources_to_create": 79,
+  "resources_to_create": 81,
   "actions": {
-    "create": 79
+    "create": 81
   },
   "by_module": {
     "dynamodb": 2,
     "emr_serverless": 4,
-    "glue": 14,
+    "glue": 15,
     "iam": 12,
     "kinesis": 1,
     "lake": 20,
     "lambda": 5,
     "network": 14,
-    "observability": 7
+    "observability": 8
   },
   "by_type": {
     "aws_budgets_budget": 1,
-    "aws_cloudwatch_log_group": 4,
+    "aws_cloudwatch_log_group": 5,
     "aws_cloudwatch_metric_alarm": 3,
     "aws_dynamodb_table": 2,
     "aws_ecr_lifecycle_policy": 1,
@@ -46,6 +46,7 @@
     "aws_security_group": 1,
     "aws_sns_topic": 1,
     "aws_sns_topic_policy": 1,
+    "aws_sns_topic_subscription": 1,
     "aws_sqs_queue": 1,
     "aws_subnet": 3,
     "aws_vpc": 1,
