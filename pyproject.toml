@@ -1,0 +1,10 @@
+[project]
+name = "aquaops"
+version = "0.1.0"
+description = "Weather-aware, physics-constrained cooling-water monitoring for AI data centres (P0 research simulator)"
+requires-python = ">=3.11"
+dependencies = ["numpy", "pandas", "scipy", "scikit-learn", "matplotlib", "PyYAML", "requests"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

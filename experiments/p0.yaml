@@ -1,0 +1,168 @@
+# AQUAOPS P0 experiment configuration.
+# Every number here is an assumption or a design choice; see docs/ASSUMPTIONS.md.
+seed: 20261130
+
+weather:
+  source: open-meteo-archive
+  api_url: https://archive-api.open-meteo.com/v1/archive
+  start_date: "2022-01-01"
+  end_date: "2024-12-31"
+  timezone: GMT          # data is requested and stored in UTC; local tz kept for diurnal profiles
+  hourly: [temperature_2m, relative_humidity_2m, wet_bulb_temperature_2m, dew_point_2m, surface_pressure]
+  cache_dir: data/raw/weather
+  sites:
+    phoenix: {name: "Phoenix, Arizona, USA", latitude: 33.4484, longitude: -112.0740, local_tz: America/Phoenix}
+    dublin:  {name: "Dublin, Ireland",       latitude: 53.3498, longitude: -6.2603,   local_tz: Europe/Dublin}
+    chennai: {name: "Chennai, India",        latitude: 13.0827, longitude: 80.2707,   local_tz: Asia/Kolkata}
+
+splits:                  # time-based; never random sample mixing
+  train: ["2022-01-01", "2022-12-31 23:00"]
+  validation: ["2023-01-01", "2023-12-31 23:00"]
+  test: ["2024-01-01", "2024-12-31 23:00"]
+
+facility:
+  it_power_design_kw: 10000.0
+  it_utilisation_mean: 0.72
+  it_utilisation_diurnal_amp: 0.08     # fraction of design, peak mid-afternoon local time
+  it_utilisation_weekly_amp: 0.03
+  it_utilisation_ar_sigma: 0.015       # AR(1) innovation std (fraction of design)
+  it_utilisation_ar_phi: 0.95
+  liquid_capture_fraction: 1.0         # fraction of IT heat entering the water loop (rest of air heat is also removed by chilled water CRAHs)
+
+modes: [chiller_tower, warm_water]
+
+chiller:
+  evap_leaving_c: 14.0                 # chilled-water supply temperature
+  tower_approach_c: 4.0                # condenser water leaving tower minus wet bulb
+  condenser_lift_c: 6.0                # refrigerant condensing temp above condenser water leaving tower
+  evaporator_offset_c: 3.0             # refrigerant evaporating temp below chilled-water supply
+  carnot_efficiency: 0.55              # fraction of Carnot COP achieved
+  cop_min: 2.5
+  cop_max: 12.0
+  min_condenser_water_c: 18.0          # tower fans throttle below this
+
+warm_water:
+  facility_supply_c: 32.0              # direct-to-chip facility water supply setpoint (ASHRAE W32 class)
+  dry_cooler_approach_c: 8.0           # supply - dry bulb needed for dry-only operation
+  tower_approach_c: 4.0
+  dry_partial_band_c: 4.0              # linear blend dry->evaporative over this dry-bulb band
+
+pumps:                                 # auxiliary loads, reported separately
+  chw_pump_kw_per_kw_cooling: 0.012    # heat from these pumps enters the loop
+  cw_pump_kw_per_kw_rejected: 0.010    # heat enters the condenser/tower water
+  tower_fan_kw_per_kw_rejected: 0.008  # at full staging; fan heat goes to exhaust air
+  dry_cooler_fan_kw_per_kw: 0.015
+
+tower:
+  range_c: 5.5                          # hot-to-cold water temperature difference
+  f_evap_ref: 0.80                      # latent fraction of rejected heat at the reference dry bulb
+  f_evap_ref_db_c: 25.0
+  f_evap_slope_per_c: 0.006             # more sensible rejection in cold air
+  f_evap_min: 0.55
+  f_evap_max: 0.95
+  drift_fraction_of_circulation: 0.00002   # 0.002 %; design range for modern drift eliminators 0.0005-0.005 %
+  basin_volume_m3: 300.0
+  coc_setpoint: 4.0
+  makeup_conductivity_us_cm: 400.0
+  blowdown_kp_kg_h: 20000.0            # PI conductivity controller: kg/h blowdown per unit of (C/Cset - 1)
+  blowdown_ki_per_h: 0.04              # integral gain (1/h) relative to kp
+  blowdown_valve_max_kg_h: 25000.0
+  cp_water_kj_kgk: 4.186
+  latent_heat_clip_kj_kg: [2380.0, 2460.0]
+
+sensors:                               # default scenario name; scenarios listed under uncertainty
+  scenario: typical
+
+uncertainty_scenarios:
+  # source: instrument_spec_class = order of magnitude published for the meter class,
+  #         NOT verified against a specific datasheet in this repo.
+  #         research_assumption = chosen for sensitivity analysis.
+  spec_best:
+    flow_drift_rw_rel_per_sqrt_day: {value: 0.0002, source: research_assumption}
+    step_rate_per_year: {value: 0.5, source: research_assumption}   # per meter; e.g. maintenance / re-zeroing
+    step_rel_sigma: {value: 0.003, source: research_assumption}
+    flow_noise_rel: {value: 0.005, source: instrument_spec_class}   # electromagnetic meter +-0.5 % of reading
+    flow_bias_rel_sigma: {value: 0.002, source: instrument_spec_class}
+    conductivity_noise_rel: {value: 0.01, source: instrument_spec_class}
+    it_power_noise_rel: {value: 0.005, source: instrument_spec_class}
+    weather_temp_noise_c: {value: 0.2, source: instrument_spec_class}
+    rh_noise_pct: {value: 2.0, source: instrument_spec_class}
+    f_evap_bias_sigma: {value: 0.02, source: research_assumption}
+    f_evap_ar_sigma: {value: 0.01, source: research_assumption}
+    drift_rate_bias_sigma: {value: 0.25, source: research_assumption}
+  typical:
+    flow_drift_rw_rel_per_sqrt_day: {value: 0.0005, source: research_assumption}
+    step_rate_per_year: {value: 1.0, source: research_assumption}   # per meter; e.g. maintenance / re-zeroing
+    step_rel_sigma: {value: 0.01, source: research_assumption}
+    flow_noise_rel: {value: 0.01, source: research_assumption}
+    flow_bias_rel_sigma: {value: 0.005, source: research_assumption}
+    conductivity_noise_rel: {value: 0.02, source: research_assumption}
+    it_power_noise_rel: {value: 0.01, source: research_assumption}
+    weather_temp_noise_c: {value: 0.3, source: research_assumption}
+    rh_noise_pct: {value: 3.0, source: research_assumption}
+    f_evap_bias_sigma: {value: 0.05, source: research_assumption}
+    f_evap_ar_sigma: {value: 0.02, source: research_assumption}
+    drift_rate_bias_sigma: {value: 0.5, source: research_assumption}
+  degraded:
+    flow_drift_rw_rel_per_sqrt_day: {value: 0.0015, source: research_assumption}
+    step_rate_per_year: {value: 3.0, source: research_assumption}   # per meter; e.g. maintenance / re-zeroing
+    step_rel_sigma: {value: 0.03, source: research_assumption}
+    flow_noise_rel: {value: 0.03, source: research_assumption}
+    flow_bias_rel_sigma: {value: 0.02, source: research_assumption}
+    conductivity_noise_rel: {value: 0.05, source: research_assumption}
+    it_power_noise_rel: {value: 0.02, source: research_assumption}
+    weather_temp_noise_c: {value: 0.5, source: research_assumption}
+    rh_noise_pct: {value: 5.0, source: research_assumption}
+    f_evap_bias_sigma: {value: 0.10, source: research_assumption}
+    f_evap_ar_sigma: {value: 0.04, source: research_assumption}
+    drift_rate_bias_sigma: {value: 1.0, source: research_assumption}
+
+faults:
+  evaluation_schedule:                 # injected into the TEST split only
+    n_leak: 10
+    leak_lph: [200, 3000]
+    leak_duration_h: [24, 120]
+    n_stuck_blowdown: 4
+    stuck_open_fraction: [0.3, 1.0]   # 0 means stuck closed
+    stuck_closed_probability: 0.5
+    stuck_duration_h: [24, 96]
+    n_meter_drift: 3
+    meter_drift_pct_per_day: [0.5, 3.0]
+    meter_drift_duration_h: [72, 240]
+    n_fan_staging: 4                   # normal operating events, not faults
+    fan_staging_f_evap_multiplier: [0.95, 0.98]
+    fan_staging_power_multiplier: [1.2, 1.5]
+    fan_staging_duration_h: [24, 168]
+    min_gap_h: 48
+
+detection:
+  false_alarm_target_per_30d: 1.0      # calibrated on the clean validation year
+  min_persistence_h: 3
+  event_grace_h: 24
+  static:
+    signal: makeup_minus_blowdown
+  physics:
+    smoothing_window_h: 12
+    normalise_by: rolling_quantity    # z = residual / (sigma estimated on validation)
+  isolation_forest:
+    enabled: true
+    n_estimators: 200
+    smoothing_window_h: 12
+
+monte_carlo:
+  leak_lph: [50, 100, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200]
+  leak_duration_h: 72
+  episodes_per_magnitude: 25
+  replicates: 4                        # facility realisations (parameter biases) per scenario
+  detection_probability_target: 0.9
+  context_h: 336                       # history fed to detectors before the leak
+
+forecasting:
+  horizons_h: [1, 3, 6]
+  weather_forecast_error_sigma_c: {1: 0.5, 3: 0.9, 6: 1.4}   # research assumption; we have no archived forecasts
+  rh_forecast_error_sigma_pct: {1: 3.0, 3: 5.0, 6: 7.0}
+  mape_min_actual_m3h: 0.5             # MAPE only over hours with actual consumption above this
+
+output:
+  processed_dir: data/processed
+  reports_dir: reports

@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AQUAOPS: large regenerated outputs (reproduce with experiments/run_p0.py)
+data/processed/*.csv.gz
+reports/monte_carlo_episodes.csv.gz
