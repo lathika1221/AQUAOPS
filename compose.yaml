@@ -20,6 +20,7 @@ x-app: &app
     AQUAOPS_DB_PORT: "5432"
     AQUAOPS_KAFKA_BOOTSTRAP: redpanda:9092
     AQUAOPS_PROCESSED_DIR: /app/data/processed
+    AQUAOPS_FAULT_INJECT: ${AQUAOPS_FAULT_INJECT:-}   # test-only crash injection, empty in normal use
   volumes:
     - ./data:/app/data
 
