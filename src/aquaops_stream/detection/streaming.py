@@ -30,6 +30,7 @@ from __future__ import annotations
 import math
 from collections import deque
 from dataclasses import dataclass, field
+from itertools import islice
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -143,7 +144,7 @@ class StreamingPhysicsDetector:
         if end <= 0:
             return float("nan")
         start = max(0, end - self.model.baseline_window)
-        arr = np.fromiter((h[i] for i in range(start, end)), float, end - start)
+        arr = np.fromiter(islice(h, start, end), float, end - start)
         ok = arr[np.isfinite(arr)]
         return float(np.median(ok)) if len(ok) >= self.min_base else float("nan")
 
@@ -151,7 +152,7 @@ class StreamingPhysicsDetector:
     def _tail_mean(h: deque, w: int) -> float:
         if len(h) < w:
             return float("nan")
-        vals = [h[i] for i in range(len(h) - w, len(h))]
+        vals = list(islice(h, len(h) - w, None))
         return float(sum(vals) / w)          # NaN propagates: a window containing a gap is undefined
 
     def _push(self, rw: float, v: float, rc: float) -> None:
