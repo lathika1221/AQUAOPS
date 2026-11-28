@@ -52,7 +52,7 @@ def banner() -> None:
 
 def fig_layout(fig: go.Figure, height: int = 320, title: str | None = None) -> go.Figure:
     fig.update_layout(height=height, margin=dict(l=10, r=10, t=40 if title else 10, b=10), title=title,
-                      legend=dict(orientation="h", y=1.0, yanchor="bottom", x=1.0, xanchor="right"), hovermode="x unified",
+                      legend=dict(orientation="h", y=-0.18, yanchor="top", x=0.0, xanchor="left"), hovermode="x unified",
                       font=dict(color=INK), plot_bgcolor="white")
     fig.update_xaxes(showgrid=True, gridcolor="#f3f4f6")
     fig.update_yaxes(showgrid=True, gridcolor="#f3f4f6")
