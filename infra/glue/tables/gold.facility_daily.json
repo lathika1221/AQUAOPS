@@ -1,0 +1,118 @@
+{
+  "columns": [
+    {
+      "Name": "facility_id",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "site",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "cooling_mode",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "dataset_variant",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "hours_observed",
+      "Type": "bigint",
+      "Comment": ""
+    },
+    {
+      "Name": "makeup_m3",
+      "Type": "double",
+      "Comment": ""
+    },
+    {
+      "Name": "blowdown_m3",
+      "Type": "double",
+      "Comment": ""
+    },
+    {
+      "Name": "mean_conductivity_us_cm",
+      "Type": "double",
+      "Comment": ""
+    },
+    {
+      "Name": "it_energy_mwh",
+      "Type": "double",
+      "Comment": ""
+    },
+    {
+      "Name": "cooling_energy_mwh",
+      "Type": "double",
+      "Comment": ""
+    },
+    {
+      "Name": "mean_t_wb_c",
+      "Type": "double",
+      "Comment": ""
+    },
+    {
+      "Name": "max_t_db_c",
+      "Type": "double",
+      "Comment": ""
+    },
+    {
+      "Name": "scored_hours",
+      "Type": "bigint",
+      "Comment": ""
+    },
+    {
+      "Name": "alarm_hours",
+      "Type": "bigint",
+      "Comment": ""
+    },
+    {
+      "Name": "max_anomaly_score",
+      "Type": "double",
+      "Comment": ""
+    },
+    {
+      "Name": "late_events",
+      "Type": "bigint",
+      "Comment": ""
+    },
+    {
+      "Name": "weather_source",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "completeness_ratio",
+      "Type": "double",
+      "Comment": ""
+    },
+    {
+      "Name": "consumption_m3_est",
+      "Type": "double",
+      "Comment": ""
+    },
+    {
+      "Name": "water_intensity_l_per_kwh",
+      "Type": "double",
+      "Comment": "makeup litres per IT kWh (synthetic)"
+    },
+    {
+      "Name": "synthetic",
+      "Type": "boolean",
+      "Comment": ""
+    }
+  ],
+  "partition_keys": [
+    {
+      "Name": "event_date",
+      "Type": "date",
+      "Comment": ""
+    }
+  ],
+  "format": "parquet",
+  "location": "gold/facility_daily/"
+}

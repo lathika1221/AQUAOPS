@@ -1,0 +1,48 @@
+version: 2
+models:
+  - name: stg_telemetry
+    description: Typed silver telemetry. Simulated facilities; weather inputs are real ERA5 history.
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: synthetic
+        tests: [all_true]
+      - name: cooling_mode
+        tests:
+          - accepted_values:
+              arguments: {values: ["chiller_tower", "warm_water"]}
+      - name: site
+        tests:
+          - accepted_values:
+              arguments: {values: ["phoenix", "dublin", "chennai"]}
+      - name: rh_pct
+        tests:
+          - between:
+              arguments: {min_value: 0, max_value: 100}
+  - name: stg_anomaly_scores
+    columns:
+      - name: anomaly_status
+        tests:
+          - accepted_values:
+              arguments: {values: ["warming_up", "normal", "elevated", "alarm"]}
+      - name: synthetic
+        tests: [all_true]
+  - name: stg_incidents
+    columns:
+      - name: incident_id
+        tests: [unique, not_null]
+      - name: automated_action_taken
+        description: Advisory-only invariant; must always be false.
+        tests: [all_false]
+      - name: requires_human_approval
+        tests: [all_true]
+  - name: stg_incident_actions
+    columns:
+      - name: actor_type
+        tests:
+          - accepted_values:
+              arguments: {values: ["human"]}
+      - name: incident_id
+        tests:
+          - relationships:
+              arguments: {to: ref('stg_incidents'), field: incident_id}

@@ -1,0 +1,37 @@
+version: 2
+
+sources:
+  - name: lake_silver
+    description: >
+      Silver tables of the S3 lake (Glue Data Catalog database aquaops_<env>_silver), read by
+      Redshift through a Spectrum external schema. Every facility row is SIMULATED (synthetic = true).
+    schema: "{{ env_var('AQUAOPS_WH_SOURCE_SILVER', 'lake_silver') }}"
+    freshness:
+      warn_after: {count: "{{ env_var('AQUAOPS_FRESHNESS_WARN_H', '26') | int }}", period: hour}
+      error_after: {count: "{{ env_var('AQUAOPS_FRESHNESS_ERROR_H', '50') | int }}", period: hour}
+    tables:
+      - name: telemetry
+        description: One row per telemetry event (deduplicated on event_id), Kinesis or historical backfill.
+        loaded_at_field: arrival_time
+        columns:
+          - name: event_id
+            tests: [unique, not_null]
+      - name: anomaly_scores
+        description: Streaming detector output (one row per event and detector version).
+        loaded_at_field: "cast(score_time as timestamp)"
+      - name: ops_locations
+        freshness: null
+      - name: ops_facilities
+        freshness: null
+      - name: ops_cooling_systems
+        freshness: null
+      - name: ops_incidents
+        description: CDC snapshot of Aurora ops.incidents (AWS DMS -> S3 -> Glue CDC apply).
+        loaded_at_field: _commit_ts
+      - name: ops_incident_actions
+        freshness: null
+  - name: lake_gold
+    schema: "{{ env_var('AQUAOPS_WH_SOURCE_GOLD', 'lake_gold') }}"
+    tables:
+      - name: facility_daily
+        description: Daily water and energy aggregates per facility cooling system (Glue gold job).

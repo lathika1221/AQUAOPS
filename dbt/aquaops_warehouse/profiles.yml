@@ -1,0 +1,24 @@
+# Credentials come from environment variables only. Nothing secret is committed.
+aquaops_warehouse:
+  target: "{{ env_var('AQUAOPS_DBT_TARGET', 'local') }}"
+  outputs:
+    local:                          # PostgreSQL 16 standing in for Redshift during development (NOT Redshift)
+      type: postgres
+      host: "{{ env_var('AQUAOPS_WH_HOST', 'localhost') }}"
+      port: "{{ env_var('AQUAOPS_WH_PORT', '55433') | int }}"
+      user: "{{ env_var('AQUAOPS_WH_USER', 'postgres') }}"
+      password: "{{ env_var('AQUAOPS_WH_PASSWORD', '') }}"
+      dbname: "{{ env_var('AQUAOPS_WH_DB', 'aquaops_wh') }}"
+      schema: analytics
+      threads: 4
+    redshift:                       # Redshift Serverless workgroup, IAM authentication (temporary credentials)
+      type: redshift
+      method: iam
+      host: "{{ env_var('AQUAOPS_REDSHIFT_HOST', 'unset') }}"
+      port: 5439
+      user: "{{ env_var('AQUAOPS_REDSHIFT_USER', 'aquaops_dbt') }}"
+      dbname: "{{ env_var('AQUAOPS_REDSHIFT_DB', 'aquaops') }}"
+      region: "{{ env_var('AWS_REGION', 'us-east-1') }}"
+      schema: analytics
+      threads: 4
+      sslmode: require
