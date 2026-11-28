@@ -1,0 +1,10 @@
+# Python packages inside the EMR Serverless image (Spark itself comes from the EMR runtime)
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+PyYAML==6.0.3
+requests==2.34.2
+pyarrow==26.0.1
+boto3==1.44.13
