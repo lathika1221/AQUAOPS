@@ -21,7 +21,8 @@ COMMON_CONF = {
     "spark.sql.adaptive.advisoryPartitionSizeInBytes": "64m",
     "spark.sql.sources.partitionOverwriteMode": "dynamic",    # overwrite only the partitions a run produced
     "spark.sql.parquet.filterPushdown": "true",
-    "spark.sql.parquet.mergeSchema": "false",                 # schema changes are explicit (catalog.py), never inferred
+    "spark.sql.parquet.mergeSchema": "false",
+    "spark.sql.parquet.outputTimestampType": "TIMESTAMP_MICROS",   # not legacy INT96: Redshift Spectrum/Athena read it natively                 # schema changes are explicit (catalog.py), never inferred
     "spark.sql.files.maxRecordsPerFile": "500000",
     "spark.sql.autoBroadcastJoinThreshold": str(32 * 1024 * 1024),
     "spark.sql.execution.arrow.pyspark.enabled": "true",

@@ -56,8 +56,8 @@ class PsycopgIncidentSink:
         self.conn = conn
 
     def upsert(self, rows: Iterable[dict[str, Any]]) -> int:
-        import re
-        sql = re.sub(r":(\w+)", r"%(\1)s", UPSERT.replace("::", "\0")).replace("\0", "::")
+        from aquaops_aws.ops.migrate import _pg
+        sql = _pg(UPSERT)
         rows = list(rows)
         with self.conn.transaction(), self.conn.cursor() as cur:
             for r in rows:
