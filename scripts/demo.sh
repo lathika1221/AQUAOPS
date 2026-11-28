@@ -15,6 +15,7 @@ if [ "$MODE" = "--down" ]; then docker compose down; exit 0; fi
 [ -f .env ] || { cp .env.example .env; echo "created .env from .env.example (local development credentials)"; }
 set -a; . ./.env; set +a
 export PYTHONPATH=src
+export AQUAOPS_UID="${AQUAOPS_UID:-$(id -u)}" AQUAOPS_GID="${AQUAOPS_GID:-$(id -g)}"   # owner of ./data for the prepare step
 
 echo "==> 1/6 building the application image and starting Redpanda + TimescaleDB"
 BUILD_ARGS=()

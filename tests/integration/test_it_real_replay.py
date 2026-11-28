@@ -37,8 +37,10 @@ def test_replay_cli_end_to_end_matches_batch(dbs, ks, monkeypatch):
     cols = {k: df[v].to_numpy(float) for k, v in MEAS_MAP.items() if k in EVENT_TO_P0}
     bs, ba, _ = batch_scores(model, features_from_columns(cols, "warm_water", p0.facility()))
     with psycopg.connect(**dbs["owner"].connect_kwargs()) as conn:  # type: ignore[arg-type]
+        # the session database also holds other tests' synthetic years for this stream: restrict to the replayed range
         rows = conn.execute("SELECT anomaly_score, alarm FROM anomaly_scores WHERE facility_id=%s AND cooling_mode=%s "
-                            "ORDER BY event_time", (SPEC.facility_id, "warm_water")).fetchall()
+                            "AND event_time >= '2024-01-01' AND event_time < '2024-04-01' ORDER BY event_time",
+                            (SPEC.facility_id, "warm_water")).fetchall()
         rr = conn.execute("SELECT status, events_published FROM replay_runs WHERE replay_id=%s", (args.replay_id,)).fetchone()
     ss = np.array([np.nan if r[0] is None else r[0] for r in rows])
     assert len(ss) == len(bs)

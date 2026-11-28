@@ -77,6 +77,12 @@ services:
   prepare:
     <<: *app
     command: ["prepare"]
+    # writes into the ./data bind mount, so it runs as the host user that owns the checkout
+    user: "${AQUAOPS_UID:-10001}:${AQUAOPS_GID:-10001}"
+    environment:
+      <<: *app-env
+      HOME: /tmp
+      MPLCONFIGDIR: /tmp/matplotlib
     restart: "no"
 
   consumer:
