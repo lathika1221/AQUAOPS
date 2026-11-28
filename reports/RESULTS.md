@@ -2,146 +2,220 @@
 
 > All facility data are **synthetic (synthetic=true)**: a simulated 10 MW IT facility driven by **real** Open-Meteo hourly weather. Nothing here is a real-world validation. Every number below is copied from the CSV files in this folder, produced by `python experiments/run_p0.py --config experiments/p0.yaml`.
 
-* Git commit: `963dd7c24f5771aee82e4480a354a9037f381c63`; config sha256 `fb0784cff43b`; seed 20261130; quick mode: False; runtime 382.9 s.
+> **Test CI is not experiment validation.** The `tests` GitHub workflow runs pytest only; its end-to-end test uses a small analytic fixture, not the cached Open-Meteo data. These results come from a full local run of the experiment command (commit below). The manual `experiment` workflow can reproduce them on GitHub.
+
+* Git commit: `baee63334b8944bc85b364ac9b2dd3b16100a2c1`; config sha256 `cc632b3e2ef0`; seed 20261130; quick mode: False; runtime 412.0 s.
 * Splits (time-based): train ['2022-01-01', '2022-12-31 23:00'], validation ['2023-01-01', '2023-12-31 23:00'], test ['2024-01-01', '2024-12-31 23:00'].
 * Detector thresholds calibrated on the clean validation year to <= 1.0 false-alarm episodes per 30 days, persistence 3 h.
 
 ## Weather provenance
 
-* **phoenix**: Open-Meteo Historical Weather API (reanalysis based, e.g. ERA5) | retrieved 2026-11-28T08:08:29+00:00 | lat 33.427063, lon -112.02719, elev 333.0 m | tz GMT | {'start': '2022-01-01', 'end': '2024-12-31'} | wet bulb: open-meteo:wet_bulb_temperature_2m | interpolated hours: 0
-* **dublin**: Open-Meteo Historical Weather API (reanalysis based, e.g. ERA5) | retrieved 2026-11-28T08:08:29+00:00 | lat 53.391914, lon -6.171417, elev 11.0 m | tz GMT | {'start': '2022-01-01', 'end': '2024-12-31'} | wet bulb: open-meteo:wet_bulb_temperature_2m | interpolated hours: 0
-* **chennai**: Open-Meteo Historical Weather API (reanalysis based, e.g. ERA5) | retrieved 2026-11-28T08:08:30+00:00 | lat 13.110721, lon 80.2459, elev 12.0 m | tz GMT | {'start': '2022-01-01', 'end': '2024-12-31'} | wet bulb: open-meteo:wet_bulb_temperature_2m | interpolated hours: 0
+* **phoenix**: Open-Meteo Historical Weather API, model pinned to 'era5' | model `era5` | retrieved 2026-11-28T09:22:29+00:00 | lat 33.5, lon -112.0, elev 333.0 m | tz GMT | {'start': '2022-01-01', 'end': '2024-12-31'} | wet bulb: open-meteo:wet_bulb_temperature_2m | interpolated hours: 0
+* **dublin**: Open-Meteo Historical Weather API, model pinned to 'era5' | model `era5` | retrieved 2026-11-28T09:22:30+00:00 | lat 53.25, lon -6.25, elev 11.0 m | tz GMT | {'start': '2022-01-01', 'end': '2024-12-31'} | wet bulb: open-meteo:wet_bulb_temperature_2m | interpolated hours: 0
+* **chennai**: Open-Meteo Historical Weather API, model pinned to 'era5' | model `era5` | retrieved 2026-11-28T09:22:31+00:00 | lat 13.0, lon 80.25, elev 12.0 m | tz GMT | {'start': '2022-01-01', 'end': '2024-12-31'} | wet bulb: open-meteo:wet_bulb_temperature_2m | interpolated hours: 0
 
 ## Climate comparison (test year 2024)
 
-| site | mode | t_db_mean_c | t_wb_mean_c | t_wb_p99_c | pue_energy_weighted | cop_mean | withdrawal_m3 | discharge_m3 | consumption_m3 | wue_consumption_l_per_kwh_it | dry_only_hours | supply_setpoint_exceeded_hours |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| phoenix | chiller_tower | 24 | 12.9 | 24.2 | 1.16 | 7.75 | 1.18e+05 | 2.88e+04 | 8.89e+04 | 1.39 | 0 | 0 |
-| phoenix | warm_water | 24 | 12.9 | 24.2 | 1.03 | n/a | 5.92e+04 | 1.47e+04 | 4.45e+04 | 0.698 | 3585 | 0 |
-| dublin | chiller_tower | 11.1 | 8.96 | 16.9 | 1.15 | 8.4 | 1.08e+05 | 2.69e+04 | 8.14e+04 | 1.29 | 0 | 0 |
-| dublin | warm_water | 11.1 | 8.96 | 16.9 | 1.04 | n/a | 287 | 70.2 | 217 | 0.00342 | 8683 | 0 |
-| chennai | chiller_tower | 28.4 | 24.8 | 28.7 | 1.22 | 5.35 | 1.23e+05 | 3.06e+04 | 9.24e+04 | 1.46 | 0 | 0 |
-| chennai | warm_water | 28.4 | 24.8 | 28.7 | 1.03 | n/a | 1.02e+05 | 2.53e+04 | 7.7e+04 | 1.22 | 0 | 214 |
+* `site_wue` = site water usage (makeup / withdrawal, which includes evaporation, blowdown and drift) per kWh of IT energy, following The Green Grid WUE boundary. `consumptive_intensity` = evaporation + drift + leakage per kWh IT (excludes blowdown, which is discharged). They are different metrics.
+* `pue_cooling_boundary_proxy` = (IT + modelled cooling power) / IT. It omits UPS, power distribution and other facility overheads, so it is **not** facility PUE.
+* `thermally_infeasible_hours`: warm-water hours where T_wb + tower approach exceeds the supply setpoint. The attainable (warmer) supply temperature is used in the simulation, not the setpoint; water and energy figures for such a case describe a plant that is **not meeting its design supply temperature** in those hours.
+
+| site | mode | t_db_mean_c | t_wb_mean_c | t_wb_p99_c | pue_cooling_boundary_proxy | cop_mean | withdrawal_m3 | discharge_m3 | consumption_m3 | site_wue_l_per_kwh_it | consumptive_intensity_l_per_kwh_it | dry_only_hours | thermally_infeasible_hours | supply_shortfall_max_k | supply_shortfall_kelvin_hours |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| phoenix | chiller_tower | 24.5 | 13.4 | 25 | 1.17 | 7.69 | 1.18e+05 | 2.9e+04 | 8.94e+04 | 1.86 | 1.4 | 0 | 0 | 0 | 0 |
+| phoenix | warm_water | 24.5 | 13.4 | 25 | 1.03 | n/a | 6.18e+04 | 1.53e+04 | 4.65e+04 | 0.97 | 0.729 | 3415 | 0 | 0 | 0 |
+| dublin | chiller_tower | 11.3 | 9.48 | 17.3 | 1.15 | 8.38 | 1.08e+05 | 2.69e+04 | 8.16e+04 | 1.71 | 1.29 | 0 | 0 | 0 | 0 |
+| dublin | warm_water | 11.3 | 9.48 | 17.3 | 1.04 | n/a | 241 | 56.7 | 184 | 0.0038 | 0.00291 | 8673 | 0 | 0 | 0 |
+| chennai | chiller_tower | 28.8 | 25.6 | 28.8 | 1.23 | 5.2 | 1.24e+05 | 3.08e+04 | 9.32e+04 | 1.96 | 1.47 | 0 | 0 | 0 | 0 |
+| chennai | warm_water | 28.8 | 25.6 | 28.8 | 1.03 | n/a | 1.04e+05 | 2.57e+04 | 7.82e+04 | 1.64 | 1.24 | 0 | 364 | 1.9 | 204 |
 
 Full per-year table: `climate_comparison.csv`.
 
+**Thermally infeasible operating hours (all years):**
+
+| site | mode | year | thermally_infeasible_hours | supply_shortfall_max_k | supply_shortfall_mean_k_when_infeasible | supply_shortfall_kelvin_hours |
+|---|---|---|---|---|---|---|
+| chennai | warm_water | 2022 | 102 | 1.2 | 0.302 | 30.8 |
+| chennai | warm_water | 2023 | 271 | 2.3 | 0.516 | 140 |
+| chennai | warm_water | 2024 | 364 | 1.9 | 0.561 | 204 |
+
+## False alarms on the clean test year
+
+Thresholds target 1.0 false-alarm episode per 30 days on 2023; below is what was observed on clean 2024 data over all facility realisations (sites x modes x replicates).
+
+| scenario | detector | mean | median | min | max | count |
+|---|---|---|---|---|---|---|
+| degraded | isolation_forest | 1.4 | 0.861 | 0.082 | 11.6 | 30 |
+| degraded | physics_residual | 1.55 | 0.902 | 0 | 6.48 | 30 |
+| degraded | static_threshold | 2.22 | 0.451 | 0 | 12.4 | 30 |
+| spec_best | isolation_forest | 1.29 | 1.11 | 0.082 | 4.1 | 30 |
+| spec_best | physics_residual | 1.03 | 1.15 | 0 | 3.52 | 30 |
+| spec_best | static_threshold | 0.97 | 0.902 | 0.082 | 3.03 | 30 |
+| typical | isolation_forest | 0.811 | 0.656 | 0 | 2.46 | 30 |
+| typical | physics_residual | 1.25 | 0.779 | 0 | 5.16 | 30 |
+| typical | static_threshold | 0.967 | 0.861 | 0.082 | 3.61 | 30 |
+
+Observed range over every realisation: 0.00 to 12.38 per 30 days. Per site/mode detail: `false_alarms_summary.csv`.
+
 ## Minimum detectable leak (P_d >= 0.9, 72 h leaks)
 
-`n/a` means the target was not reached within the tested grid (max shown). `pd_at_zero_leak` is the share of no-leak windows that alarmed anyway (the false-detection floor).
+* `mdl_point_lph`: first crossing of a monotone (isotonic) fit of the detection curve, interpolated.
+* `mdl_optimistic_lph` / `mdl_conservative_lph`: smallest tested leak from which the 95 % Wilson upper / lower bound stays at or above the target for every larger tested leak.
+* `mdl_status`: `established` (conservative bound reached), `unstable` (only the point or optimistic bound reached: do not quote as a threshold), `not_reached`.
+* `pd_at_zero_leak` is the share of no-leak windows that alarmed anyway (false-detection floor).
 
-| site | mode | scenario | detector | mdl_lph | mdl_pct_of_mean_makeup | pd_at_zero_leak | fa_achieved_clean_test_per_30d | max_leak_tested_lph |
-|---|---|---|---|---|---|---|---|---|
-| chennai | chiller_tower | degraded | isolation_forest | n/a | n/a | 0.13 | 1.62 | 3.2e+03 |
-| chennai | chiller_tower | degraded | physics_residual | 2.2e+03 | 15.7 | 0.095 | 1.64 | 3.2e+03 |
-| chennai | chiller_tower | degraded | static_threshold | n/a | n/a | 0.06 | 0.639 | 3.2e+03 |
-| chennai | chiller_tower | spec_best | isolation_forest | n/a | n/a | 0.065 | 1.52 | 3.2e+03 |
-| chennai | chiller_tower | spec_best | physics_residual | 366 | 2.61 | 0.04 | 0.787 | 3.2e+03 |
-| chennai | chiller_tower | spec_best | static_threshold | 2.09e+03 | 14.9 | 0.18 | 1.51 | 3.2e+03 |
-| chennai | chiller_tower | typical | isolation_forest | n/a | n/a | 0.1 | 0.918 | 3.2e+03 |
-| chennai | chiller_tower | typical | physics_residual | 759 | 5.42 | 0.07 | 0.951 | 3.2e+03 |
-| chennai | chiller_tower | typical | static_threshold | 2.13e+03 | 15.2 | 0.215 | 1.31 | 3.2e+03 |
-| chennai | warm_water | degraded | isolation_forest | n/a | n/a | 0.005 | 0.295 | 3.2e+03 |
-| chennai | warm_water | degraded | physics_residual | 2.01e+03 | 17.3 | 0.085 | 2.18 | 3.2e+03 |
-| chennai | warm_water | degraded | static_threshold | 2.18e+03 | 18.7 | 0.31 | 3.8 | 3.2e+03 |
-| chennai | warm_water | spec_best | isolation_forest | n/a | n/a | 0.005 | 0.23 | 3.2e+03 |
-| chennai | warm_water | spec_best | physics_residual | 361 | 3.1 | 0.105 | 1.26 | 3.2e+03 |
-| chennai | warm_water | spec_best | static_threshold | 1.52e+03 | 13 | 0.1 | 1.33 | 3.2e+03 |
-| chennai | warm_water | typical | isolation_forest | n/a | n/a | 0.005 | 0.295 | 3.2e+03 |
-| chennai | warm_water | typical | physics_residual | 597 | 5.12 | 0.14 | 2.21 | 3.2e+03 |
-| chennai | warm_water | typical | static_threshold | 1.51e+03 | 13 | 0.22 | 1.41 | 3.2e+03 |
-| dublin | chiller_tower | degraded | isolation_forest | n/a | n/a | 0.04 | 1.2 | 3.2e+03 |
-| dublin | chiller_tower | degraded | physics_residual | 1.43e+03 | 11.6 | 0.11 | 1.67 | 3.2e+03 |
-| dublin | chiller_tower | degraded | static_threshold | 2.27e+03 | 18.4 | 0.215 | 2.84 | 3.2e+03 |
-| dublin | chiller_tower | spec_best | isolation_forest | n/a | n/a | 0.1 | 1.31 | 3.2e+03 |
-| dublin | chiller_tower | spec_best | physics_residual | 292 | 2.37 | 0.15 | 1.03 | 3.2e+03 |
-| dublin | chiller_tower | spec_best | static_threshold | 1.67e+03 | 13.6 | 0.1 | 0.787 | 3.2e+03 |
-| dublin | chiller_tower | typical | isolation_forest | n/a | n/a | 0.075 | 0.705 | 3.2e+03 |
-| dublin | chiller_tower | typical | physics_residual | 581 | 4.71 | 0.15 | 1.03 | 3.2e+03 |
-| dublin | chiller_tower | typical | static_threshold | 2.15e+03 | 17.4 | 0.085 | 0.705 | 3.2e+03 |
-| dublin | warm_water | degraded | isolation_forest | n/a | n/a | 0.055 | 0.656 | 3.2e+03 |
-| dublin | warm_water | degraded | physics_residual | 564 | 1.73e+03 | 0.045 | 0.607 | 3.2e+03 |
-| dublin | warm_water | degraded | static_threshold | 3.04e+03 | 9.32e+03 | 0.06 | 0.525 | 3.2e+03 |
-| dublin | warm_water | spec_best | isolation_forest | 2.08e+03 | 6.37e+03 | 0.085 | 0.607 | 3.2e+03 |
-| dublin | warm_water | spec_best | physics_residual | 246 | 753 | 0.07 | 0.59 | 3.2e+03 |
-| dublin | warm_water | spec_best | static_threshold | 2.31e+03 | 7.07e+03 | 0.09 | 0.541 | 3.2e+03 |
-| dublin | warm_water | typical | isolation_forest | n/a | n/a | 0.105 | 0.656 | 3.2e+03 |
-| dublin | warm_water | typical | physics_residual | 350 | 1.07e+03 | 0.07 | 0.443 | 3.2e+03 |
-| dublin | warm_water | typical | static_threshold | 2.73e+03 | 8.36e+03 | 0.105 | 0.574 | 3.2e+03 |
-| phoenix | chiller_tower | degraded | isolation_forest | n/a | n/a | 0.07 | 1.92 | 3.2e+03 |
-| phoenix | chiller_tower | degraded | physics_residual | 1.88e+03 | 14 | 0.06 | 0.836 | 3.2e+03 |
-| phoenix | chiller_tower | degraded | static_threshold | 2.95e+03 | 22 | 0.325 | 1.02 | 3.2e+03 |
-| phoenix | chiller_tower | spec_best | isolation_forest | 2.6e+03 | 19.4 | 0.13 | 2.64 | 3.2e+03 |
-| phoenix | chiller_tower | spec_best | physics_residual | 360 | 2.69 | 0.135 | 1.26 | 3.2e+03 |
-| phoenix | chiller_tower | spec_best | static_threshold | 3.07e+03 | 22.9 | 0.115 | 1.26 | 3.2e+03 |
-| phoenix | chiller_tower | typical | isolation_forest | 2.72e+03 | 20.3 | 0.13 | 1.44 | 3.2e+03 |
-| phoenix | chiller_tower | typical | physics_residual | 723 | 5.4 | 0.16 | 1.34 | 3.2e+03 |
-| phoenix | chiller_tower | typical | static_threshold | 2.96e+03 | 22.1 | 0.18 | 1.08 | 3.2e+03 |
-| phoenix | warm_water | degraded | isolation_forest | n/a | n/a | 0.115 | 3.51 | 3.2e+03 |
-| phoenix | warm_water | degraded | physics_residual | 1.55e+03 | 23 | 0.11 | 2.54 | 3.2e+03 |
-| phoenix | warm_water | degraded | static_threshold | n/a | n/a | 0.185 | 5.21 | 3.2e+03 |
-| phoenix | warm_water | spec_best | isolation_forest | 2.3e+03 | 34.1 | 0.05 | 1.84 | 3.2e+03 |
-| phoenix | warm_water | spec_best | physics_residual | 340 | 5.05 | 0.07 | 1.7 | 3.2e+03 |
-| phoenix | warm_water | spec_best | static_threshold | n/a | n/a | 0.135 | 1.36 | 3.2e+03 |
-| phoenix | warm_water | typical | isolation_forest | 2.67e+03 | 39.6 | 0.155 | 1.61 | 3.2e+03 |
-| phoenix | warm_water | typical | physics_residual | 723 | 10.7 | 0.095 | 1.74 | 3.2e+03 |
-| phoenix | warm_water | typical | static_threshold | n/a | n/a | 0.115 | 1.56 | 3.2e+03 |
+### Scenario `spec_best`
+
+| site | mode | detector | mdl_status | mdl_point_lph | mdl_optimistic_lph | mdl_conservative_lph | mdl_point_pct_of_mean_makeup | n_monotonicity_violations | pd_at_zero_leak | fa_clean_test_mean_per_30d | fa_clean_test_max_per_30d |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| chennai | chiller_tower | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 0 | 0.055 | 1.3 | 1.8 |
+| chennai | chiller_tower | physics_residual | established | 366 | 400 | 400 | 2.59 | 1 | 0.045 | 0.803 | 1.39 |
+| chennai | chiller_tower | static_threshold | established | 2.02e+03 | 2.4e+03 | 2.4e+03 | 14.3 | 0 | 0.16 | 1.48 | 3.03 |
+| chennai | warm_water | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 0 | 0.01 | 0.361 | 0.738 |
+| chennai | warm_water | physics_residual | established | 372 | 400 | 400 | 3.14 | 0 | 0.105 | 0.967 | 1.97 |
+| chennai | warm_water | static_threshold | established | 1.54e+03 | 1.6e+03 | 2.4e+03 | 13 | 0 | 0.11 | 1.18 | 1.64 |
+| dublin | chiller_tower | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 0 | 0.08 | 1.11 | 1.48 |
+| dublin | chiller_tower | physics_residual | established | 294 | 300 | 400 | 2.38 | 1 | 0.145 | 1.03 | 1.64 |
+| dublin | chiller_tower | static_threshold | established | 1.78e+03 | 1.6e+03 | 2.4e+03 | 14.4 | 0 | 0.1 | 0.738 | 0.902 |
+| dublin | warm_water | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 0 | 0.05 | 0.393 | 0.984 |
+| dublin | warm_water | physics_residual | established | 246 | 300 | 300 | 898 | 0 | 0.05 | 0.246 | 0.41 |
+| dublin | warm_water | static_threshold | not_reached | n/a | n/a | n/a | n/a | 0 | 0.025 | 0.148 | 0.164 |
+| phoenix | chiller_tower | isolation_forest | unstable | n/a | 3.2e+03 | n/a | n/a | 1 | 0.14 | 2.64 | 4.1 |
+| phoenix | chiller_tower | physics_residual | established | 362 | 400 | 400 | 2.69 | 1 | 0.135 | 1.28 | 1.89 |
+| phoenix | chiller_tower | static_threshold | unstable | 3.15e+03 | 3.2e+03 | n/a | 23.4 | 0 | 0.1 | 0.984 | 1.23 |
+| phoenix | warm_water | isolation_forest | established | 2.19e+03 | 2.4e+03 | 3.2e+03 | 31.1 | 1 | 0.075 | 1.93 | 2.95 |
+| phoenix | warm_water | physics_residual | established | 338 | 400 | 400 | 4.8 | 0 | 0.075 | 1.87 | 3.52 |
+| phoenix | warm_water | static_threshold | not_reached | n/a | n/a | n/a | n/a | 0 | 0.125 | 1.3 | 2.3 |
+
+### Scenario `typical`
+
+| site | mode | detector | mdl_status | mdl_point_lph | mdl_optimistic_lph | mdl_conservative_lph | mdl_point_pct_of_mean_makeup | n_monotonicity_violations | pd_at_zero_leak | fa_clean_test_mean_per_30d | fa_clean_test_max_per_30d |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| chennai | chiller_tower | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 0 | 0.09 | 0.787 | 1.48 |
+| chennai | chiller_tower | physics_residual | established | 758 | 800 | 1.2e+03 | 5.37 | 0 | 0.075 | 0.984 | 2.46 |
+| chennai | chiller_tower | static_threshold | established | 2.13e+03 | 2.4e+03 | 2.4e+03 | 15.1 | 0 | 0.24 | 1.13 | 2.3 |
+| chennai | warm_water | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 0 | 0.005 | 0.393 | 0.738 |
+| chennai | warm_water | physics_residual | established | 588 | 600 | 800 | 4.96 | 1 | 0.145 | 2.02 | 4.75 |
+| chennai | warm_water | static_threshold | established | 1.52e+03 | 1.6e+03 | 2.4e+03 | 12.8 | 1 | 0.245 | 1.38 | 3.61 |
+| dublin | chiller_tower | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 0 | 0.055 | 0.541 | 0.738 |
+| dublin | chiller_tower | physics_residual | established | 584 | 600 | 800 | 4.73 | 0 | 0.145 | 0.984 | 1.89 |
+| dublin | chiller_tower | static_threshold | established | 2.2e+03 | 2.4e+03 | 2.4e+03 | 17.8 | 0 | 0.075 | 0.623 | 0.902 |
+| dublin | warm_water | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 0 | 0.025 | 0.213 | 0.656 |
+| dublin | warm_water | physics_residual | established | 374 | 400 | 400 | 1.36e+03 | 1 | 0.05 | 0.311 | 0.574 |
+| dublin | warm_water | static_threshold | not_reached | n/a | n/a | n/a | n/a | 0 | 0.045 | 0.148 | 0.246 |
+| phoenix | chiller_tower | isolation_forest | unstable | n/a | 3.2e+03 | n/a | n/a | 1 | 0.145 | 1.59 | 2.21 |
+| phoenix | chiller_tower | physics_residual | established | 728 | 800 | 800 | 5.4 | 1 | 0.15 | 1.31 | 1.72 |
+| phoenix | chiller_tower | static_threshold | unstable | 3.02e+03 | 3.2e+03 | n/a | 22.4 | 0 | 0.175 | 1.1 | 2.13 |
+| phoenix | warm_water | isolation_forest | unstable | 2.5e+03 | 2.4e+03 | n/a | 35.5 | 1 | 0.13 | 1.34 | 2.46 |
+| phoenix | warm_water | physics_residual | established | 736 | 800 | 800 | 10.5 | 0 | 0.1 | 1.9 | 5.16 |
+| phoenix | warm_water | static_threshold | not_reached | n/a | n/a | n/a | n/a | 0 | 0.09 | 1.43 | 2.05 |
+
+### Scenario `degraded`
+
+| site | mode | detector | mdl_status | mdl_point_lph | mdl_optimistic_lph | mdl_conservative_lph | mdl_point_pct_of_mean_makeup | n_monotonicity_violations | pd_at_zero_leak | fa_clean_test_mean_per_30d | fa_clean_test_max_per_30d |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| chennai | chiller_tower | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 2 | 0.13 | 1.49 | 3.61 |
+| chennai | chiller_tower | physics_residual | established | 2.2e+03 | 2.4e+03 | 2.4e+03 | 15.6 | 1 | 0.1 | 1.66 | 3.69 |
+| chennai | chiller_tower | static_threshold | not_reached | n/a | n/a | n/a | n/a | 0 | 0.055 | 0.689 | 2.54 |
+| chennai | warm_water | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 1 | 0.025 | 0.525 | 1.15 |
+| chennai | warm_water | physics_residual | established | 1.94e+03 | 2.4e+03 | 2.4e+03 | 16.4 | 1 | 0.07 | 2.26 | 5.66 |
+| chennai | warm_water | static_threshold | established | 2.16e+03 | 2.4e+03 | 2.4e+03 | 18.2 | 0 | 0.31 | 3.98 | 10.7 |
+| dublin | chiller_tower | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 0 | 0.035 | 0.951 | 2.3 |
+| dublin | chiller_tower | physics_residual | established | 1.43e+03 | 1.6e+03 | 1.6e+03 | 11.6 | 0 | 0.1 | 1.75 | 3.69 |
+| dublin | chiller_tower | static_threshold | established | 2.31e+03 | 2.4e+03 | 3.2e+03 | 18.7 | 0 | 0.185 | 2.51 | 11.5 |
+| dublin | warm_water | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 0 | 0.035 | 0.426 | 1.07 |
+| dublin | warm_water | physics_residual | established | 692 | 800 | 800 | 2.53e+03 | 0 | 0.035 | 0.361 | 0.656 |
+| dublin | warm_water | static_threshold | not_reached | n/a | n/a | n/a | n/a | 0 | 0.02 | 0.115 | 0.164 |
+| phoenix | chiller_tower | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 0 | 0.08 | 1.66 | 2.21 |
+| phoenix | chiller_tower | physics_residual | established | 1.9e+03 | 2.4e+03 | 2.4e+03 | 14.1 | 0 | 0.065 | 0.803 | 1.48 |
+| phoenix | chiller_tower | static_threshold | unstable | 2.93e+03 | 2.4e+03 | n/a | 21.8 | 0 | 0.32 | 0.984 | 2.54 |
+| phoenix | warm_water | isolation_forest | not_reached | n/a | n/a | n/a | n/a | 1 | 0.095 | 3.38 | 11.6 |
+| phoenix | warm_water | physics_residual | established | 1.64e+03 | 1.6e+03 | 2.4e+03 | 23.3 | 0 | 0.085 | 2.44 | 6.48 |
+| phoenix | warm_water | static_threshold | not_reached | n/a | n/a | n/a | n/a | 0 | 0.2 | 5.03 | 12.4 |
+
+### Raw detection-probability curves (`typical` scenario, n = 200 windows per point)
+
+| site | mode | detector | 0 L/h | 50 L/h | 100 L/h | 200 L/h | 300 L/h | 400 L/h | 600 L/h | 800 L/h | 1200 L/h | 1600 L/h | 2400 L/h | 3200 L/h |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| chennai | chiller_tower | isolation_forest | 0.09 [0.06, 0.14] | 0.09 [0.05, 0.13] | 0.09 [0.06, 0.14] | 0.10 [0.07, 0.15] | 0.12 [0.08, 0.17] | 0.14 [0.10, 0.19] | 0.29 [0.23, 0.36] | 0.42 [0.36, 0.49] | 0.62 [0.56, 0.69] | 0.68 [0.61, 0.74] | 0.72 [0.66, 0.78] | 0.77 [0.70, 0.82] |
+| chennai | chiller_tower | physics_residual | 0.07 [0.05, 0.12] | 0.09 [0.05, 0.13] | 0.09 [0.06, 0.14] | 0.12 [0.08, 0.17] | 0.21 [0.16, 0.28] | 0.41 [0.34, 0.47] | 0.75 [0.69, 0.80] | 0.94 [0.90, 0.97] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] |
+| chennai | chiller_tower | static_threshold | 0.24 [0.19, 0.30] | 0.24 [0.19, 0.31] | 0.25 [0.20, 0.31] | 0.27 [0.21, 0.34] | 0.30 [0.24, 0.37] | 0.32 [0.26, 0.39] | 0.39 [0.32, 0.45] | 0.47 [0.41, 0.54] | 0.64 [0.57, 0.70] | 0.80 [0.74, 0.85] | 0.95 [0.91, 0.97] | 1.00 [0.98, 1.00] |
+| chennai | warm_water | isolation_forest | 0.01 [0.00, 0.03] | 0.00 [0.00, 0.02] | 0.00 [0.00, 0.02] | 0.00 [0.00, 0.02] | 0.04 [0.02, 0.07] | 0.04 [0.02, 0.07] | 0.07 [0.05, 0.12] | 0.14 [0.10, 0.19] | 0.21 [0.16, 0.27] | 0.28 [0.22, 0.34] | 0.36 [0.30, 0.43] | 0.44 [0.37, 0.51] |
+| chennai | warm_water | physics_residual | 0.14 [0.10, 0.20] | 0.14 [0.10, 0.19] | 0.13 [0.09, 0.18] | 0.19 [0.14, 0.25] | 0.35 [0.29, 0.42] | 0.60 [0.53, 0.67] | 0.92 [0.87, 0.95] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] |
+| chennai | warm_water | static_threshold | 0.24 [0.19, 0.31] | 0.24 [0.19, 0.31] | 0.24 [0.19, 0.31] | 0.27 [0.21, 0.34] | 0.32 [0.25, 0.38] | 0.38 [0.31, 0.44] | 0.47 [0.40, 0.54] | 0.62 [0.56, 0.69] | 0.81 [0.74, 0.85] | 0.93 [0.88, 0.95] | 1.00 [0.98, 1.00] | 0.99 [0.97, 1.00] |
+| dublin | chiller_tower | isolation_forest | 0.06 [0.03, 0.10] | 0.04 [0.02, 0.08] | 0.04 [0.02, 0.08] | 0.06 [0.03, 0.10] | 0.06 [0.03, 0.10] | 0.07 [0.05, 0.12] | 0.14 [0.09, 0.19] | 0.28 [0.22, 0.34] | 0.36 [0.30, 0.43] | 0.41 [0.34, 0.48] | 0.52 [0.45, 0.58] | 0.55 [0.48, 0.61] |
+| dublin | chiller_tower | physics_residual | 0.14 [0.10, 0.20] | 0.13 [0.09, 0.18] | 0.14 [0.10, 0.19] | 0.23 [0.17, 0.29] | 0.38 [0.31, 0.44] | 0.56 [0.49, 0.63] | 0.93 [0.89, 0.96] | 0.99 [0.96, 1.00] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] |
+| dublin | chiller_tower | static_threshold | 0.07 [0.05, 0.12] | 0.07 [0.05, 0.12] | 0.08 [0.05, 0.13] | 0.09 [0.05, 0.13] | 0.10 [0.07, 0.16] | 0.12 [0.09, 0.18] | 0.20 [0.15, 0.26] | 0.26 [0.20, 0.32] | 0.45 [0.38, 0.52] | 0.70 [0.63, 0.76] | 0.96 [0.93, 0.98] | 0.99 [0.97, 1.00] |
+| dublin | warm_water | isolation_forest | 0.03 [0.01, 0.06] | 0.01 [0.01, 0.04] | 0.01 [0.01, 0.04] | 0.02 [0.01, 0.05] | 0.05 [0.03, 0.09] | 0.10 [0.07, 0.16] | 0.14 [0.10, 0.19] | 0.20 [0.15, 0.27] | 0.30 [0.25, 0.37] | 0.38 [0.31, 0.44] | 0.47 [0.40, 0.54] | 0.60 [0.53, 0.67] |
+| dublin | warm_water | physics_residual | 0.05 [0.03, 0.09] | 0.04 [0.02, 0.07] | 0.03 [0.01, 0.06] | 0.24 [0.19, 0.30] | 0.64 [0.57, 0.70] | 0.99 [0.97, 1.00] | 0.99 [0.97, 1.00] | 0.99 [0.97, 1.00] | 0.99 [0.97, 1.00] | 0.99 [0.97, 1.00] | 0.99 [0.97, 1.00] | 0.99 [0.97, 1.00] |
+| dublin | warm_water | static_threshold | 0.04 [0.02, 0.08] | 0.04 [0.02, 0.08] | 0.04 [0.02, 0.08] | 0.04 [0.02, 0.08] | 0.04 [0.02, 0.08] | 0.04 [0.02, 0.08] | 0.04 [0.02, 0.08] | 0.04 [0.02, 0.08] | 0.06 [0.03, 0.10] | 0.08 [0.05, 0.13] | 0.12 [0.09, 0.18] | 0.17 [0.12, 0.23] |
+| phoenix | chiller_tower | isolation_forest | 0.14 [0.10, 0.20] | 0.13 [0.09, 0.18] | 0.14 [0.10, 0.19] | 0.12 [0.09, 0.18] | 0.13 [0.09, 0.18] | 0.15 [0.11, 0.21] | 0.26 [0.20, 0.32] | 0.42 [0.35, 0.49] | 0.65 [0.58, 0.71] | 0.75 [0.69, 0.80] | 0.80 [0.74, 0.85] | 0.87 [0.82, 0.91] |
+| phoenix | chiller_tower | physics_residual | 0.15 [0.11, 0.21] | 0.15 [0.11, 0.21] | 0.14 [0.09, 0.19] | 0.23 [0.17, 0.29] | 0.35 [0.29, 0.42] | 0.48 [0.42, 0.55] | 0.82 [0.76, 0.87] | 0.94 [0.90, 0.97] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] |
+| phoenix | chiller_tower | static_threshold | 0.17 [0.13, 0.23] | 0.17 [0.13, 0.23] | 0.17 [0.13, 0.23] | 0.20 [0.15, 0.27] | 0.21 [0.16, 0.27] | 0.24 [0.19, 0.30] | 0.29 [0.24, 0.36] | 0.34 [0.27, 0.40] | 0.44 [0.37, 0.51] | 0.53 [0.46, 0.60] | 0.76 [0.70, 0.81] | 0.94 [0.90, 0.97] |
+| phoenix | warm_water | isolation_forest | 0.13 [0.09, 0.18] | 0.14 [0.09, 0.19] | 0.12 [0.08, 0.17] | 0.14 [0.10, 0.19] | 0.18 [0.13, 0.24] | 0.24 [0.19, 0.30] | 0.34 [0.28, 0.41] | 0.51 [0.44, 0.58] | 0.69 [0.62, 0.75] | 0.81 [0.75, 0.86] | 0.90 [0.84, 0.93] | 0.94 [0.89, 0.96] |
+| phoenix | warm_water | physics_residual | 0.10 [0.07, 0.15] | 0.08 [0.05, 0.13] | 0.08 [0.05, 0.13] | 0.14 [0.10, 0.19] | 0.18 [0.14, 0.24] | 0.33 [0.27, 0.40] | 0.74 [0.68, 0.80] | 0.97 [0.94, 0.99] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] | 1.00 [0.98, 1.00] |
+| phoenix | warm_water | static_threshold | 0.09 [0.06, 0.14] | 0.10 [0.06, 0.14] | 0.11 [0.07, 0.16] | 0.12 [0.09, 0.18] | 0.16 [0.12, 0.22] | 0.18 [0.14, 0.24] | 0.27 [0.21, 0.33] | 0.34 [0.27, 0.40] | 0.45 [0.38, 0.52] | 0.60 [0.54, 0.67] | 0.76 [0.69, 0.81] | 0.81 [0.76, 0.86] |
+
+All scenarios: `detection_probability_by_leak.csv`.
 
 ## Detection by fault type (fault-labelled test year)
 
+A fault counts as detected only if an alarm episode starts between fault start and 24 h after its end.
+
 | site | mode | detector | fault_type | n_events | detected | mean_delay_h | detection_rate |
 |---|---|---|---|---|---|---|---|
-| chennai | chiller_tower | isolation_forest | leak | 10 | 2 | 21.5 | 0.2 |
+| chennai | chiller_tower | isolation_forest | leak | 10 | 1 | 31 | 0.1 |
 | chennai | chiller_tower | isolation_forest | makeup_meter_drift | 3 | 0 | n/a | 0 |
-| chennai | chiller_tower | isolation_forest | stuck_blowdown | 4 | 3 | 15.7 | 0.75 |
+| chennai | chiller_tower | isolation_forest | stuck_blowdown | 4 | 4 | 11.5 | 1 |
 | chennai | chiller_tower | physics_residual | leak | 10 | 9 | 13.6 | 0.9 |
 | chennai | chiller_tower | physics_residual | makeup_meter_drift | 3 | 3 | 59 | 1 |
 | chennai | chiller_tower | physics_residual | stuck_blowdown | 4 | 4 | 2 | 1 |
 | chennai | chiller_tower | static_threshold | leak | 10 | 7 | 7 | 0.7 |
 | chennai | chiller_tower | static_threshold | makeup_meter_drift | 3 | 0 | n/a | 0 |
 | chennai | chiller_tower | static_threshold | stuck_blowdown | 4 | 0 | n/a | 0 |
-| chennai | warm_water | isolation_forest | leak | 10 | 4 | 62.2 | 0.4 |
-| chennai | warm_water | isolation_forest | makeup_meter_drift | 3 | 1 | 7 | 0.333 |
-| chennai | warm_water | isolation_forest | stuck_blowdown | 4 | 2 | 31.5 | 0.5 |
-| chennai | warm_water | physics_residual | leak | 10 | 10 | 16.5 | 1 |
+| chennai | warm_water | isolation_forest | leak | 10 | 5 | 49.2 | 0.5 |
+| chennai | warm_water | isolation_forest | makeup_meter_drift | 3 | 1 | 124 | 0.333 |
+| chennai | warm_water | isolation_forest | stuck_blowdown | 4 | 4 | 56.8 | 1 |
+| chennai | warm_water | physics_residual | leak | 10 | 10 | 16.6 | 1 |
 | chennai | warm_water | physics_residual | makeup_meter_drift | 3 | 3 | 19.3 | 1 |
 | chennai | warm_water | physics_residual | stuck_blowdown | 4 | 2 | 2 | 0.5 |
-| chennai | warm_water | static_threshold | leak | 10 | 8 | 11.6 | 0.8 |
-| chennai | warm_water | static_threshold | makeup_meter_drift | 3 | 2 | 48 | 0.667 |
+| chennai | warm_water | static_threshold | leak | 10 | 9 | 19.1 | 0.9 |
+| chennai | warm_water | static_threshold | makeup_meter_drift | 3 | 2 | 36 | 0.667 |
 | chennai | warm_water | static_threshold | stuck_blowdown | 4 | 0 | n/a | 0 |
 | dublin | chiller_tower | isolation_forest | leak | 10 | 3 | 34.3 | 0.3 |
-| dublin | chiller_tower | isolation_forest | makeup_meter_drift | 3 | 1 | 50 | 0.333 |
-| dublin | chiller_tower | isolation_forest | stuck_blowdown | 4 | 4 | 13 | 1 |
+| dublin | chiller_tower | isolation_forest | makeup_meter_drift | 3 | 1 | 49 | 0.333 |
+| dublin | chiller_tower | isolation_forest | stuck_blowdown | 4 | 4 | 13.8 | 1 |
 | dublin | chiller_tower | physics_residual | leak | 10 | 10 | 4.4 | 1 |
 | dublin | chiller_tower | physics_residual | makeup_meter_drift | 3 | 3 | 61.7 | 1 |
 | dublin | chiller_tower | physics_residual | stuck_blowdown | 4 | 4 | 15.2 | 1 |
-| dublin | chiller_tower | static_threshold | leak | 10 | 5 | 6.4 | 0.5 |
+| dublin | chiller_tower | static_threshold | leak | 10 | 3 | 9 | 0.3 |
 | dublin | chiller_tower | static_threshold | makeup_meter_drift | 3 | 1 | 46 | 0.333 |
 | dublin | chiller_tower | static_threshold | stuck_blowdown | 4 | 0 | n/a | 0 |
-| dublin | warm_water | isolation_forest | leak | 10 | 10 | 11.3 | 1 |
-| dublin | warm_water | isolation_forest | makeup_meter_drift | 3 | 1 | 21 | 0.333 |
+| dublin | warm_water | isolation_forest | leak | 10 | 8 | 18 | 0.8 |
+| dublin | warm_water | isolation_forest | makeup_meter_drift | 3 | 0 | n/a | 0 |
 | dublin | warm_water | isolation_forest | stuck_blowdown | 4 | 2 | 8 | 0.5 |
-| dublin | warm_water | physics_residual | leak | 10 | 10 | 15.9 | 1 |
-| dublin | warm_water | physics_residual | makeup_meter_drift | 3 | 1 | 48 | 0.333 |
-| dublin | warm_water | physics_residual | stuck_blowdown | 4 | 1 | 2 | 0.25 |
-| dublin | warm_water | static_threshold | leak | 10 | 4 | 2 | 0.4 |
+| dublin | warm_water | physics_residual | leak | 10 | 10 | 17 | 1 |
+| dublin | warm_water | physics_residual | makeup_meter_drift | 3 | 0 | n/a | 0 |
+| dublin | warm_water | physics_residual | stuck_blowdown | 4 | 2 | 32.5 | 0.5 |
+| dublin | warm_water | static_threshold | leak | 10 | 0 | n/a | 0 |
 | dublin | warm_water | static_threshold | makeup_meter_drift | 3 | 0 | n/a | 0 |
-| dublin | warm_water | static_threshold | stuck_blowdown | 4 | 1 | 13 | 0.25 |
-| phoenix | chiller_tower | isolation_forest | leak | 10 | 5 | 28.8 | 0.5 |
-| phoenix | chiller_tower | isolation_forest | makeup_meter_drift | 3 | 0 | n/a | 0 |
-| phoenix | chiller_tower | isolation_forest | stuck_blowdown | 4 | 4 | 25.5 | 1 |
-| phoenix | chiller_tower | physics_residual | leak | 10 | 9 | 8.56 | 0.9 |
-| phoenix | chiller_tower | physics_residual | makeup_meter_drift | 3 | 3 | 46 | 1 |
+| dublin | warm_water | static_threshold | stuck_blowdown | 4 | 1 | 11 | 0.25 |
+| phoenix | chiller_tower | isolation_forest | leak | 10 | 3 | 27.3 | 0.3 |
+| phoenix | chiller_tower | isolation_forest | makeup_meter_drift | 3 | 1 | 129 | 0.333 |
+| phoenix | chiller_tower | isolation_forest | stuck_blowdown | 4 | 4 | 23.5 | 1 |
+| phoenix | chiller_tower | physics_residual | leak | 10 | 9 | 8.44 | 0.9 |
+| phoenix | chiller_tower | physics_residual | makeup_meter_drift | 3 | 3 | 45.7 | 1 |
 | phoenix | chiller_tower | physics_residual | stuck_blowdown | 4 | 4 | 2 | 1 |
-| phoenix | chiller_tower | static_threshold | leak | 10 | 4 | 36.8 | 0.4 |
+| phoenix | chiller_tower | static_threshold | leak | 10 | 4 | 37 | 0.4 |
 | phoenix | chiller_tower | static_threshold | makeup_meter_drift | 3 | 1 | 75 | 0.333 |
 | phoenix | chiller_tower | static_threshold | stuck_blowdown | 4 | 0 | n/a | 0 |
-| phoenix | warm_water | isolation_forest | leak | 10 | 6 | 29.8 | 0.6 |
-| phoenix | warm_water | isolation_forest | makeup_meter_drift | 3 | 2 | 79.5 | 0.667 |
-| phoenix | warm_water | isolation_forest | stuck_blowdown | 4 | 3 | 9.67 | 0.75 |
-| phoenix | warm_water | physics_residual | leak | 10 | 9 | 11.1 | 0.9 |
-| phoenix | warm_water | physics_residual | makeup_meter_drift | 3 | 3 | 96.3 | 1 |
-| phoenix | warm_water | physics_residual | stuck_blowdown | 4 | 4 | 5.75 | 1 |
-| phoenix | warm_water | static_threshold | leak | 10 | 6 | 16.7 | 0.6 |
+| phoenix | warm_water | isolation_forest | leak | 10 | 7 | 27.6 | 0.7 |
+| phoenix | warm_water | isolation_forest | makeup_meter_drift | 3 | 2 | 59.5 | 0.667 |
+| phoenix | warm_water | isolation_forest | stuck_blowdown | 4 | 3 | 11 | 0.75 |
+| phoenix | warm_water | physics_residual | leak | 10 | 9 | 10.8 | 0.9 |
+| phoenix | warm_water | physics_residual | makeup_meter_drift | 3 | 3 | 96 | 1 |
+| phoenix | warm_water | physics_residual | stuck_blowdown | 4 | 4 | 4.75 | 1 |
+| phoenix | warm_water | static_threshold | leak | 10 | 7 | 15.7 | 0.7 |
 | phoenix | warm_water | static_threshold | makeup_meter_drift | 3 | 2 | 80 | 0.667 |
 | phoenix | warm_water | static_threshold | stuck_blowdown | 4 | 0 | n/a | 0 |
 
@@ -170,28 +244,28 @@ Full per-year table: `climate_comparison.csv`.
 
 ### Hour-level metrics on the fault-labelled test year
 
-Hour-level recall is low by construction for slow faults (alarms need time to accumulate evidence); event-level rates above are the primary measure.
+Hour-level recall is low by construction for slow faults; event-level rates above are the primary measure.
 
 | site | mode | detector | precision | recall | fpr | precision_excl_recovery | fpr_excl_recovery | false_alarms_per_30d |
 |---|---|---|---|---|---|---|---|---|
-| phoenix | chiller_tower | static_threshold | 0.714 | 0.0301 | 0.00247 | 0.789 | 0.00251 | 0.628 |
-| phoenix | chiller_tower | physics_residual | 0.666 | 0.697 | 0.0718 | 0.967 | 0.00754 | 3.77 |
-| phoenix | chiller_tower | isolation_forest | 0.464 | 0.102 | 0.0243 | 0.864 | 0.00503 | 1.05 |
-| phoenix | warm_water | static_threshold | 0.847 | 0.138 | 0.00507 | 0.915 | 0.00387 | 1.36 |
-| phoenix | warm_water | physics_residual | 0.892 | 0.583 | 0.0144 | 0.993 | 0.00122 | 0.627 |
-| phoenix | warm_water | isolation_forest | 0.71 | 0.212 | 0.0175 | 0.963 | 0.00244 | 1.46 |
-| dublin | chiller_tower | static_threshold | 0.774 | 0.0315 | 0.0016 | 0.774 | 0.00247 | 0.509 |
-| dublin | chiller_tower | physics_residual | 0.62 | 0.731 | 0.0778 | 0.888 | 0.0247 | 4.48 |
-| dublin | chiller_tower | isolation_forest | 0.557 | 0.12 | 0.0166 | 0.945 | 0.00185 | 0.814 |
-| dublin | warm_water | static_threshold | 0.921 | 0.198 | 0.00294 | 0.935 | 0.00384 | 0.611 |
-| dublin | warm_water | physics_residual | 0.817 | 0.444 | 0.0172 | 0.941 | 0.00767 | 0.407 |
-| dublin | warm_water | isolation_forest | 0.763 | 0.432 | 0.0234 | 0.884 | 0.0158 | 1.22 |
-| chennai | chiller_tower | static_threshold | 0.684 | 0.0985 | 0.01 | 0.739 | 0.0117 | 2.23 |
-| chennai | chiller_tower | physics_residual | 0.743 | 0.787 | 0.0599 | 0.975 | 0.00682 | 3.07 |
-| chennai | chiller_tower | isolation_forest | 0.81 | 0.0297 | 0.00153 | 0.825 | 0.00213 | 0.212 |
-| chennai | warm_water | static_threshold | 0.902 | 0.157 | 0.00427 | 0.939 | 0.00388 | 0.979 |
-| chennai | warm_water | physics_residual | 0.497 | 0.835 | 0.211 | 0.69 | 0.143 | 13.3 |
-| chennai | warm_water | isolation_forest | 0.458 | 0.0153 | 0.00456 | 0.818 | 0.00129 | 0.544 |
+| phoenix | chiller_tower | static_threshold | 0.644 | 0.0314 | 0.00357 | 0.758 | 0.00314 | 0.733 |
+| phoenix | chiller_tower | physics_residual | 0.667 | 0.7 | 0.0716 | 0.964 | 0.00817 | 3.98 |
+| phoenix | chiller_tower | isolation_forest | 0.462 | 0.112 | 0.0269 | 0.884 | 0.00461 | 1.36 |
+| phoenix | warm_water | static_threshold | 0.84 | 0.142 | 0.00548 | 0.917 | 0.00387 | 1.36 |
+| phoenix | warm_water | physics_residual | 0.884 | 0.587 | 0.0156 | 0.988 | 0.00224 | 0.731 |
+| phoenix | warm_water | isolation_forest | 0.766 | 0.148 | 0.00918 | 0.973 | 0.00122 | 1.04 |
+| dublin | chiller_tower | static_threshold | 0.963 | 0.02 | 0.000134 | 0.963 | 0.000206 | 0.102 |
+| dublin | chiller_tower | physics_residual | 0.619 | 0.731 | 0.0783 | 0.889 | 0.0245 | 4.48 |
+| dublin | chiller_tower | isolation_forest | 0.678 | 0.0953 | 0.00788 | 0.976 | 0.000617 | 0.611 |
+| dublin | warm_water | static_threshold | 1 | 0.00307 | 0 | 1 | 0 | 0 |
+| dublin | warm_water | physics_residual | 0.822 | 0.432 | 0.0163 | 0.935 | 0.00831 | 0.509 |
+| dublin | warm_water | isolation_forest | 0.833 | 0.271 | 0.00949 | 0.924 | 0.00618 | 0.611 |
+| chennai | chiller_tower | static_threshold | 0.68 | 0.109 | 0.0112 | 0.726 | 0.0139 | 2.44 |
+| chennai | chiller_tower | physics_residual | 0.745 | 0.787 | 0.0593 | 0.977 | 0.00639 | 2.97 |
+| chennai | chiller_tower | isolation_forest | 0.759 | 0.0259 | 0.00181 | 0.82 | 0.00192 | 0.212 |
+| chennai | warm_water | static_threshold | 0.887 | 0.174 | 0.00555 | 0.933 | 0.00475 | 1.31 |
+| chennai | warm_water | physics_residual | 0.516 | 0.836 | 0.196 | 0.72 | 0.123 | 10 |
+| chennai | warm_water | isolation_forest | 0.384 | 0.0301 | 0.0121 | 0.815 | 0.00259 | 1.31 |
 
 `*_excl_recovery` drops the 168 h after each fault ends (basin chemistry is still returning to setpoint, so alarms there are physically explainable but labelled normal).
 
@@ -199,24 +273,24 @@ Hour-level recall is low by construction for slow faults (alarms need time to ac
 
 | site | mode | detector | fp_hours | fp_in_normal_event | fp_in_post_fault_recovery | fp_elsewhere |
 |---|---|---|---|---|---|---|
-| phoenix | chiller_tower | static_threshold | 18 | 0 | 6 | 12 |
-| phoenix | chiller_tower | physics_residual | 523 | 60 | 435 | 28 |
-| phoenix | chiller_tower | isolation_forest | 177 | 0 | 153 | 24 |
-| phoenix | warm_water | static_threshold | 37 | 3 | 18 | 16 |
-| phoenix | warm_water | physics_residual | 105 | 0 | 99 | 6 |
-| phoenix | warm_water | isolation_forest | 128 | 0 | 116 | 12 |
-| dublin | chiller_tower | static_threshold | 12 | 0 | 0 | 12 |
-| dublin | chiller_tower | physics_residual | 582 | 51 | 462 | 69 |
-| dublin | chiller_tower | isolation_forest | 124 | 0 | 115 | 9 |
-| dublin | warm_water | static_threshold | 22 | 0 | 4 | 18 |
-| dublin | warm_water | physics_residual | 129 | 0 | 93 | 36 |
-| dublin | warm_water | isolation_forest | 175 | 0 | 101 | 74 |
-| chennai | chiller_tower | static_threshold | 72 | 0 | 17 | 55 |
-| chennai | chiller_tower | physics_residual | 431 | 20 | 399 | 12 |
-| chennai | chiller_tower | isolation_forest | 11 | 0 | 1 | 10 |
-| chennai | warm_water | static_threshold | 30 | 0 | 12 | 18 |
-| chennai | warm_water | physics_residual | 1484 | 60 | 823 | 601 |
-| chennai | warm_water | isolation_forest | 32 | 0 | 26 | 6 |
+| phoenix | chiller_tower | static_threshold | 26 | 0 | 11 | 15 |
+| phoenix | chiller_tower | physics_residual | 522 | 58 | 434 | 30 |
+| phoenix | chiller_tower | isolation_forest | 196 | 0 | 174 | 22 |
+| phoenix | warm_water | static_threshold | 40 | 3 | 21 | 16 |
+| phoenix | warm_water | physics_residual | 114 | 0 | 103 | 11 |
+| phoenix | warm_water | isolation_forest | 67 | 0 | 61 | 6 |
+| dublin | chiller_tower | static_threshold | 1 | 0 | 0 | 1 |
+| dublin | chiller_tower | physics_residual | 586 | 51 | 467 | 68 |
+| dublin | chiller_tower | isolation_forest | 59 | 0 | 56 | 3 |
+| dublin | warm_water | static_threshold | 0 | 0 | 0 | 0 |
+| dublin | warm_water | physics_residual | 122 | 0 | 83 | 39 |
+| dublin | warm_water | isolation_forest | 71 | 0 | 42 | 29 |
+| chennai | chiller_tower | static_threshold | 81 | 0 | 16 | 65 |
+| chennai | chiller_tower | physics_residual | 427 | 18 | 397 | 12 |
+| chennai | chiller_tower | isolation_forest | 13 | 0 | 4 | 9 |
+| chennai | warm_water | static_threshold | 39 | 0 | 17 | 22 |
+| chennai | warm_water | physics_residual | 1380 | 52 | 808 | 520 |
+| chennai | warm_water | isolation_forest | 85 | 0 | 73 | 12 |
 
 ## Forecast performance (clean test year, makeup water)
 
@@ -224,66 +298,66 @@ MAPE is computed only over hours with actual makeup >= 0.5 m3/h (`mape_hour_cove
 
 | site | mode | horizon_h | model | mae_m3h | mape_pct | mape_hour_coverage | wape_pct | mean_actual_m3h |
 |---|---|---|---|---|---|---|---|---|
-| chennai | chiller_tower | 1 | persistence | 0.328 | 2.35 | 1 | 2.34 | 14 |
-| chennai | chiller_tower | 1 | physics | 0.367 | 2.62 | 1 | 2.62 | 14 |
-| chennai | chiller_tower | 1 | physics_residual | 0.303 | 2.17 | 1 | 2.16 | 14 |
-| chennai | chiller_tower | 3 | persistence | 0.751 | 5.38 | 1 | 5.36 | 14 |
-| chennai | chiller_tower | 3 | physics | 0.638 | 4.58 | 1 | 4.56 | 14 |
-| chennai | chiller_tower | 3 | physics_residual | 0.641 | 4.6 | 1 | 4.58 | 14 |
-| chennai | chiller_tower | 6 | persistence | 1.33 | 9.51 | 1 | 9.47 | 14 |
-| chennai | chiller_tower | 6 | physics | 1.11 | 7.94 | 1 | 7.9 | 14 |
-| chennai | chiller_tower | 6 | physics_residual | 1.11 | 7.95 | 1 | 7.9 | 14 |
-| chennai | warm_water | 1 | persistence | 0.304 | 2.83 | 1 | 2.65 | 11.5 |
-| chennai | warm_water | 1 | physics | 0.346 | 3.17 | 1 | 3.02 | 11.5 |
-| chennai | warm_water | 1 | physics_residual | 0.285 | 2.65 | 1 | 2.49 | 11.5 |
-| chennai | warm_water | 3 | persistence | 0.693 | 6.36 | 1 | 6.04 | 11.5 |
-| chennai | warm_water | 3 | physics | 0.592 | 5.44 | 1 | 5.16 | 11.5 |
-| chennai | warm_water | 3 | physics_residual | 0.595 | 5.47 | 1 | 5.2 | 11.5 |
-| chennai | warm_water | 6 | persistence | 1.2 | 11 | 1 | 10.5 | 11.5 |
-| chennai | warm_water | 6 | physics | 1 | 9.09 | 1 | 8.73 | 11.5 |
-| chennai | warm_water | 6 | physics_residual | 1.01 | 9.16 | 1 | 8.83 | 11.5 |
-| dublin | chiller_tower | 1 | persistence | 0.279 | 2.27 | 1 | 2.26 | 12.3 |
-| dublin | chiller_tower | 1 | physics | 0.362 | 2.96 | 1 | 2.93 | 12.3 |
-| dublin | chiller_tower | 1 | physics_residual | 0.265 | 2.16 | 1 | 2.14 | 12.3 |
-| dublin | chiller_tower | 3 | persistence | 0.634 | 5.16 | 1 | 5.14 | 12.3 |
-| dublin | chiller_tower | 3 | physics | 0.596 | 4.89 | 1 | 4.82 | 12.3 |
-| dublin | chiller_tower | 3 | physics_residual | 0.566 | 4.62 | 1 | 4.58 | 12.3 |
-| dublin | chiller_tower | 6 | persistence | 1.12 | 9.1 | 1 | 9.05 | 12.4 |
-| dublin | chiller_tower | 6 | physics | 1.01 | 8.3 | 1 | 8.18 | 12.4 |
-| dublin | chiller_tower | 6 | physics_residual | 0.979 | 8 | 1 | 7.92 | 12.4 |
-| dublin | warm_water | 1 | persistence | 0.0136 | 60.9 | 0.0105 | 42.8 | 0.0318 |
-| dublin | warm_water | 1 | physics | 0.0464 | 51.6 | 0.0105 | 146 | 0.0318 |
-| dublin | warm_water | 1 | physics_residual | 0.0164 | 60.7 | 0.0105 | 51.7 | 0.0318 |
-| dublin | warm_water | 3 | persistence | 0.0305 | 97.7 | 0.0105 | 95.9 | 0.0318 |
-| dublin | warm_water | 3 | physics | 0.0554 | 75.6 | 0.0105 | 174 | 0.0318 |
-| dublin | warm_water | 3 | physics_residual | 0.0262 | 77.3 | 0.0105 | 82.4 | 0.0318 |
-| dublin | warm_water | 6 | persistence | 0.0452 | 91.9 | 0.0105 | 142 | 0.0318 |
-| dublin | warm_water | 6 | physics | 0.0648 | 105 | 0.0105 | 204 | 0.0318 |
-| dublin | warm_water | 6 | physics_residual | 0.037 | 104 | 0.0105 | 116 | 0.0318 |
-| phoenix | chiller_tower | 1 | persistence | 0.337 | 2.59 | 1 | 2.57 | 13.1 |
-| phoenix | chiller_tower | 1 | physics | 0.496 | 3.87 | 1 | 3.78 | 13.1 |
-| phoenix | chiller_tower | 1 | physics_residual | 0.278 | 2.14 | 1 | 2.13 | 13.1 |
-| phoenix | chiller_tower | 3 | persistence | 0.806 | 6.18 | 1 | 6.16 | 13.1 |
-| phoenix | chiller_tower | 3 | physics | 0.697 | 5.45 | 1 | 5.32 | 13.1 |
-| phoenix | chiller_tower | 3 | physics_residual | 0.561 | 4.32 | 1 | 4.28 | 13.1 |
-| phoenix | chiller_tower | 6 | persistence | 1.44 | 11 | 1 | 11 | 13.1 |
-| phoenix | chiller_tower | 6 | physics | 1.09 | 8.56 | 1 | 8.35 | 13.1 |
-| phoenix | chiller_tower | 6 | physics_residual | 0.953 | 7.34 | 1 | 7.28 | 13.1 |
-| phoenix | warm_water | 1 | persistence | 0.465 | 14.1 | 0.71 | 6.78 | 6.86 |
-| phoenix | warm_water | 1 | physics | 0.665 | 16 | 0.71 | 9.69 | 6.86 |
-| phoenix | warm_water | 1 | physics_residual | 0.296 | 7.83 | 0.71 | 4.31 | 6.86 |
-| phoenix | warm_water | 3 | persistence | 1.22 | 43.6 | 0.711 | 17.8 | 6.86 |
-| phoenix | warm_water | 3 | physics | 0.792 | 18.7 | 0.711 | 11.6 | 6.86 |
-| phoenix | warm_water | 3 | physics_residual | 0.543 | 15.1 | 0.711 | 7.91 | 6.86 |
-| phoenix | warm_water | 6 | persistence | 2.08 | 81.4 | 0.711 | 30.3 | 6.86 |
-| phoenix | warm_water | 6 | physics | 1.03 | 23.6 | 0.711 | 15 | 6.86 |
-| phoenix | warm_water | 6 | physics_residual | 0.83 | 24.7 | 0.711 | 12.1 | 6.86 |
+| chennai | chiller_tower | 1 | persistence | 0.321 | 2.28 | 1 | 2.27 | 14.1 |
+| chennai | chiller_tower | 1 | physics | 0.372 | 2.64 | 1 | 2.63 | 14.1 |
+| chennai | chiller_tower | 1 | physics_residual | 0.305 | 2.17 | 1 | 2.16 | 14.1 |
+| chennai | chiller_tower | 3 | persistence | 0.72 | 5.12 | 1 | 5.1 | 14.1 |
+| chennai | chiller_tower | 3 | physics | 0.648 | 4.61 | 1 | 4.59 | 14.1 |
+| chennai | chiller_tower | 3 | physics_residual | 0.646 | 4.6 | 1 | 4.57 | 14.1 |
+| chennai | chiller_tower | 6 | persistence | 1.27 | 9.04 | 1 | 8.98 | 14.1 |
+| chennai | chiller_tower | 6 | physics | 1.12 | 7.99 | 1 | 7.94 | 14.1 |
+| chennai | chiller_tower | 6 | physics_residual | 1.12 | 7.96 | 1 | 7.9 | 14.1 |
+| chennai | warm_water | 1 | persistence | 0.262 | 2.27 | 1 | 2.25 | 11.6 |
+| chennai | warm_water | 1 | physics | 0.33 | 2.89 | 1 | 2.83 | 11.6 |
+| chennai | warm_water | 1 | physics_residual | 0.254 | 2.2 | 1 | 2.18 | 11.6 |
+| chennai | warm_water | 3 | persistence | 0.588 | 5.09 | 1 | 5.06 | 11.6 |
+| chennai | warm_water | 3 | physics | 0.558 | 4.87 | 1 | 4.79 | 11.6 |
+| chennai | warm_water | 3 | physics_residual | 0.547 | 4.75 | 1 | 4.7 | 11.6 |
+| chennai | warm_water | 6 | persistence | 1.03 | 8.93 | 1 | 8.87 | 11.6 |
+| chennai | warm_water | 6 | physics | 0.955 | 8.34 | 1 | 8.21 | 11.6 |
+| chennai | warm_water | 6 | physics_residual | 0.951 | 8.26 | 1 | 8.18 | 11.6 |
+| dublin | chiller_tower | 1 | persistence | 0.279 | 2.27 | 1 | 2.26 | 12.4 |
+| dublin | chiller_tower | 1 | physics | 0.363 | 2.97 | 1 | 2.94 | 12.4 |
+| dublin | chiller_tower | 1 | physics_residual | 0.265 | 2.16 | 1 | 2.14 | 12.4 |
+| dublin | chiller_tower | 3 | persistence | 0.635 | 5.16 | 1 | 5.13 | 12.4 |
+| dublin | chiller_tower | 3 | physics | 0.598 | 4.9 | 1 | 4.83 | 12.4 |
+| dublin | chiller_tower | 3 | physics_residual | 0.567 | 4.62 | 1 | 4.58 | 12.4 |
+| dublin | chiller_tower | 6 | persistence | 1.12 | 9.1 | 1 | 9.04 | 12.4 |
+| dublin | chiller_tower | 6 | physics | 1.01 | 8.31 | 1 | 8.19 | 12.4 |
+| dublin | chiller_tower | 6 | physics_residual | 0.98 | 7.99 | 1 | 7.92 | 12.4 |
+| dublin | warm_water | 1 | persistence | 0.0101 | 42.9 | 0.011 | 37.9 | 0.0266 |
+| dublin | warm_water | 1 | physics | 0.047 | 66.2 | 0.011 | 177 | 0.0266 |
+| dublin | warm_water | 1 | physics_residual | 0.017 | 67.7 | 0.011 | 64 | 0.0266 |
+| dublin | warm_water | 3 | persistence | 0.0259 | 87.6 | 0.011 | 97.6 | 0.0266 |
+| dublin | warm_water | 3 | physics | 0.0565 | 81 | 0.011 | 213 | 0.0266 |
+| dublin | warm_water | 3 | physics_residual | 0.0281 | 79.8 | 0.011 | 106 | 0.0266 |
+| dublin | warm_water | 6 | persistence | 0.0387 | 128 | 0.0111 | 146 | 0.0266 |
+| dublin | warm_water | 6 | physics | 0.0687 | 104 | 0.0111 | 259 | 0.0266 |
+| dublin | warm_water | 6 | physics_residual | 0.0419 | 100 | 0.0111 | 158 | 0.0266 |
+| phoenix | chiller_tower | 1 | persistence | 0.339 | 2.59 | 1 | 2.58 | 13.2 |
+| phoenix | chiller_tower | 1 | physics | 0.499 | 3.87 | 1 | 3.79 | 13.2 |
+| phoenix | chiller_tower | 1 | physics_residual | 0.28 | 2.14 | 1 | 2.13 | 13.2 |
+| phoenix | chiller_tower | 3 | persistence | 0.815 | 6.22 | 1 | 6.19 | 13.2 |
+| phoenix | chiller_tower | 3 | physics | 0.701 | 5.45 | 1 | 5.32 | 13.2 |
+| phoenix | chiller_tower | 3 | physics_residual | 0.562 | 4.3 | 1 | 4.27 | 13.2 |
+| phoenix | chiller_tower | 6 | persistence | 1.46 | 11.1 | 1 | 11.1 | 13.2 |
+| phoenix | chiller_tower | 6 | physics | 1.1 | 8.55 | 1 | 8.34 | 13.2 |
+| phoenix | chiller_tower | 6 | physics_residual | 0.953 | 7.3 | 1 | 7.24 | 13.2 |
+| phoenix | warm_water | 1 | persistence | 0.48 | 13.9 | 0.748 | 6.73 | 7.14 |
+| phoenix | warm_water | 1 | physics | 0.697 | 16.7 | 0.748 | 9.76 | 7.14 |
+| phoenix | warm_water | 1 | physics_residual | 0.315 | 8.02 | 0.748 | 4.41 | 7.14 |
+| phoenix | warm_water | 3 | persistence | 1.29 | 44.5 | 0.748 | 18.1 | 7.14 |
+| phoenix | warm_water | 3 | physics | 0.833 | 19.6 | 0.748 | 11.7 | 7.14 |
+| phoenix | warm_water | 3 | physics_residual | 0.576 | 15.6 | 0.748 | 8.06 | 7.14 |
+| phoenix | warm_water | 6 | persistence | 2.26 | 86.8 | 0.749 | 31.7 | 7.14 |
+| phoenix | warm_water | 6 | physics | 1.07 | 24.1 | 0.749 | 15 | 7.14 |
+| phoenix | warm_water | 6 | physics_residual | 0.892 | 25.6 | 0.749 | 12.5 | 7.14 |
 
 ## Figures
 
 * `figures/water_balance_residual_<site>.png`
-* `figures/detection_probability_vs_leak.png`
-* `figures/sensitivity_mdl_by_scenario.png`
+* `figures/detection_probability_vs_leak.png` (shaded = 95 % Wilson interval)
+* `figures/sensitivity_mdl_by_scenario.png` (bar = optimistic to conservative MDL bracket)
 
 ## Limitations
 
