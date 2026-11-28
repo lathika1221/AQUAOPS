@@ -1,14 +1,16 @@
 {
   "note": "terraform plan against a Moto server (no AWS account); validates wiring only, not AWS acceptance",
   "terraform_version": "1.17.2",
+  "stack": "dev",
   "flags": "-var enable_aurora=true -var enable_dms=true -var enable_redshift=true -var lambda_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-lambda:ci -var emr_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-emr:ci",
-  "resources_to_create": 106,
+  "resources_to_create": 104,
+  "resources_to_change": 104,
   "actions": {
-    "create": 106
+    "create": 104
   },
   "by_module": {
     "aurora[0]": 4,
-    "dms": 7,
+    "dms": 5,
     "dynamodb": 2,
     "emr_serverless": 4,
     "glue": 15,
@@ -40,9 +42,8 @@
     "aws_glue_crawler": 2,
     "aws_glue_data_quality_ruleset": 1,
     "aws_glue_job": 2,
-    "aws_iam_role": 8,
+    "aws_iam_role": 7,
     "aws_iam_role_policy": 7,
-    "aws_iam_role_policy_attachment": 1,
     "aws_kinesis_stream": 1,
     "aws_lambda_event_source_mapping": 2,
     "aws_lambda_function": 2,
@@ -72,5 +73,7 @@
     "aws_vpc_security_group_egress_rule": 2,
     "aws_vpc_security_group_ingress_rule": 3,
     "random_id": 1
-  }
+  },
+  "imports": [],
+  "updated_attributes": {}
 }

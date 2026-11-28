@@ -8,12 +8,6 @@ variable "enabled" {
   default     = false
 }
 
-variable "create_dms_vpc_role" {
-  description = "false if the account already has dms-vpc-role"
-  type        = bool
-  default     = true
-}
-
 variable "instance_class" {
   type    = string
   default = "dms.t3.micro"

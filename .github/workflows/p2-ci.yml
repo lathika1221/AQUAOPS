@@ -66,15 +66,27 @@ jobs:
       - run: terraform fmt -check -recursive infra/terraform
       - run: terraform -chdir=infra/terraform/envs/dev init -backend=false -input=false
       - run: terraform -chdir=infra/terraform/envs/dev validate
+      - run: terraform -chdir=infra/terraform/account init -backend=false -input=false
+      - run: terraform -chdir=infra/terraform/account validate
       - name: Plan against a Moto server (wiring check only; nothing is applied, no AWS account)
         run: |
           pip install "moto[server]==5.2.6"
-          moto_server -H 127.0.0.1 -p 5055 > /tmp/moto.log 2>&1 &
+          MOTO_IAM_LOAD_MANAGED_POLICIES=true moto_server -H 127.0.0.1 -p 5055 > /tmp/moto.log 2>&1 &
           sleep 3
+          ALL=(-var enable_aurora=true -var enable_dms=true -var enable_redshift=true
+               -var 'lambda_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-lambda:ci'
+               -var 'emr_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-emr:ci')
+          # account stack: fresh account (creates both DMS roles), then adopting existing ones (imports)
+          DMS_ACCOUNT_ROLES=absent P2_TF_STACK=account scripts/p2_tf_plan_offline.sh
+          P2_TF_STACK=account scripts/p2_tf_plan_offline.sh -var 'adopt_existing_roles=["dms-vpc-role","dms-cloudwatch-logs-role"]'
+          # dev with DMS on must fail while the account-level roles are missing
+          if DMS_ACCOUNT_ROLES=absent scripts/p2_tf_plan_offline.sh "${ALL[@]}" > /tmp/neg.txt 2>&1; then
+            echo "dev plan with enable_dms passed without dms-cloudwatch-logs-role"; exit 1
+          fi
+          grep -q "reading IAM Role (dms-cloudwatch-logs-role)" /tmp/neg.txt
+          # dev with the roles present (defaults, then every flag)
           scripts/p2_tf_plan_offline.sh
-          scripts/p2_tf_plan_offline.sh -var enable_aurora=true -var enable_dms=true -var enable_redshift=true \
-            -var 'lambda_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-lambda:ci' \
-            -var 'emr_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-emr:ci'
+          scripts/p2_tf_plan_offline.sh "${ALL[@]}"
 
   pipeline:
     name: Local end-to-end pipeline (all 11 steps)

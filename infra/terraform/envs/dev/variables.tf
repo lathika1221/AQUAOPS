@@ -56,11 +56,6 @@ variable "enable_dms" {
   default     = false
 }
 
-variable "create_dms_vpc_role" {
-  type    = bool
-  default = true
-}
-
 variable "enable_redshift" {
   description = "Redshift Serverless namespace and workgroup (RPU-hours while queries run, storage always)"
   type        = bool

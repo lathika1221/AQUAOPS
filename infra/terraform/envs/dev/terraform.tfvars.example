@@ -5,7 +5,7 @@ region              = "us-east-1"
 # Phase 1 (pay-per-use + Kinesis): leave the flags below false.
 # Phase 2, only for an approved, time-boxed test window:
 # enable_aurora   = true
-# enable_dms      = true
+# enable_dms      = true   # needs dms-vpc-role and dms-cloudwatch-logs-role: apply infra/terraform/account first
 # enable_redshift = true
 # lambda_image_uri = "<account>.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-lambda:<git-sha>"
 

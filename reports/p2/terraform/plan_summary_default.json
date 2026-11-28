@@ -1,8 +1,10 @@
 {
   "note": "terraform plan against a Moto server (no AWS account); validates wiring only, not AWS acceptance",
   "terraform_version": "1.17.2",
+  "stack": "dev",
   "flags": "(defaults)",
   "resources_to_create": 81,
+  "resources_to_change": 81,
   "actions": {
     "create": 81
   },
@@ -54,5 +56,7 @@
     "aws_vpc_security_group_egress_rule": 2,
     "aws_vpc_security_group_ingress_rule": 2,
     "random_id": 1
-  }
+  },
+  "imports": [],
+  "updated_attributes": {}
 }

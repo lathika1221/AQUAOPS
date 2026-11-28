@@ -37,6 +37,38 @@ on AWS through the RDS Data API):
   supports this S3 Parquet target configuration must be confirmed on the first run; the
   pipeline does not depend on it, because it runs its own reconciliation.
 
+## Account-level DMS roles (Terraform `infra/terraform/account`)
+
+DMS looks up two IAM roles by fixed name, once per account, shared by every DMS user in it:
+
+| Role | AWS managed policy | Needed for |
+|---|---|---|
+| `dms-vpc-role` | `AmazonDMSVPCManagementRole` | creating the replication subnet group / instance ENIs |
+| `dms-cloudwatch-logs-role` | `AmazonDMSCloudWatchLogsRole` | task logging (`EnableLogging: true` in the task settings) |
+
+They are defined in a separate stack, `infra/terraform/account`, with its own state, not
+in `envs/dev`:
+
+* Trust: only `dms.amazonaws.com`, and only with `aws:SourceAccount` equal to this account
+  (confused-deputy protection). The account id comes from the caller identity, and the
+  provider's `allowed_account_ids` refuses any other account.
+* `prevent_destroy` on both roles and both policy attachments, so `terraform destroy` of
+  this stack errors out instead of deleting them. Removing a role is a deliberate edit.
+* If a role already exists in the account, list it in `adopt_existing_roles`; the plan
+  then imports it (role and attachment) instead of creating it, and shows every change
+  Terraform would make to it, such as replacing its trust policy with the one above, for
+  review before an apply. A role that exists but is not listed makes the apply fail with
+  `EntityAlreadyExists`; it is never overwritten silently.
+* `envs/dev` (module `dms`) only reads the two roles, and only when `enable_dms` is on.
+  A missing role, or one that does not trust `dms.amazonaws.com`, fails `terraform plan`
+  before any DMS resource is created. Because the environment does not own the roles, the
+  environment teardown cannot delete them.
+
+Order for a first DMS run (after approval; nothing here has been applied): check which
+roles exist (`aws iam get-role --role-name dms-vpc-role`, same for
+`dms-cloudwatch-logs-role`), plan and apply `infra/terraform/account` with those listed in
+`adopt_existing_roles`, then plan `envs/dev` with `enable_dms = true`. The roles cost nothing.
+
 ## Applying changes (`aquaops_aws.cdc.apply`, `spark/jobs/glue_cdc_apply.py`)
 
 * Order by `dms_change_seq`, never by file arrival; full-load rows sort before every change.

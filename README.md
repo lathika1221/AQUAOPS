@@ -102,7 +102,7 @@ service, what ran locally and what exists only as Terraform.
 | `airflow/dags/` | the pipeline DAG (local and AWS targets) |
 | `dbt/aquaops_warehouse/` | staging, intermediate and mart models with tests and freshness |
 | `db/aurora/migrations/` | operational schema (advisory-only), audit trail, human-only actions |
-| `infra/terraform/` | modules per service and `envs/dev`; hourly-billed services are off by default |
+| `infra/terraform/` | modules per service, `envs/dev`, and `account` (account-wide DMS roles, separate state); hourly-billed services are off by default |
 | `infra/glue/`, `infra/redshift/` | generated catalog tables and DQDL; Spectrum external schemas |
 | `docker/lambda.Dockerfile`, `docker/emr.Dockerfile`, `docker/airflow.Dockerfile`, `compose.p2.yaml` | images and the local Airflow stack |
 | `docs/p2/` | STATUS, ARCHITECTURE, SPARK, CDC, ORCHESTRATION, COST, TEARDOWN, TESTING |

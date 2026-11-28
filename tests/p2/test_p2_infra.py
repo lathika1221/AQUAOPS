@@ -81,11 +81,69 @@ def test_no_credentials_in_infra():
     assert not hits, hits
 
 
+ACCOUNT_ROLES = {
+    "dms-vpc-role": "arn:${local.partition}:iam::aws:policy/service-role/AmazonDMSVPCManagementRole",
+    "dms-cloudwatch-logs-role": "arn:${local.partition}:iam::aws:policy/service-role/AmazonDMSCloudWatchLogsRole",
+}
+
+
+def _blocks(text: str, kind: str, rtype: str) -> dict[str, str]:
+    """Top-level `<kind> "<rtype>" "<name>" { ... }` blocks by name (brace matching)."""
+    out = {}
+    for m in re.finditer(rf'^{kind} "{rtype}" "([^"]+)" {{', text, re.M):
+        depth, i = 1, m.end()
+        while depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        out[m.group(1)] = text[m.start():i]
+    return out
+
+
+def test_environments_never_own_account_level_dms_roles():
+    """Account-wide DMS roles must not be created (or destroyed) by an environment stack."""
+    for p in [*(TF / "envs").rglob("*.tf"), *(TF / "modules").rglob("*.tf")]:
+        text = p.read_text()
+        for role in ACCOUNT_ROLES:
+            assert not re.search(rf'resource "aws_iam_role" "[^"]+" {{[^}}]*name\s*=\s*"{role}"', text), (p, role)
+    dms = (TF / "modules/dms/main.tf").read_text()
+    lookup = _blocks(dms, "data", "aws_iam_role")["account"]
+    assert all(f'"{r}"' in lookup for r in ACCOUNT_ROLES) and "postcondition" in lookup
+    assert "var.enabled ?" in lookup, "lookups must only run when DMS is enabled"
+    assert "data.aws_iam_role.account" in _blocks(dms, "resource", "aws_dms_replication_subnet_group")["this"]
+    assert '"EnableLogging": true' in (TF / "modules/dms/templates/task_settings.json.tftpl").read_text()
+
+
+def test_account_stack_defines_dms_roles_safely():
+    text = "\n".join(p.read_text() for p in (TF / "account").glob("*.tf"))
+    roles = _blocks(text, "resource", "aws_iam_role")
+    names = {re.search(r'name\s*=\s*"([^"]+)"', b).group(1): b for b in roles.values()}
+    assert set(names) == set(ACCOUNT_ROLES)
+    for name, block in names.items():
+        assert "prevent_destroy = true" in block, name
+        assert "data.aws_iam_policy_document.dms_trust.json" in block, name
+        assert f'local.dms_roles["{name}"].policy_arn' in text and ACCOUNT_ROLES[name] in text
+    for block in _blocks(text, "resource", "aws_iam_role_policy_attachment").values():
+        assert "prevent_destroy = true" in block
+    trust = _blocks(text, "data", "aws_iam_policy_document")["dms_trust"]
+    assert '"dms.amazonaws.com"' in trust and trust.count("identifiers") == 1
+    assert re.search(r'test\s*=\s*"StringEquals"\s*variable\s*=\s*"aws:SourceAccount"\s*values\s*=\s*\[local.account_id\]', trust)
+    assert "data.aws_caller_identity.current.account_id" in text
+    assert "allowed_account_ids = var.allowed_account_ids" in text
+    assert len(re.findall(r"^import {", text, re.M)) == 4 and "var.adopt_existing_roles" in text
+
+
+def test_teardown_never_touches_account_stack():
+    script = (ROOT / "scripts/p2_teardown.sh").read_text()
+    assert "infra/terraform/account" not in script and 'TFDIR="$ROOT/infra/terraform/envs/$ENV"' in script
+    assert "iam delete-role" not in script and "dms-cloudwatch-logs-role" not in script
+
+
 @pytest.mark.skipif(shutil.which("terraform") is None, reason="terraform not installed")
-def test_terraform_fmt_and_validate(tmp_path):
+@pytest.mark.parametrize("stack", ["envs/dev", "account"])
+def test_terraform_fmt_and_validate(tmp_path, stack):
     env = {**os.environ, "TF_DATA_DIR": str(tmp_path / ".tf"), "TF_IN_AUTOMATION": "1"}
     subprocess.run(["terraform", "fmt", "-check", "-recursive", str(TF)], check=True, env=env)
-    d = TF / "envs" / "dev"
+    d = TF / stack
     subprocess.run(["terraform", f"-chdir={d}", "init", "-backend=false", "-input=false"], check=True, env=env,
                    capture_output=True)
     r = subprocess.run(["terraform", f"-chdir={d}", "validate", "-json"], env=env, capture_output=True, text=True)
