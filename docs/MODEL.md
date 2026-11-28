@@ -16,8 +16,9 @@ volume in L or m3, latent heat in kJ/kg. Conversions are in `src/physics/units.p
 | Condenser heat | `Q_cond = Q_cool + W = Q_cool*(1 + 1/COP)` |
 | Heat to tower water | `Q_rej = Q_cond + P_cw_pump` |
 | Warm-water direct-to-chip (no chiller) | `W = 0`; `Q_rej = Q_cool + P_cw_pump`; a hybrid dry cooler takes the share `f_dry(T_db)` (1 below `supply - approach - band`, 0 above `supply - approach`) |
+| Thermal feasibility | when the evaporative path is used, attainable supply = `T_wb + tower approach`. Below the setpoint the controls hold the setpoint; above it the supply runs warm. The attainable temperature is used (also for `h_fg`) and never clamped; `supply_shortfall_c` and `thermally_infeasible_hours` are reported. The consequence for chip temperatures is not modelled, and a trim chiller is not modelled. |
 | Auxiliary loads | chilled/facility-water pumps, condenser pumps, tower fans and dry-cooler fans are separate columns. Pump work enters the water; fan work leaves with exhaust air. |
-| PUE | reported only: `(P_IT + W + pumps + fans) / P_IT`. It is never used as a heat multiplier. |
+| Cooling-boundary PUE proxy | reported only: `(P_IT + W + pumps + fans) / P_IT`. Excludes UPS, power-distribution and other facility overheads, so it is not facility PUE. Never used as a heat multiplier. |
 
 Tests (`tests/test_energy_balance.py`) check `Q_cond = Q_cool + W = Q_cool(1+1/COP)`,
 first-law closure of the water side, that fan power never changes water-side heat,
@@ -54,6 +55,10 @@ about the leak flow**. A stuck valve overrides the controller output.
 Ledgers per hour: withdrawal = `M`; discharge = `B` (metered, to sewer);
 consumption = `E + D + L` = withdrawal - discharge.
 
+Water intensity metrics (per kWh of IT energy):
+* **site WUE** = withdrawal (site water usage: evaporation + blowdown + drift + leaks, i.e. makeup), following the boundary of The Green Grid WUE metric;
+* **consumptive intensity** = evaporation + drift + leakage (excludes discharged blowdown).
+
 Tests (`tests/test_water_balance.py`) check hourly mass closure, solids closure,
 CoC from flows equals CoC from conductivity, the steady-state blowdown relation,
 leak masking, stuck-closed behaviour, ledger identity and no negative flows.
@@ -62,6 +67,10 @@ leak masking, stuck-closed behaviour, ledger identity and no negative flows.
 
 Real hourly Open-Meteo Historical Weather API data (2m dry bulb, RH, wet bulb,
 dew point, surface pressure) for Phoenix, Dublin and Chennai, 2022-2024, in UTC.
+The model is pinned with `models=era5` (never the default "best_match", which can
+combine IFS HRES, ERA5 and ERA5-Land). Rationale (also stored in the metadata):
+ERA5 is one consistent reanalysis for every site and year with every requested
+variable; ERA5-Land is finer but land-only, and Dublin and Chennai are coastal.
 Each cache file has a `.meta.json` with API URL, request parameters, retrieval
 time, returned coordinates/elevation, timezone, period, units, wet-bulb source
 and missing-value counts. Gaps up to 6 h are interpolated and counted. If the
@@ -121,8 +130,12 @@ into normal events, post-fault recovery and elsewhere.
 
 Metrics: hour-level precision, recall, FPR; event-level detection and delay;
 false alarms per 30 days on the clean test year; detection probability by leak
-size via Monte Carlo; minimum detectable leak (MDL) = smallest leak where
-detection probability reaches the target (linear interpolation on the grid).
+size via Monte Carlo, with 95 % Wilson intervals; minimum detectable leak (MDL):
+a point estimate from the first crossing of a monotone (isotonic, sample-weighted)
+fit of the detection curve, plus an optimistic and a conservative bound (smallest
+tested leak from which the Wilson upper / lower bound stays above the target at
+every larger tested leak). MDL status is `established` only if the conservative
+bound is reached; otherwise `unstable` or `not_reached`.
 
 ## 8. Monte Carlo
 

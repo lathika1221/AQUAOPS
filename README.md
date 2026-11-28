@@ -19,8 +19,13 @@ python experiments/run_p0.py --config experiments/p0.yaml   # full reproducible 
 python experiments/run_p0.py --config experiments/p0.yaml --quick         # smaller Monte Carlo
 ```
 
-The weather cache can also be produced by the `fetch-weather` GitHub Actions
-workflow, which commits it to `data/raw/weather/` with provenance metadata.
+The weather cache (model pinned to ERA5) is produced by the `fetch-weather` GitHub
+Actions workflow, which commits it to `data/raw/weather/` with provenance metadata.
+
+**CI scope:** the `tests` workflow runs pytest only; its end-to-end test uses a small
+analytic fixture, not the real weather. The full experiment is run with the command
+above, or on GitHub with the manual `experiment` workflow, which uploads `reports/`
+and `data/processed/` as an artifact.
 
 ## Layout
 
