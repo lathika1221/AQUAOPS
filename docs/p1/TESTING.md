@@ -42,6 +42,10 @@ names per test, and drop the database afterwards.
 
 ## Last local results (2026-11-28, this sandbox)
 
-* `python -m pytest -q`: see the PR description for the exact totals of the final run.
+* `python -m pytest -q`: 108 passed, 1 skipped (36 P0 tests, 60 P1 unit tests, 12 real-data
+  equivalence tests; the integration package is skipped without `AQUAOPS_INTEGRATION=1`).
+* `AQUAOPS_INTEGRATION=1 python -m pytest -q tests/integration`: 13 passed (real Redpanda v25.3.18
+  and TimescaleDB 2.30.2 containers).
+* Docker-level failure injection: all checks passed ([FAILURE_INJECTION.md](FAILURE_INJECTION.md)).
 * CI: `.github/workflows/p1-ci.yml` (fast job, integration job with a TimescaleDB service
   container and Redpanda started as a step, compose smoke job) and the existing `tests` workflow.
