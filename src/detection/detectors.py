@@ -97,13 +97,16 @@ class StaticThreshold(BaseDetector):
 class PhysicsResidual(BaseDetector):
     """Max |z| over three physics residuals, each smoothed and standardised on the training year.
 
-    * water balance: r = M - B - E_hat - D_hat, with a one-parameter linear
-      recalibration r ~ a + b*E_hat learned on clean training data (absorbs a
-      constant bias in the nominal evaporative fraction);
-    * valve consistency: measured blowdown minus controller command;
+    * water balance: r = M - B - E_hat - D_hat, with a linear recalibration
+      r ~ a + b*E_hat learned on clean training data (absorbs a constant bias in
+      the nominal evaporative fraction), minus a lagged rolling baseline
+      (``baseline_window`` h ending ``baseline_lag`` h ago; 0 disables);
+    * valve consistency: measured blowdown minus controller command (same lagged baseline);
     * conductivity deviation from setpoint.
     """
     window: int = 12
+    baseline_window: int = 336
+    baseline_lag: int = 72
     name: str = "physics_residual"
     coef: tuple[float, float] = (0.0, 0.0)
     stats: dict[str, tuple[float, float]] = field(default_factory=dict)
@@ -111,11 +114,24 @@ class PhysicsResidual(BaseDetector):
     def _components(self, f: Mapping[str, F]) -> dict[str, F]:
         a, b = self.coef
         rw = np.asarray(f["r_water_kg_h"]) - (a + b * np.asarray(f["e_hat_kg_h"]))
+        water = rolling_mean(rw, self.window) - self._baseline(rw)
+        valve_raw = np.asarray(f["r_valve_kg_h"], float)
+        valve = rolling_mean(valve_raw, 3) - self._baseline(valve_raw)
         return {
-            "water": rolling_mean(rw, self.window),
-            "valve": rolling_mean(np.asarray(f["r_valve_kg_h"]), 3),
+            "water": water,
+            "valve": valve,
             "cond": rolling_mean(np.asarray(f["r_cond"]), 3),
         }
+
+    def _baseline(self, x: F) -> F | float:
+        """Mean over [t - lag - window, t - lag): absorbs slow meter drift and seasonal model
+        bias, but not faults shorter than the lag. 0 if disabled."""
+        if self.baseline_window <= 0:
+            return 0.0
+        base = rolling_mean(x, self.baseline_window)
+        lagged = np.full(base.shape, np.nan)
+        lagged[..., self.baseline_lag:] = base[..., : base.shape[-1] - self.baseline_lag]
+        return lagged
 
     def fit(self, train: Mapping[str, F]) -> "PhysicsResidual":
         e = rolling_mean(np.asarray(train["e_hat_kg_h"]), self.window).ravel()

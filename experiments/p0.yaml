@@ -143,7 +143,8 @@ detection:
     signal: makeup_minus_blowdown
   physics:
     smoothing_window_h: 12
-    normalise_by: rolling_quantity    # z = residual / (sigma estimated on validation)
+    baseline_window_h: 336             # lagged rolling baseline of the water residual (0 = off)
+    baseline_lag_h: 96                 # faults shorter than this are not absorbed into the baseline
   isolation_forest:
     enabled: true
     n_estimators: 200
@@ -152,10 +153,10 @@ detection:
 monte_carlo:
   leak_lph: [50, 100, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200]
   leak_duration_h: 72
-  episodes_per_magnitude: 25
-  replicates: 4                        # facility realisations (parameter biases) per scenario
+  episodes_per_magnitude: 40
+  replicates: 5                        # facility realisations (parameter biases) per scenario
   detection_probability_target: 0.9
-  context_h: 336                       # history fed to detectors before the leak
+  context_h: 456                       # history before the leak (>= baseline window + lag + smoothing)
 
 forecasting:
   horizons_h: [1, 3, 6]
