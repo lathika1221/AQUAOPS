@@ -37,29 +37,29 @@ docker compose up -d --wait consumer dashboard
 
 echo "==> 6/6 replaying simulated telemetry into Redpanda"
 case "$MODE" in
-  --smoke)
-    docker compose run --rm replay --site dublin --mode warm_water --dataset fault-injected --speed 0 \
+  --smoke)   # counts only the replayed stream and month, so existing data does not matter
+    docker compose run --rm replay replay --site dublin --mode warm_water --dataset fault-injected --speed 0 \
       --start 2024-01-01 --end 2024-01-31 --replay-id smoke | tail -n 14
     for i in $(seq 1 60); do
       n=$(docker compose exec -T timescaledb psql -U "$AQUAOPS_DB_OWNER_USER" -d "$AQUAOPS_DB_NAME" -tAc \
-          "select count(*) from anomaly_scores where facility_id='sim-dublin-fault_injected'")
+          "select count(*) from anomaly_scores where facility_id='sim-dublin-fault_injected' and cooling_mode='warm_water' and event_time >= '2024-01-01' and event_time < '2024-02-01'")
       [ "$n" = "744" ] && break; sleep 2
     done
     echo "scores stored: $n (expected 744)"; [ "$n" = "744" ]
     curl -fsS http://localhost:8501/_stcore/health && echo " dashboard healthy"
-    docker compose run --rm replay --site dublin --mode warm_water --dataset fault-injected --speed 0 \
+    docker compose run --rm replay replay --site dublin --mode warm_water --dataset fault-injected --speed 0 \
       --start 2024-01-01 --end 2024-01-31 --replay-id smoke-again >/dev/null
     sleep 10
     t=$(docker compose exec -T timescaledb psql -U "$AQUAOPS_DB_OWNER_USER" -d "$AQUAOPS_DB_NAME" -tAc \
-        "select count(*) from telemetry_events")
+        "select count(*) from telemetry_events where facility_id='sim-dublin-fault_injected' and cooling_mode='warm_water' and event_time >= '2024-01-01' and event_time < '2024-02-01'")
     echo "telemetry rows after replaying the same month twice: $t (expected 744)"; [ "$t" = "744" ]
     ;;
   --fast)
-    docker compose run --rm replay --site all --mode all --dataset both --speed 0 | tail -n 14 ;;
+    docker compose run --rm replay replay --site all --mode all --dataset both --speed 0 | tail -n 14 ;;
   *)
     echo "    paced replay (3600x: one simulated hour per second per stream) running in the background;"
     echo "    stop it with: docker compose stop replay"
-    docker compose run -d --rm --name aquaops-replay replay --site all --mode all --dataset fault-injected --speed 3600 >/dev/null ;;
+    docker compose run -d --rm --name aquaops-replay replay replay --site all --mode all --dataset fault-injected --speed 3600 >/dev/null ;;
 esac
 
 echo
