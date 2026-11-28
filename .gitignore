@@ -244,3 +244,5 @@ dbt/aquaops_warehouse/target/
 dbt/aquaops_warehouse/logs/
 dbt/aquaops_warehouse/dbt_packages/
 airflow/logs/
+infra/terraform/**/terraform.tfvars
+infra/terraform/**/backend.tf
