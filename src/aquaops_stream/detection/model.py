@@ -20,6 +20,7 @@ import argparse
 import hashlib
 import json
 from dataclasses import dataclass
+from functools import cached_property
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -54,11 +55,11 @@ class DetectorModel:
                 "baseline_window": self.baseline_window, "baseline_lag": self.baseline_lag,
                 "coef": list(self.coef), "stats": {k: [m, s] for k, m, s in self.stats}, "threshold": self.threshold}
 
-    @property
+    @cached_property
     def model_sha256(self) -> str:
         return hashlib.sha256(json.dumps(self.params(), sort_keys=True).encode()).hexdigest()
 
-    @property
+    @cached_property
     def detector_version(self) -> str:
         return f"{DETECTOR}-v1+{self.model_sha256[:12]}"
 

@@ -108,6 +108,10 @@ class StreamConsumer:
         crash = os.environ.get("AQUAOPS_FAULT_INJECT", "")          # test-only, e.g. "crash_after_db_commit:3"
         if crash:
             point, _, n = crash.partition(":")
+            point = point.removeprefix("crash_")
+            if point not in ("before_db_commit", "after_db_commit", "after_offset_commit"):
+                raise ValueError(f"unknown fault injection point {point}")
+            log.warning("TEST FAULT INJECTION ACTIVE: process exits at %s of batch %s", point, n or 1)
             self.hooks.setdefault(point, lambda b, n=int(n or 1): os._exit(137) if b >= n else None)
 
     # ------------------------------------------------------------------ kafka plumbing
