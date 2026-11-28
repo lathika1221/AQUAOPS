@@ -1,0 +1,6 @@
+injected_type,blowdown_valve_abnormality,conductivity_deviation,makeup_meter_drift,none,potential_cooling_water_leak,water_balance_anomaly
+fan_staging,0,0,0,15,1,8
+leak,1,2,3,4,50,0
+makeup_meter_drift,3,0,3,3,4,5
+no_injected_event,70,51,0,0,9,27
+stuck_blowdown,19,0,0,4,1,0

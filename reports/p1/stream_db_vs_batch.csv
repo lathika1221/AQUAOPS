@@ -1,0 +1,13 @@
+site,mode,variant,rows_in_dataset,rows_stored,rows_scored_both,max_abs_score_diff,n_outside_tolerance,alarm_mismatches,undefined_positions_identical,complete_stream
+phoenix,chiller_tower,clean,8784,8784,8782,8.471001677889944e-13,0,0,True,True
+phoenix,chiller_tower,fault_injected,8784,8784,8782,2.367883666920534e-12,0,0,True,True
+phoenix,warm_water,clean,8784,8784,8782,3.414490912234669e-13,0,0,True,True
+phoenix,warm_water,fault_injected,8784,8784,8782,8.438111320785424e-13,0,0,True,True
+dublin,chiller_tower,clean,8784,8784,8782,2.0294876890147862e-13,0,0,True,True
+dublin,chiller_tower,fault_injected,8784,8784,8782,4.238387418808998e-12,0,0,True,True
+dublin,warm_water,clean,8784,8784,8782,4.2543746303636e-13,0,0,True,True
+dublin,warm_water,fault_injected,8784,8784,8782,1.0658141036401503e-12,0,0,True,True
+chennai,chiller_tower,clean,8784,8784,8782,2.091660178393795e-13,0,0,True,True
+chennai,chiller_tower,fault_injected,8784,8784,8782,9.663381206337363e-13,0,0,True,True
+chennai,warm_water,clean,8784,8784,8782,2.944311461305915e-13,0,0,True,True
+chennai,warm_water,fault_injected,8784,8784,8782,3.525180147789797e-12,0,0,True,True
