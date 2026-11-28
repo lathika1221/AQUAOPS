@@ -1,0 +1,14 @@
+# AQUAOPS P1 pinned runtime (P0 packages pinned to the versions P0 results were produced with).
+# Install: pip install -r requirements-p1.txt
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+PyYAML==6.0.3
+requests==2.34.2
+# streaming, storage, dashboard
+confluent-kafka==2.16.1      # librdkafka client for Redpanda's Kafka API
+psycopg[binary]==3.3.8       # PostgreSQL / TimescaleDB driver
+streamlit==1.67.0
+plotly==7.1.0
