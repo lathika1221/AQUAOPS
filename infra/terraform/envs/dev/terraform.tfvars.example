@@ -10,4 +10,4 @@ region              = "us-east-1"
 # lambda_image_uri = "<account>.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-lambda:<git-sha>"
 
 monthly_budget_usd = 50
-alert_emails       = []
+alert_emails       = ["you@example.com"] # required; confirm the SNS email before the test window

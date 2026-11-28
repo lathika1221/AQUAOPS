@@ -29,6 +29,15 @@ def aws():
     return boto3
 
 
+def test_alerts_have_a_confirmed_recipient(aws):
+    """The budget only alerts; a deployment with no confirmed SNS subscriber alerts no one."""
+    sns = aws.client("sns")
+    topic = next(t["TopicArn"] for t in sns.list_topics()["Topics"]
+                 if t["TopicArn"].endswith(f"aquaops-{os.environ.get('AQUAOPS_ENV', 'dev')}-alerts"))
+    subs = sns.list_subscriptions_by_topic(TopicArn=topic)["Subscriptions"]
+    assert any(s["SubscriptionArn"].startswith("arn:") for s in subs), "no confirmed subscription on the alerts topic"
+
+
 def test_kinesis_to_lambda_to_s3_and_dynamodb(aws, fixture_events):
     """event_id is deterministic, so a repeat run re-sends known ids (dropped as duplicates):
     freshness is checked on the raw archive, which writes every delivered batch."""
@@ -74,7 +83,8 @@ def test_dms_task_lag_is_measured_not_assumed(aws):
     prefix = f"aquaops-{os.environ.get('AQUAOPS_ENV', 'dev')}"
     tasks = dms.describe_replication_tasks(Filters=[{"Name": "replication-task-id", "Values": [f"{prefix}-ops-cdc"]}])
     task = tasks["ReplicationTasks"][0]
-    if task["Status"] != "running":
-        pytest.skip(f"DMS task is {task['Status']}; start it for a measured window first")
+    # the task is created stopped by design; a cloud run without it running is a failed precondition, not a skip
+    assert task["Status"] == "running", (f"DMS task is '{task['Status']}': start it for the measured window "
+                                         "(aws dms start-replication-task ... --start-replication-task-type start-replication)")
     stats = task.get("ReplicationTaskStats", {})
     assert stats.get("TablesErrored", 0) == 0

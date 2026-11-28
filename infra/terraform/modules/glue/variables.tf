@@ -1,3 +1,12 @@
+variable "env" {
+  type = string
+}
+
+variable "log_retention_days" {
+  type    = number
+  default = 14
+}
+
 variable "prefix" {
   type = string
 }

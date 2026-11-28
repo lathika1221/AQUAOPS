@@ -1,28 +1,28 @@
 {
   "note": "terraform plan against a Moto server (no AWS account); validates wiring only, not AWS acceptance",
   "terraform_version": "1.17.2",
-  "flags": "-var enable_aurora=true -var enable_dms=true -var enable_redshift=true -var lambda_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-lambda:test -var emr_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-emr:test",
-  "resources_to_create": 104,
+  "flags": "-var enable_aurora=true -var enable_dms=true -var enable_redshift=true -var lambda_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-lambda:ci -var emr_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-emr:ci",
+  "resources_to_create": 106,
   "actions": {
-    "create": 104
+    "create": 106
   },
   "by_module": {
     "aurora[0]": 4,
     "dms": 7,
     "dynamodb": 2,
     "emr_serverless": 4,
-    "glue": 14,
+    "glue": 15,
     "iam": 14,
     "kinesis": 1,
     "lake": 20,
     "lambda": 9,
     "network": 16,
-    "observability": 10,
+    "observability": 11,
     "redshift": 3
   },
   "by_type": {
     "aws_budgets_budget": 1,
-    "aws_cloudwatch_log_group": 4,
+    "aws_cloudwatch_log_group": 5,
     "aws_cloudwatch_metric_alarm": 6,
     "aws_db_subnet_group": 1,
     "aws_dms_endpoint": 1,
@@ -64,6 +64,7 @@
     "aws_security_group": 1,
     "aws_sns_topic": 1,
     "aws_sns_topic_policy": 1,
+    "aws_sns_topic_subscription": 1,
     "aws_sqs_queue": 1,
     "aws_subnet": 3,
     "aws_vpc": 1,

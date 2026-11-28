@@ -74,8 +74,19 @@ variable "disposable" {
 }
 
 variable "alert_emails" {
-  type    = list(string)
-  default = []
+  description = "Recipients of budget and alarm notifications. Each must confirm the SNS subscription email before the test window starts."
+  type        = list(string)
+  default     = []
+  validation {
+    condition     = length(var.alert_emails) > 0 || var.allow_no_alert_recipients
+    error_message = "Set at least one alert_emails recipient (the budget only alerts; it is not a spend cap), or set allow_no_alert_recipients = true to deploy knowingly without notifications."
+  }
+}
+
+variable "allow_no_alert_recipients" {
+  description = "Explicit opt-out: deploy with nobody receiving budget or alarm notifications"
+  type        = bool
+  default     = false
 }
 
 variable "monthly_budget_usd" {

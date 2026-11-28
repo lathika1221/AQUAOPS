@@ -25,7 +25,7 @@ Legend: **Local** = the code ran end to end against a local stand-in;
 | DMS (full load + CDC) | Defined | A local emulator writes DMS-format files from PostgreSQL logical decoding; apply and reconciliation pass on all 7 tables. **Lag measured is the emulator's, not DMS's** | `reports/p2/local_run/cdc_*.json` |
 | Redshift Serverless + dbt | Defined | dbt (18 models, 45 tests, freshness) on PostgreSQL 16 standing in for Redshift; the project parses with dbt-redshift 1.11.2 | `reports/p2/local_run/dbt_build.json` |
 | Airflow | Local | DAG runs end to end with `airflow dags test` (133 s) and inside Docker Compose; MWAA not provisioned | `reports/p2/local_run/`, `reports/p2/airflow_compose/` |
-| Terraform | Defined | `fmt` and `validate` pass; offline plan against a Moto server: 79 resources with defaults, 104 with every flag on | `reports/p2/terraform/` |
+| Terraform | Defined | `fmt` and `validate` pass; offline plan against a Moto server: 81 resources with defaults, 106 with every flag on | `reports/p2/terraform/` |
 | CloudWatch alarms, SNS, Budget | Defined | Not exercised | `infra/terraform/modules/observability` |
 
 ## Before anything is deployed

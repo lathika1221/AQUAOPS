@@ -74,3 +74,8 @@ output "redshift_workgroup" {
 output "alerts_topic_arn" {
   value = module.observability.alerts_topic_arn
 }
+
+output "alert_recipients" {
+  description = "Empty means NO ONE receives budget or alarm notifications"
+  value       = var.alert_emails
+}

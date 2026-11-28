@@ -59,7 +59,10 @@ capacity, auto-stop after 5 minutes), DynamoDB on-demand requests, the S3 gatewa
 * Redshift usage limit: 4 RPU-hours per day, then the workgroup is deactivated.
 * EMR Serverless capacity cap 16 vCPU / 64 GB; Aurora max 2 ACU.
 * AWS Budget at $50/month with alerts at 50 % and 80 % (actual) and 100 % (forecast).
-  A budget alerts; it does not stop spend.
+  A budget alerts; it does not stop spend. Alerts go to the SNS topic, and **Terraform refuses
+  to plan without at least one `alert_emails` recipient** unless `allow_no_alert_recipients = true`
+  is set deliberately. Email subscriptions must be confirmed before the test window; the cloud
+  suite fails if the topic has no confirmed subscriber.
 * `allowed_account_ids` makes a plan fail if credentials point at another account.
 
 ## Approval gate

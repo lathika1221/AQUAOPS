@@ -6,13 +6,13 @@ not evidence about AWS behaviour (limits, latency, IAM, billing).
 
 | Suite | Command | What it covers | Result on 2026-11-28 |
 |---|---|---|---|
-| P2 unit/integration | `PYTHONPATH=src:. python -m pytest -q tests/p2` (Java 17, `requirements-p2.txt`, PostgreSQL 16 with `wal_level=logical` on :55433, terraform on PATH) | producer ordering and retries, Lambda handlers and DynamoDB state (Moto), Glue ETL and quarantine, EMR backfill and reconciliation with an injected failure, Aurora schema and CDC apply/reconcile, catalog schema control (Moto Glue), infra consistency, terraform validate | 22 passed, 4 skipped (Airflow and 3 opt-in cloud tests) |
+| P2 unit/integration | `PYTHONPATH=src:. python -m pytest -q tests/p2` (Java 17, `requirements-p2.txt`, PostgreSQL 16 with `wal_level=logical` on :55433, terraform on PATH) | producer ordering and retries, Lambda handlers and DynamoDB state (Moto), Glue ETL and quarantine, EMR backfill and reconciliation with an injected failure, Aurora schema and CDC apply/reconcile, catalog schema control (Moto Glue), infra consistency, terraform validate | 29 passed, 5 skipped (Airflow and 4 opt-in cloud tests) |
 | Airflow | `AIRFLOW_HOME=/tmp/afhome python -m pytest -q tests/p2/airflow` (Airflow 3.1.8) | DagBag import, same graph for both targets, dependencies and trigger rules, branch, real `airflow dags test` loop in dry-run | 5 passed |
-| P0 + P1 (unchanged) | `python -m pytest -q` with `requirements-dev.txt` | P2 tests skip cleanly when their dependencies are absent | 116 passed, 12 skipped |
+| P0 + P1 (unchanged) | `python -m pytest -q` with `requirements-dev.txt` | P2 tests skip cleanly when their dependencies are absent | 126 passed, 13 skipped |
 | Local end to end | `python -m aquaops_aws.orchestration.pipeline` or the Airflow DAG | 11 steps on 8,928 synthetic events | passed (`reports/p2/local_run/`) |
 | Docker Compose | `make p2-compose-test` | the DAG inside the Airflow image with PostgreSQL and Moto containers | passed in 149 s (`reports/p2/airflow_compose/`) |
 | Lambda image | `scripts/p2_build_lambda_image.sh` then the smoke test in `scripts/p2_lambda_image_smoke.py` | the image imports, finds the models, both handlers write S3/DynamoDB (Moto), a redelivered batch is skipped | passed (`reports/p2/lambda_image/`) |
-| Terraform | `terraform fmt -check`, `validate`, `scripts/p2_tf_plan_offline.sh` | syntax, provider schema (aws 6.74.0), wiring; plan against Moto | 79 / 104 resources planned (`reports/p2/terraform/`) |
+| Terraform | `terraform fmt -check`, `validate`, `scripts/p2_tf_plan_offline.sh` | syntax, provider schema (aws 6.74.0), wiring; plan against Moto | 81 / 106 resources planned (`reports/p2/terraform/`) |
 | Cloud (opt-in) | `AQUAOPS_CLOUD_TESTS=1 AQUAOPS_CLOUD_ACCOUNT=<id> python -m pytest tests/p2/cloud` | Kinesis → Lambda → S3/DynamoDB on AWS, a Glue job run, DMS task health | **not run** (no account) |
 
 CI: `.github/workflows/p2-ci.yml` runs the P2 suite, the Airflow tests, Terraform
