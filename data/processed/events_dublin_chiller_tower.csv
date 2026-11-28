@@ -1,0 +1,22 @@
+event_id,fault_type,start_idx,end_idx,severity,is_fault,site,mode,severity_units,start_time_utc,end_time_utc,synthetic,extra_power_mult
+dublin-chiller_tower-013,leak,17906,18006,2054.9279,True,dublin,chiller_tower,L/h,2024-01-17 02:00:00,2024-01-21 06:00:00,True,
+dublin-chiller_tower-007,fan_staging,18163,18290,0.9763,False,dublin,chiller_tower,f_evap_multiplier,2024-01-27 19:00:00,2024-02-02 02:00:00,True,1.3940152549064213
+dublin-chiller_tower-012,stuck_blowdown,18513,18594,0.0,True,dublin,chiller_tower,valve_open_fraction,2024-02-11 09:00:00,2024-02-14 18:00:00,True,
+dublin-chiller_tower-017,fan_staging,18864,18928,0.977,False,dublin,chiller_tower,f_evap_multiplier,2024-02-26 00:00:00,2024-02-28 16:00:00,True,1.406611526546054
+dublin-chiller_tower-009,makeup_meter_drift,19028,19190,1.9138,True,dublin,chiller_tower,pct_per_day,2024-03-03 20:00:00,2024-03-10 14:00:00,True,
+dublin-chiller_tower-003,makeup_meter_drift,19768,19934,-1.1696,True,dublin,chiller_tower,pct_per_day,2024-04-03 16:00:00,2024-04-10 14:00:00,True,
+dublin-chiller_tower-019,makeup_meter_drift,20269,20416,2.3063,True,dublin,chiller_tower,pct_per_day,2024-04-24 13:00:00,2024-04-30 16:00:00,True,
+dublin-chiller_tower-015,leak,20506,20531,2425.247,True,dublin,chiller_tower,L/h,2024-05-04 10:00:00,2024-05-05 11:00:00,True,
+dublin-chiller_tower-020,leak,21276,21333,1688.8355,True,dublin,chiller_tower,L/h,2024-06-05 12:00:00,2024-06-07 21:00:00,True,
+dublin-chiller_tower-008,fan_staging,22359,22460,0.9692,False,dublin,chiller_tower,f_evap_multiplier,2024-07-20 15:00:00,2024-07-24 20:00:00,True,1.2034120448245478
+dublin-chiller_tower-006,leak,22871,22901,748.5741,True,dublin,chiller_tower,L/h,2024-08-10 23:00:00,2024-08-12 05:00:00,True,
+dublin-chiller_tower-011,leak,23384,23450,1501.3878,True,dublin,chiller_tower,L/h,2024-09-01 08:00:00,2024-09-04 02:00:00,True,
+dublin-chiller_tower-005,leak,23639,23732,483.7916,True,dublin,chiller_tower,L/h,2024-09-11 23:00:00,2024-09-15 20:00:00,True,
+dublin-chiller_tower-018,fan_staging,24209,24358,0.9723,False,dublin,chiller_tower,f_evap_multiplier,2024-10-05 17:00:00,2024-10-11 22:00:00,True,1.2981722624099035
+dublin-chiller_tower-000,stuck_blowdown,24478,24529,0.9021,True,dublin,chiller_tower,valve_open_fraction,2024-10-16 22:00:00,2024-10-19 01:00:00,True,
+dublin-chiller_tower-016,leak,24998,25105,2158.8651,True,dublin,chiller_tower,L/h,2024-11-07 14:00:00,2024-11-12 01:00:00,True,
+dublin-chiller_tower-010,leak,25228,25265,2044.6472,True,dublin,chiller_tower,L/h,2024-11-17 04:00:00,2024-11-18 17:00:00,True,
+dublin-chiller_tower-004,stuck_blowdown,25381,25420,0.0,True,dublin,chiller_tower,valve_open_fraction,2024-11-23 13:00:00,2024-11-25 04:00:00,True,
+dublin-chiller_tower-002,stuck_blowdown,25527,25565,0.0,True,dublin,chiller_tower,valve_open_fraction,2024-11-29 15:00:00,2024-12-01 05:00:00,True,
+dublin-chiller_tower-014,leak,25757,25808,2744.6137,True,dublin,chiller_tower,L/h,2024-12-09 05:00:00,2024-12-11 08:00:00,True,
+dublin-chiller_tower-001,leak,26002,26053,1977.129,True,dublin,chiller_tower,L/h,2024-12-19 10:00:00,2024-12-21 13:00:00,True,

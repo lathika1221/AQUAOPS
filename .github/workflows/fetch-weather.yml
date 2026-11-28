@@ -1,0 +1,31 @@
+name: fetch-weather
+# Downloads real Open-Meteo hourly weather into data/raw/weather and commits the
+# cache (CSV + provenance JSON) back to the branch. Pushes made with GITHUB_TOKEN
+# do not retrigger workflows.
+on:
+  push:
+    paths:
+      - "src/weather/**"
+      - "experiments/p0.yaml"
+      - ".github/workflows/fetch-weather.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pandas pyyaml requests
+      - run: PYTHONPATH=src python -m weather.openmeteo --config experiments/p0.yaml
+      - name: Commit cache
+        run: |
+          git config user.name "aquaops-weather-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/raw/weather
+          if git diff --cached --quiet; then echo "cache unchanged"; exit 0; fi
+          git commit -m "data: cache Open-Meteo hourly weather (real, not synthetic)"
+          git push
