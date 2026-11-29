@@ -1,0 +1,101 @@
+{
+  "description": "Expected outputs of `python experiments/run_p0.py --config experiments/p0.yaml` (full run, no --quick) and the comparison rule for each. Read by scripts/p0_output_gate.py. Rules are documented in docs/P0_REPRODUCIBILITY.md; any file a P0 run writes into the scanned directories that is not listed here fails the gate.",
+  "scan_dirs": ["reports", "reports/figures", "data/processed"],
+  "rules": {
+    "csv_strict": "Byte-identical to the committed file. On mismatch the gate reports column/order, row-count, schema (numeric vs text), text-cell and numeric-cell differences.",
+    "bytes_strict": "Byte-identical to the committed file.",
+    "json_volatile_keys": "Parsed JSON identical to the committed file except the listed top-level keys, whose values must still be present and match the listed pattern.",
+    "text_volatile_patterns": "Text identical to the committed file after each listed pattern (which must match exactly once in both files) is replaced by a placeholder. Masked values must equal the corresponding run_metadata.json values of the same run.",
+    "uncommitted_csv_gz": "Gitignored by design (large regenerated outputs), so there is no committed baseline. The gate checks the file exists, decompresses, and has the listed header and row count. Values are not compared."
+  },
+  "outputs": {
+    "csv_strict": ["data/processed/climate_comparison.csv", "data/processed/events_chennai_chiller_tower.csv", "data/processed/events_chennai_warm_water.csv", "data/processed/events_dublin_chiller_tower.csv", "data/processed/events_dublin_warm_water.csv", "data/processed/events_phoenix_chiller_tower.csv", "data/processed/events_phoenix_warm_water.csv", "reports/alarms_during_normal_events.csv", "reports/climate_comparison.csv", "reports/detection_by_event.csv", "reports/detection_by_fault.csv", "reports/detection_point_metrics.csv", "reports/detection_probability_by_leak.csv", "reports/detector_thresholds.csv", "reports/false_alarms_clean_test.csv", "reports/false_alarms_summary.csv", "reports/forecast_performance.csv", "reports/minimum_detectable_leak.csv"],
+    "bytes_strict": ["reports/figures/detection_probability_vs_leak.png", "reports/figures/sensitivity_mdl_by_scenario.png", "reports/figures/water_balance_residual_chennai.png", "reports/figures/water_balance_residual_dublin.png", "reports/figures/water_balance_residual_phoenix.png"],
+    "json_volatile_keys": {
+      "reports/run_metadata.json": {
+        "git_commit": {
+          "pattern": "^([0-9a-f]{40}|unknown)$",
+          "why": "Commit of the checkout that ran the experiment (`git rev-parse HEAD`). The committed file records baee633, main is bc8fba9: it changes with every commit even when no output changes."
+        },
+        "runtime_s": {
+          "pattern": "^[0-9]+(\\.[0-9]+)?$",
+          "why": "Wall-clock seconds of the run (committed 412.0 s); depends on the machine and its load."
+        },
+        "python": {
+          "pattern": "^3\\.[0-9]+\\.[0-9]+$",
+          "why": "Interpreter of the machine that ran the experiment. The committed outputs were produced locally on 3.13.18; the experiment workflow uses setup-python 3.12. GitHub run 46137604057 (Python 3.12) and this PR's runs reproduced every CSV byte-for-byte, so the version string differs without any output changing. numpy and pandas are NOT volatile: the workflow pins them to the versions the committed outputs were produced with."
+        }
+      }
+    },
+    "text_volatile_patterns": {
+      "reports/RESULTS.md": [
+        {
+          "name": "git_commit",
+          "regex": "Git commit: `([0-9a-f]{40}|unknown)`",
+          "metadata_key": "git_commit",
+          "why": "Same value as run_metadata.json git_commit, printed into the report."
+        },
+        {
+          "name": "runtime_s",
+          "regex": "runtime ([0-9]+(?:\\.[0-9]+)?) s\\.",
+          "metadata_key": "runtime_s",
+          "why": "Same value as run_metadata.json runtime_s, printed into the report."
+        }
+      ]
+    },
+    "uncommitted_csv_gz": {
+      "reports/monte_carlo_episodes.csv.gz": {
+        "header": ["site", "mode", "scenario", "rep", "detector", "leak_lph", "episode", "start_idx", "detected", "delay_h"],
+        "rows": 129600
+      },
+      "data/processed/clean_chennai_chiller_tower.csv.gz": {
+        "header": ["time_utc", "t_db_c", "rh_pct", "t_wb_c", "p_it_kw", "q_it_kw", "q_cooling_kw", "cop", "w_compressor_kw", "q_condenser_kw", "q_rejected_kw", "q_tower_kw", "q_dry_kw", "p_chw_pump_kw", "p_cw_pump_kw", "p_tower_fan_kw", "p_dry_fan_kw", "pue_cooling_boundary_proxy", "supply_exceeded", "thermal_feasible", "t_supply_c", "supply_shortfall_c", "t_tower_water_c", "f_evap", "h_fg_kj_kg", "rho_kg_m3", "evap_kg_h", "drift_kg_h", "leak_kg_h", "blowdown_kg_h", "blowdown_cmd_kg_h", "makeup_kg_h", "conductivity_us_cm", "conductivity_end_us_cm", "controller_integral_kg_h", "coc", "withdrawal_kg_h", "discharge_kg_h", "consumption_kg_h", "label_fault", "label_type", "label_event", "mode", "synthetic", "m_makeup_kg_h", "m_blowdown_kg_h", "m_conductivity_us_cm", "m_p_it_kw", "m_t_db_c", "m_t_wb_c", "m_rh_pct", "scenario"],
+        "rows": 26304
+      },
+      "data/processed/clean_chennai_warm_water.csv.gz": {
+        "header": ["time_utc", "t_db_c", "rh_pct", "t_wb_c", "p_it_kw", "q_it_kw", "q_cooling_kw", "cop", "w_compressor_kw", "q_condenser_kw", "q_rejected_kw", "q_tower_kw", "q_dry_kw", "p_chw_pump_kw", "p_cw_pump_kw", "p_tower_fan_kw", "p_dry_fan_kw", "pue_cooling_boundary_proxy", "supply_exceeded", "thermal_feasible", "t_supply_c", "supply_shortfall_c", "t_tower_water_c", "f_evap", "h_fg_kj_kg", "rho_kg_m3", "evap_kg_h", "drift_kg_h", "leak_kg_h", "blowdown_kg_h", "blowdown_cmd_kg_h", "makeup_kg_h", "conductivity_us_cm", "conductivity_end_us_cm", "controller_integral_kg_h", "coc", "withdrawal_kg_h", "discharge_kg_h", "consumption_kg_h", "label_fault", "label_type", "label_event", "mode", "synthetic", "m_makeup_kg_h", "m_blowdown_kg_h", "m_conductivity_us_cm", "m_p_it_kw", "m_t_db_c", "m_t_wb_c", "m_rh_pct", "scenario"],
+        "rows": 26304
+      },
+      "data/processed/clean_dublin_chiller_tower.csv.gz": {
+        "header": ["time_utc", "t_db_c", "rh_pct", "t_wb_c", "p_it_kw", "q_it_kw", "q_cooling_kw", "cop", "w_compressor_kw", "q_condenser_kw", "q_rejected_kw", "q_tower_kw", "q_dry_kw", "p_chw_pump_kw", "p_cw_pump_kw", "p_tower_fan_kw", "p_dry_fan_kw", "pue_cooling_boundary_proxy", "supply_exceeded", "thermal_feasible", "t_supply_c", "supply_shortfall_c", "t_tower_water_c", "f_evap", "h_fg_kj_kg", "rho_kg_m3", "evap_kg_h", "drift_kg_h", "leak_kg_h", "blowdown_kg_h", "blowdown_cmd_kg_h", "makeup_kg_h", "conductivity_us_cm", "conductivity_end_us_cm", "controller_integral_kg_h", "coc", "withdrawal_kg_h", "discharge_kg_h", "consumption_kg_h", "label_fault", "label_type", "label_event", "mode", "synthetic", "m_makeup_kg_h", "m_blowdown_kg_h", "m_conductivity_us_cm", "m_p_it_kw", "m_t_db_c", "m_t_wb_c", "m_rh_pct", "scenario"],
+        "rows": 26304
+      },
+      "data/processed/clean_dublin_warm_water.csv.gz": {
+        "header": ["time_utc", "t_db_c", "rh_pct", "t_wb_c", "p_it_kw", "q_it_kw", "q_cooling_kw", "cop", "w_compressor_kw", "q_condenser_kw", "q_rejected_kw", "q_tower_kw", "q_dry_kw", "p_chw_pump_kw", "p_cw_pump_kw", "p_tower_fan_kw", "p_dry_fan_kw", "pue_cooling_boundary_proxy", "supply_exceeded", "thermal_feasible", "t_supply_c", "supply_shortfall_c", "t_tower_water_c", "f_evap", "h_fg_kj_kg", "rho_kg_m3", "evap_kg_h", "drift_kg_h", "leak_kg_h", "blowdown_kg_h", "blowdown_cmd_kg_h", "makeup_kg_h", "conductivity_us_cm", "conductivity_end_us_cm", "controller_integral_kg_h", "coc", "withdrawal_kg_h", "discharge_kg_h", "consumption_kg_h", "label_fault", "label_type", "label_event", "mode", "synthetic", "m_makeup_kg_h", "m_blowdown_kg_h", "m_conductivity_us_cm", "m_p_it_kw", "m_t_db_c", "m_t_wb_c", "m_rh_pct", "scenario"],
+        "rows": 26304
+      },
+      "data/processed/clean_phoenix_chiller_tower.csv.gz": {
+        "header": ["time_utc", "t_db_c", "rh_pct", "t_wb_c", "p_it_kw", "q_it_kw", "q_cooling_kw", "cop", "w_compressor_kw", "q_condenser_kw", "q_rejected_kw", "q_tower_kw", "q_dry_kw", "p_chw_pump_kw", "p_cw_pump_kw", "p_tower_fan_kw", "p_dry_fan_kw", "pue_cooling_boundary_proxy", "supply_exceeded", "thermal_feasible", "t_supply_c", "supply_shortfall_c", "t_tower_water_c", "f_evap", "h_fg_kj_kg", "rho_kg_m3", "evap_kg_h", "drift_kg_h", "leak_kg_h", "blowdown_kg_h", "blowdown_cmd_kg_h", "makeup_kg_h", "conductivity_us_cm", "conductivity_end_us_cm", "controller_integral_kg_h", "coc", "withdrawal_kg_h", "discharge_kg_h", "consumption_kg_h", "label_fault", "label_type", "label_event", "mode", "synthetic", "m_makeup_kg_h", "m_blowdown_kg_h", "m_conductivity_us_cm", "m_p_it_kw", "m_t_db_c", "m_t_wb_c", "m_rh_pct", "scenario"],
+        "rows": 26304
+      },
+      "data/processed/clean_phoenix_warm_water.csv.gz": {
+        "header": ["time_utc", "t_db_c", "rh_pct", "t_wb_c", "p_it_kw", "q_it_kw", "q_cooling_kw", "cop", "w_compressor_kw", "q_condenser_kw", "q_rejected_kw", "q_tower_kw", "q_dry_kw", "p_chw_pump_kw", "p_cw_pump_kw", "p_tower_fan_kw", "p_dry_fan_kw", "pue_cooling_boundary_proxy", "supply_exceeded", "thermal_feasible", "t_supply_c", "supply_shortfall_c", "t_tower_water_c", "f_evap", "h_fg_kj_kg", "rho_kg_m3", "evap_kg_h", "drift_kg_h", "leak_kg_h", "blowdown_kg_h", "blowdown_cmd_kg_h", "makeup_kg_h", "conductivity_us_cm", "conductivity_end_us_cm", "controller_integral_kg_h", "coc", "withdrawal_kg_h", "discharge_kg_h", "consumption_kg_h", "label_fault", "label_type", "label_event", "mode", "synthetic", "m_makeup_kg_h", "m_blowdown_kg_h", "m_conductivity_us_cm", "m_p_it_kw", "m_t_db_c", "m_t_wb_c", "m_rh_pct", "scenario"],
+        "rows": 26304
+      },
+      "data/processed/eval_chennai_chiller_tower.csv.gz": {
+        "header": ["time_utc", "t_db_c", "rh_pct", "t_wb_c", "p_it_kw", "q_it_kw", "q_cooling_kw", "cop", "w_compressor_kw", "q_condenser_kw", "q_rejected_kw", "q_tower_kw", "q_dry_kw", "p_chw_pump_kw", "p_cw_pump_kw", "p_tower_fan_kw", "p_dry_fan_kw", "pue_cooling_boundary_proxy", "supply_exceeded", "thermal_feasible", "t_supply_c", "supply_shortfall_c", "t_tower_water_c", "f_evap", "h_fg_kj_kg", "rho_kg_m3", "evap_kg_h", "drift_kg_h", "leak_kg_h", "blowdown_kg_h", "blowdown_cmd_kg_h", "makeup_kg_h", "conductivity_us_cm", "conductivity_end_us_cm", "controller_integral_kg_h", "coc", "withdrawal_kg_h", "discharge_kg_h", "consumption_kg_h", "label_fault", "label_type", "label_event", "mode", "synthetic", "m_makeup_kg_h", "m_blowdown_kg_h", "m_conductivity_us_cm", "m_p_it_kw", "m_t_db_c", "m_t_wb_c", "m_rh_pct", "scenario"],
+        "rows": 26304
+      },
+      "data/processed/eval_chennai_warm_water.csv.gz": {
+        "header": ["time_utc", "t_db_c", "rh_pct", "t_wb_c", "p_it_kw", "q_it_kw", "q_cooling_kw", "cop", "w_compressor_kw", "q_condenser_kw", "q_rejected_kw", "q_tower_kw", "q_dry_kw", "p_chw_pump_kw", "p_cw_pump_kw", "p_tower_fan_kw", "p_dry_fan_kw", "pue_cooling_boundary_proxy", "supply_exceeded", "thermal_feasible", "t_supply_c", "supply_shortfall_c", "t_tower_water_c", "f_evap", "h_fg_kj_kg", "rho_kg_m3", "evap_kg_h", "drift_kg_h", "leak_kg_h", "blowdown_kg_h", "blowdown_cmd_kg_h", "makeup_kg_h", "conductivity_us_cm", "conductivity_end_us_cm", "controller_integral_kg_h", "coc", "withdrawal_kg_h", "discharge_kg_h", "consumption_kg_h", "label_fault", "label_type", "label_event", "mode", "synthetic", "m_makeup_kg_h", "m_blowdown_kg_h", "m_conductivity_us_cm", "m_p_it_kw", "m_t_db_c", "m_t_wb_c", "m_rh_pct", "scenario"],
+        "rows": 26304
+      },
+      "data/processed/eval_dublin_chiller_tower.csv.gz": {
+        "header": ["time_utc", "t_db_c", "rh_pct", "t_wb_c", "p_it_kw", "q_it_kw", "q_cooling_kw", "cop", "w_compressor_kw", "q_condenser_kw", "q_rejected_kw", "q_tower_kw", "q_dry_kw", "p_chw_pump_kw", "p_cw_pump_kw", "p_tower_fan_kw", "p_dry_fan_kw", "pue_cooling_boundary_proxy", "supply_exceeded", "thermal_feasible", "t_supply_c", "supply_shortfall_c", "t_tower_water_c", "f_evap", "h_fg_kj_kg", "rho_kg_m3", "evap_kg_h", "drift_kg_h", "leak_kg_h", "blowdown_kg_h", "blowdown_cmd_kg_h", "makeup_kg_h", "conductivity_us_cm", "conductivity_end_us_cm", "controller_integral_kg_h", "coc", "withdrawal_kg_h", "discharge_kg_h", "consumption_kg_h", "label_fault", "label_type", "label_event", "mode", "synthetic", "m_makeup_kg_h", "m_blowdown_kg_h", "m_conductivity_us_cm", "m_p_it_kw", "m_t_db_c", "m_t_wb_c", "m_rh_pct", "scenario"],
+        "rows": 26304
+      },
+      "data/processed/eval_dublin_warm_water.csv.gz": {
+        "header": ["time_utc", "t_db_c", "rh_pct", "t_wb_c", "p_it_kw", "q_it_kw", "q_cooling_kw", "cop", "w_compressor_kw", "q_condenser_kw", "q_rejected_kw", "q_tower_kw", "q_dry_kw", "p_chw_pump_kw", "p_cw_pump_kw", "p_tower_fan_kw", "p_dry_fan_kw", "pue_cooling_boundary_proxy", "supply_exceeded", "thermal_feasible", "t_supply_c", "supply_shortfall_c", "t_tower_water_c", "f_evap", "h_fg_kj_kg", "rho_kg_m3", "evap_kg_h", "drift_kg_h", "leak_kg_h", "blowdown_kg_h", "blowdown_cmd_kg_h", "makeup_kg_h", "conductivity_us_cm", "conductivity_end_us_cm", "controller_integral_kg_h", "coc", "withdrawal_kg_h", "discharge_kg_h", "consumption_kg_h", "label_fault", "label_type", "label_event", "mode", "synthetic", "m_makeup_kg_h", "m_blowdown_kg_h", "m_conductivity_us_cm", "m_p_it_kw", "m_t_db_c", "m_t_wb_c", "m_rh_pct", "scenario"],
+        "rows": 26304
+      },
+      "data/processed/eval_phoenix_chiller_tower.csv.gz": {
+        "header": ["time_utc", "t_db_c", "rh_pct", "t_wb_c", "p_it_kw", "q_it_kw", "q_cooling_kw", "cop", "w_compressor_kw", "q_condenser_kw", "q_rejected_kw", "q_tower_kw", "q_dry_kw", "p_chw_pump_kw", "p_cw_pump_kw", "p_tower_fan_kw", "p_dry_fan_kw", "pue_cooling_boundary_proxy", "supply_exceeded", "thermal_feasible", "t_supply_c", "supply_shortfall_c", "t_tower_water_c", "f_evap", "h_fg_kj_kg", "rho_kg_m3", "evap_kg_h", "drift_kg_h", "leak_kg_h", "blowdown_kg_h", "blowdown_cmd_kg_h", "makeup_kg_h", "conductivity_us_cm", "conductivity_end_us_cm", "controller_integral_kg_h", "coc", "withdrawal_kg_h", "discharge_kg_h", "consumption_kg_h", "label_fault", "label_type", "label_event", "mode", "synthetic", "m_makeup_kg_h", "m_blowdown_kg_h", "m_conductivity_us_cm", "m_p_it_kw", "m_t_db_c", "m_t_wb_c", "m_rh_pct", "scenario"],
+        "rows": 26304
+      },
+      "data/processed/eval_phoenix_warm_water.csv.gz": {
+        "header": ["time_utc", "t_db_c", "rh_pct", "t_wb_c", "p_it_kw", "q_it_kw", "q_cooling_kw", "cop", "w_compressor_kw", "q_condenser_kw", "q_rejected_kw", "q_tower_kw", "q_dry_kw", "p_chw_pump_kw", "p_cw_pump_kw", "p_tower_fan_kw", "p_dry_fan_kw", "pue_cooling_boundary_proxy", "supply_exceeded", "thermal_feasible", "t_supply_c", "supply_shortfall_c", "t_tower_water_c", "f_evap", "h_fg_kj_kg", "rho_kg_m3", "evap_kg_h", "drift_kg_h", "leak_kg_h", "blowdown_kg_h", "blowdown_cmd_kg_h", "makeup_kg_h", "conductivity_us_cm", "conductivity_end_us_cm", "controller_integral_kg_h", "coc", "withdrawal_kg_h", "discharge_kg_h", "consumption_kg_h", "label_fault", "label_type", "label_event", "mode", "synthetic", "m_makeup_kg_h", "m_blowdown_kg_h", "m_conductivity_us_cm", "m_p_it_kw", "m_t_db_c", "m_t_wb_c", "m_rh_pct", "scenario"],
+        "rows": 26304
+      }
+    }
+  }
+}
