@@ -62,7 +62,9 @@ Actions workflow, which commits it to `data/raw/weather/` with provenance metada
 **CI scope:** the `tests` workflow runs pytest only; its end-to-end test uses a small
 analytic fixture, not the real weather. The full experiment is run with the command
 above, or on GitHub with the manual `experiment` workflow, which uploads `reports/`
-and `data/processed/` as an artifact.
+and `data/processed/` as an artifact. That workflow is a pass/fail reproducibility gate: it
+fails when any output is missing, unexpected or different from the committed version beyond
+the documented contract (`docs/P0_REPRODUCIBILITY.md`).
 
 ## Layout
 
