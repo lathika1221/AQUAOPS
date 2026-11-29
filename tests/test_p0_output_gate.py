@@ -7,6 +7,8 @@ The real contract is checked against the committed files as well.
 from __future__ import annotations
 
 import copy
+import csv
+import io
 import gzip
 import importlib.util
 import json
@@ -43,8 +45,17 @@ CONTRACT = {
             {"name": "git_commit", "regex": "Git commit: `([0-9a-f]{40}|unknown)`", "metadata_key": "git_commit"},
             {"name": "runtime_s", "regex": "runtime ([0-9]+(?:\\.[0-9]+)?) s\\.", "metadata_key": "runtime_s"}]},
         "uncommitted_csv_gz": {"reports/episodes.csv.gz": {"header": GZ_HEADER, "rows": 2}},
+        "png_render_sensitive": ["reports/figures/real.png"],
     },
+    "baseline_environment": {"numpy_simd_includes": ["X86_V4"], "blas_architecture": "SkylakeX",
+                             "matplotlib_rc_non_default": {"font.family": ["Inter"]}},
+    "cpu_sensitive_columns": {"reports/table.csv": {"columns": ["threshold"], "max_rel": 1e-11}},
 }
+BASELINE_ENV = {"numpy_simd": ["X86_V3", "X86_V4"], "blas_architectures": ["SkylakeX"],
+                "matplotlib_rc_non_default": {"font.family": ["Inter"]}}
+AVX2_ENV = dict(BASELINE_ENV, numpy_simd=["X86_V3"])              # e.g. AMD EPYC 7763 runner
+ZEN_BLAS_ENV = dict(BASELINE_ENV, blas_architectures=["Zen"])
+DEFAULT_RC_ENV = dict(BASELINE_ENV, matplotlib_rc_non_default={})  # GitHub runner, no system matplotlibrc
 
 
 def _write_tree(root: Path, *, commit: str = COMMIT_A, runtime: float = 412.0, committed: bool = True) -> Path:
@@ -54,6 +65,7 @@ def _write_tree(root: Path, *, commit: str = COMMIT_A, runtime: float = 412.0, c
     (root / "data" / "processed" / "events.csv").write_bytes(CSV)
     (root / "data" / "processed" / ".gitkeep").write_bytes(b"")
     (root / "reports" / "figures" / "plot.png").write_bytes(b"\x89PNG\r\n\x1a\nfake-image")
+    (root / "reports" / "figures" / "real.png").write_bytes(_png())
     meta = dict(META, git_commit=commit, runtime_s=runtime)
     (root / "reports" / "run_metadata.json").write_text(json.dumps(meta, indent=2))
     (root / "reports" / "RESULTS.md").write_text(RESULTS.format(c=commit, r=runtime))
@@ -68,8 +80,8 @@ def trees(tmp_path: Path) -> tuple[Path, Path]:
     return _write_tree(tmp_path / "expected"), _write_tree(tmp_path / "actual", committed=False)
 
 
-def _run(expected: Path, actual: Path, contract: dict | None = None) -> dict:
-    return gate.summarise(gate.compare_trees(expected, actual, contract or CONTRACT))
+def _run(expected: Path, actual: Path, contract: dict | None = None, run_env: dict | None = None) -> dict:
+    return gate.summarise(gate.compare_trees(expected, actual, contract or CONTRACT, run_env))
 
 
 def _status(summary: dict, path: str) -> str:
@@ -97,7 +109,7 @@ def test_cli_exit_codes_and_summary_files(trees, tmp_path):
             "--summary-json", str(tmp_path / "s.json"), "--summary-md", str(tmp_path / "s.md")]
     assert gate.main(args) == 0
     assert json.loads((tmp_path / "s.json").read_text())["passed"] is True
-    assert "**Result: PASS**" in (tmp_path / "s.md").read_text()
+    assert "**Result: PASS (strict)**" in (tmp_path / "s.md").read_text()
     (act / "reports" / "table.csv").write_bytes(CSV.replace(b"2.5", b"2.6"))
     assert gate.main(args) == 1
     assert "**Result: FAIL**" in (tmp_path / "s.md").read_text()
@@ -304,6 +316,7 @@ def test_real_contract_covers_every_committed_p0_output():
     tracked = {p for p, r in rules.items() if r != "uncommitted_csv_gz"}
     assert tracked <= committed, f"contract lists files that are not committed: {sorted(tracked - committed)}"
     assert len(contract["outputs"]["csv_strict"]) == 18
+    assert len(contract["outputs"]["png_render_sensitive"]) == 5
     # numpy/pandas are pinned by the workflow and stay strict; only these three are volatile
     assert set(contract["outputs"]["json_volatile_keys"]["reports/run_metadata.json"]) == {"git_commit", "runtime_s", "python"}
 
@@ -353,3 +366,112 @@ def test_figure_reencoded_with_same_pixels_still_fails(trees):
     s = _run(exp, act)
     assert not s["passed"]
     assert "decoded pixels identical" in _details(s, "reports/figures/plot.png")
+
+
+# 6. platform contract: applies only outside the documented baseline environment ------------
+def _bump(csv_bytes: bytes, rel: float) -> bytes:
+    return csv_bytes.replace(b"0.123456789", repr(0.123456789 * (1 + rel)).encode())
+
+
+def test_cpu_column_difference_fails_in_baseline_environment(trees):
+    exp, act = trees
+    (act / "reports" / "table.csv").write_bytes(_bump(CSV, 3e-15))
+    for env in (None, BASELINE_ENV, DEFAULT_RC_ENV):   # unknown env, baseline, render-only difference
+        s = _run(exp, act, run_env=env)
+        assert not s["passed"] and _status(s, "reports/table.csv") == "different", env
+
+
+@pytest.mark.parametrize("env", [AVX2_ENV, ZEN_BLAS_ENV])
+def test_cpu_column_last_bits_pass_on_other_cpu(trees, env):
+    exp, act = trees
+    (act / "reports" / "table.csv").write_bytes(_bump(CSV, 3e-15))
+    s = _run(exp, act, run_env=env)
+    assert s["passed"], gate.render_markdown(s)
+    assert _status(s, "reports/table.csv") == "within_cpu_contract"
+    assert "within CPU contract" in _details(s, "reports/table.csv")
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda b: _bump(b, 1e-9),                                        # beyond max_rel
+    lambda b: _bump(b, 3e-15).replace(b"phoenix", b"Phoenix"),       # plus a text change
+    lambda b: b.replace(b"True", b"False"),                          # non-listed column
+    lambda b: b.replace(b"0.123456789", b""),                        # value went missing
+    lambda b: b.replace(b"0.123456789", b"nan"),
+])
+def test_cpu_contract_never_covers_real_changes(trees, mutate):
+    exp, act = trees
+    (act / "reports" / "table.csv").write_bytes(mutate(CSV))
+    assert not _run(exp, act, run_env=AVX2_ENV)["passed"]
+
+
+def test_cpu_contract_does_not_cover_other_files(trees):
+    exp, act = trees
+    (act / "data" / "processed" / "events.csv").write_bytes(_bump(CSV, 3e-15))
+    s = _run(exp, act, run_env=AVX2_ENV)
+    assert not s["passed"] and _status(s, "data/processed/events.csv") == "different"
+
+
+def test_cpu_contract_does_not_cover_integer_cells(trees):
+    exp, act = trees
+    base = CSV.replace(b"0.123456789", b"100000000000000")
+    (exp / "reports" / "table.csv").write_bytes(base)
+    (act / "reports" / "table.csv").write_bytes(base.replace(b"100000000000000", b"100000000000001"))
+    assert not _run(exp, act, run_env=AVX2_ENV)["passed"]
+
+
+def test_figure_strict_in_baseline_environment(trees):
+    exp, act = trees
+    (act / "reports" / "figures" / "real.png").write_bytes(_png({(1, 1): (0, 0, 0, 255)}))
+    for env in (None, BASELINE_ENV):
+        s = _run(exp, act, run_env=env)
+        assert _status(s, "reports/figures/real.png") == "different" and not s["passed"]
+
+
+@pytest.mark.parametrize("env", [DEFAULT_RC_ENV, AVX2_ENV])
+def test_figure_structure_only_outside_baseline_environment(trees, env):
+    exp, act = trees
+    (act / "reports" / "figures" / "real.png").write_bytes(_png({(1, 1): (0, 0, 0, 255)}))
+    s = _run(exp, act, run_env=env)
+    assert s["passed"] and _status(s, "reports/figures/real.png") == "structure_only"
+    d = _details(s, "reports/figures/real.png")
+    assert "pixels not compared" in d and "1 of 200 pixels differ" in d
+    assert "PASS under the documented platform contract" in gate.render_markdown(s)
+
+
+@pytest.mark.parametrize("data", [b"\x89PNG\r\n\x1a\nfake", b"not a png at all"])
+def test_figure_structure_must_still_match(trees, data):
+    exp, act = trees
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGBA", (21, 10)).save(buf, format="PNG")             # different width
+    for bad in (buf.getvalue(), data):
+        (act / "reports" / "figures" / "real.png").write_bytes(bad)
+        assert not _run(exp, act, run_env=DEFAULT_RC_ENV)["passed"]
+
+
+def test_environment_differences():
+    base = CONTRACT["baseline_environment"]
+    assert gate.environment_differences(None, base) == {"compute": [], "render": []}
+    assert gate.environment_differences(BASELINE_ENV, base) == {"compute": [], "render": []}
+    d = gate.environment_differences({"numpy_simd": ["X86_V3"], "blas_architectures": ["Haswell"],
+                                      "matplotlib_rc_non_default": {}}, base)
+    assert len(d["compute"]) == 2 and len(d["render"]) == 1
+    assert gate.environment_differences({}, base)["compute"], "unknown numpy/BLAS must not count as baseline"
+
+
+def test_detect_run_environment_reports_all_parts():
+    env = gate.detect_run_environment()
+    assert {"numpy_simd", "blas_architectures", "matplotlib_rc_non_default"} <= set(env)
+
+
+def test_real_contract_cpu_columns_are_float_columns_of_strict_tables():
+    contract = gate.load_contract()
+    strict = set(contract["outputs"]["csv_strict"])
+    for path, spec in contract["cpu_sensitive_columns"].items():
+        assert path in strict
+        assert spec["max_rel"] <= 1e-11
+        rows = list(csv.reader(open(ROOT / path, newline="")))
+        for col in spec["columns"]:
+            j = rows[0].index(col)
+            vals = [r[j] for r in rows[1:] if r[j] != ""]
+            assert vals and all("." in v or "e" in v.lower() for v in vals), (path, col)

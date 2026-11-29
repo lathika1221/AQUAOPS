@@ -2,15 +2,15 @@
   "description": "Expected outputs of `python experiments/run_p0.py --config experiments/p0.yaml` (full run, no --quick) and the comparison rule for each. Read by scripts/p0_output_gate.py. Rules are documented in docs/P0_REPRODUCIBILITY.md; any file a P0 run writes into the scanned directories that is not listed here fails the gate.",
   "scan_dirs": ["reports", "reports/figures", "data/processed"],
   "rules": {
-    "csv_strict": "Byte-identical to the committed file. On mismatch the gate reports column/order, row-count, schema (numeric vs text), text-cell and numeric-cell differences.",
-    "bytes_strict": "Byte-identical to the committed file.",
+    "csv_strict": "Byte-identical to the committed file. Only when the run's numerics environment differs from baseline_environment (numpy SIMD or OpenBLAS kernel), the float columns listed in cpu_sensitive_columns may differ by at most their max_rel; every other column, the schema, row count, text, integers and missing values stay exact. On mismatch the gate reports column/order, row-count, schema (numeric vs text), text-cell and numeric-cell differences.",
     "json_volatile_keys": "Parsed JSON identical to the committed file except the listed top-level keys, whose values must still be present and match the listed pattern.",
     "text_volatile_patterns": "Text identical to the committed file after each listed pattern (which must match exactly once in both files) is replaced by a placeholder. Masked values must equal the corresponding run_metadata.json values of the same run.",
-    "uncommitted_csv_gz": "Gitignored by design (large regenerated outputs), so there is no committed baseline. The gate checks the file exists, decompresses, and has the listed header and row count. Values are not compared."
+    "uncommitted_csv_gz": "Gitignored by design (large regenerated outputs), so there is no committed baseline. The gate checks the file exists, decompresses, and has the listed header and row count. Values are not compared.",
+    "png_render_sensitive": "Byte-identical to the committed file when the run's environment matches baseline_environment (numerics and matplotlib rcParams). Otherwise only the PNG structure is compared (width, height, bit depth, colour type, metadata chunks) and the gate reports how many pixels differ; the status is structure_only, never identical."
   },
   "outputs": {
     "csv_strict": ["data/processed/climate_comparison.csv", "data/processed/events_chennai_chiller_tower.csv", "data/processed/events_chennai_warm_water.csv", "data/processed/events_dublin_chiller_tower.csv", "data/processed/events_dublin_warm_water.csv", "data/processed/events_phoenix_chiller_tower.csv", "data/processed/events_phoenix_warm_water.csv", "reports/alarms_during_normal_events.csv", "reports/climate_comparison.csv", "reports/detection_by_event.csv", "reports/detection_by_fault.csv", "reports/detection_point_metrics.csv", "reports/detection_probability_by_leak.csv", "reports/detector_thresholds.csv", "reports/false_alarms_clean_test.csv", "reports/false_alarms_summary.csv", "reports/forecast_performance.csv", "reports/minimum_detectable_leak.csv"],
-    "bytes_strict": ["reports/figures/detection_probability_vs_leak.png", "reports/figures/sensitivity_mdl_by_scenario.png", "reports/figures/water_balance_residual_chennai.png", "reports/figures/water_balance_residual_dublin.png", "reports/figures/water_balance_residual_phoenix.png"],
+    "png_render_sensitive": ["reports/figures/detection_probability_vs_leak.png", "reports/figures/sensitivity_mdl_by_scenario.png", "reports/figures/water_balance_residual_chennai.png", "reports/figures/water_balance_residual_dublin.png", "reports/figures/water_balance_residual_phoenix.png"],
     "json_volatile_keys": {
       "reports/run_metadata.json": {
         "git_commit": {
@@ -97,5 +97,38 @@
         "rows": 26304
       }
     }
-  }
+  },
+  "baseline_environment": {
+    "description": "Environment that produced the committed outputs (a Claude cloud container, Intel Xeon with AVX-512, Python 3.13.18). Every CSV table was reproduced byte-for-byte on 2026-11-29 by three local full runs (unpinned libraries, pinned libraries, Python 3.12) and by GitHub runs 46282339965 and 46283194210 (Intel Xeon 8370C). See docs/P0_REPRODUCIBILITY.md.",
+    "numpy_simd_includes": ["X86_V4"],
+    "blas_architecture": "SkylakeX",
+    "matplotlib_rc_non_default": {
+      "figure.dpi": 200.0,
+      "font.family": ["Inter", "sans-serif", "DejaVu Sans"],
+      "text.hinting": "no_hinting"
+    }
+  },
+  "cpu_sensitive_columns": {
+    "data/processed/climate_comparison.csv": {
+      "columns": ["withdrawal_m3", "discharge_m3", "site_wue_l_per_kwh_it", "mean_coc"],
+      "max_rel": 1e-11
+    },
+    "reports/climate_comparison.csv": {
+      "columns": ["withdrawal_m3", "discharge_m3", "site_wue_l_per_kwh_it", "mean_coc"],
+      "max_rel": 1e-11
+    },
+    "reports/detector_thresholds.csv": {
+      "columns": ["threshold"],
+      "max_rel": 1e-11
+    },
+    "reports/forecast_performance.csv": {
+      "columns": ["mae_m3h", "mape_pct", "wape_pct", "mean_actual_m3h"],
+      "max_rel": 1e-11
+    },
+    "reports/minimum_detectable_leak.csv": {
+      "columns": ["mean_makeup_lph", "mdl_point_pct_of_mean_makeup"],
+      "max_rel": 1e-11
+    }
+  },
+  "cpu_sensitive_columns_why": "These float columns are sums, means and quantiles over 8,760 to 26,304 hourly values. numpy picks AVX-512 or AVX2 reduction kernels at run time (and OpenBLAS picks a kernel per CPU), which changes the summation order and therefore the last bits. Observed on GitHub run 46281344133 (AMD EPYC 7763, no AVX-512) and reproduced exactly on the baseline machine by disabling numpy's X86_V4 dispatch and forcing OpenBLAS Zen kernels: largest relative difference 1.8e-12 (mean_coc), all others <= 7.1e-14. max_rel 1e-11 is about five times float64 eps x 8,784 hours (1.95e-12), the first-order bound for reordering one sum of a leap year of hourly values, allowing for the ratios of two sums in mean_coc and site_wue. It is nine orders of magnitude finer than the 3 significant figures in RESULTS.md, which stays strict. Applied only when the run lacks the baseline's numpy X86_V4 dispatch or SkylakeX OpenBLAS kernels."
 }

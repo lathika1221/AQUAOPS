@@ -56,28 +56,39 @@ jobs:
               im = Image.open(f)
               print(hashlib.sha256(im.convert("RGBA").tobytes()).hexdigest(), im.size, im.mode, f)
           PY
-      - name: Negative control (gate must fail on a deliberately altered copy of these outputs)
+      - name: Negative controls (gate must fail on deliberately altered copies of these outputs)
         if: ${{ !inputs.quick }}
         run: |
-          MUT="$RUNNER_TEMP/p0-mutated"
-          mkdir -p "$MUT" && cp -r reports data "$MUT/"
-          python - "$MUT/reports/minimum_detectable_leak.csv" <<'PY'
+          # 1: an extra digit in a strict column; 2: a 1e-9 relative change in a CPU-contract column
+          # (100x its max_rel), which must fail on every runner, AMD included.
+          for spec in "reports/minimum_detectable_leak.csv mdl_point_lph digit" \
+                      "reports/climate_comparison.csv mean_coc rel1e-9"; do
+            set -- $spec
+            MUT="$RUNNER_TEMP/p0-mutated-$2"
+            rm -rf "$MUT" && mkdir -p "$MUT" && cp -r reports data "$MUT/"
+            python - "$MUT/$1" "$2" "$3" <<'PY'
           import sys
           from pathlib import Path
-          p = Path(sys.argv[1])
+          p, col, how = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
           lines = p.read_text().splitlines(keepends=True)
-          head, row = lines[0].rstrip("\n").split(","), lines[1].split(",")
-          i = head.index("mdl_point_lph")
-          row[i] = row[i] + "1" if row[i] not in ("", "nan") else "1.0"  # one extra digit
-          lines[1] = ",".join(row)
+          head, row = lines[0].rstrip("\n").split(","), lines[1].rstrip("\n").split(",")
+          i = head.index(col)
+          old = row[i]
+          if how == "digit":
+              row[i] = old + "1" if old not in ("", "nan") else "1.0"
+          else:
+              row[i] = repr(float(old) * (1 + 1e-9))
+          lines[1] = ",".join(row) + "\n"
           p.write_text("".join(lines))
-          print("altered", p, "row 1 column mdl_point_lph ->", row[i])
+          print(f"altered {p} row 1 column {col}: {old!r} -> {row[i]!r}")
           PY
-          if python scripts/p0_output_gate.py compare --expected "$RUNNER_TEMP/p0-expected" --actual "$MUT" > gate/negative_control.md; then
-            echo "::error::gate passed a deliberately altered output"; cat gate/negative_control.md; exit 1
-          fi
-          grep -m1 'Result: FAIL' gate/negative_control.md
-          echo "negative control OK: gate rejected the altered output"
+            if python scripts/p0_output_gate.py compare --expected "$RUNNER_TEMP/p0-expected" --actual "$MUT" > "gate/negative_control_$2.md"; then
+              echo "::error::gate passed a deliberately altered $1 ($2)"; cat "gate/negative_control_$2.md"; exit 1
+            fi
+            grep -m1 'Result: FAIL' "gate/negative_control_$2.md"
+            grep -F "$1" "gate/negative_control_$2.md" | grep -F '| different |' | cut -c1-300
+            echo "negative control OK: gate rejected the altered $1 ($2)"
+          done
       - name: Reproducibility gate (fails on any unexpected difference)
         if: ${{ !inputs.quick }}
         run: |
