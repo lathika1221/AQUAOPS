@@ -213,11 +213,12 @@ def test_outputs_reproducible_and_p0_config_untouched(tmp_path):
 # minimum lies on the kink where one fit row reaches P0's upper clip f_evap_max = 0.95. The loss is
 # not differentiable there, and scipy's "trf" solver stops at its evaluation limit (status 0, nfev
 # 200) without meeting its tolerances: 171 of 2000 draws have at least one such start, and in 7
-# draws all three starts end this way. Where such a run stops depends on floating-point details
-# that differ between CPUs (OpenBLAS is built with DYNAMIC_ARCH and picks kernels per CPU), so a
-# few raw draws differ between GitHub runners in the 6th digit and beyond. Same seed, same
-# resampled rows, same library versions. On the PR #8 merge commit, draws 117 and 1224 moved by
-# about 3e-6 in f_evap_ref.
+# draws all three starts end this way. Observed: the bootstrap indices are identical, repeated runs
+# on one machine are bit-identical, and the same commit with the same pinned library versions gave
+# different stopping values on two GitHub runners (PR #8 head passed; on its merge commit draws 117
+# and 1224 moved by about 3e-6 in f_evap_ref). A plausible explanation, not isolated: OpenBLAS is
+# built with DYNAMIC_ARCH and picks kernels per CPU, and an unconverged run's stopping point is
+# sensitive to such rounding. The runner CPUs were not captured.
 #
 # The raw draws are therefore not compared with another machine's committed draws. Instead the
 # test checks what must hold on every machine: the schema, the draw count and indexes, finite
@@ -230,6 +231,15 @@ def test_outputs_reproducible_and_p0_config_untouched(tmp_path):
 # Tolerances below come from rounding only: the CSV and the JSON both round to 6 decimals, so a
 # statistic recomputed from the CSV can differ from the JSON value by at most 5e-7 + 5e-7.
 _ROUND_TOL = 1e-6 + 1e-12
+# The parameter correlation is not a linear statistic, so the rounding bound above does not carry
+# over. Measured on the committed outputs: |r(CSV) - r(JSON)| = 4.8e-6. Treating the 6-decimal
+# rounding of the 2 x 2000 written parameters as independent uniform errors of +-5e-7, the
+# first-order spread of r is sd 7.7e-6, and 2000 Monte Carlo re-roundings of the committed draws
+# give |dr| median 5.2e-6, 99th percentile 1.9e-5, maximum 2.5e-5. A 1e-5 bound would therefore
+# fail on roughly one machine in five from rounding alone, so it is not used. 3e-5 lies above
+# every Monte Carlo case plus the 5e-7 JSON rounding, and is still 3x tighter than before (1e-4).
+# A real change in the draws or the JSON value larger than that fails.
+_CORR_TOL = 3e-5
 
 
 def _check_bootstrap_draws(csv_path: Path, summary_path: Path, committed_csv: Path) -> None:
@@ -253,13 +263,16 @@ def _check_bootstrap_draws(csv_path: Path, summary_path: Path, committed_csv: Pa
                                                 abs=_ROUND_TOL), col
         assert js[col]["median"] == pytest.approx(np.median(v), abs=_ROUND_TOL), col
         assert js[col]["sd"] == pytest.approx(v.std(ddof=1), abs=_ROUND_TOL), col
-    # Correlation from 6-decimal values: the slope (sd 6e-4) is quantised at 1e-6, which moves the
-    # coefficient by about 5e-6 here (committed files), so 1e-4 bounds the written resolution only.
     r = np.corrcoef(bs.f_evap_ref, bs.f_evap_slope_per_c)[0, 1]
-    assert js["param_correlation"] == pytest.approx(r, abs=1e-4)
+    assert js["param_correlation"] == pytest.approx(r, abs=_CORR_TOL)
     p0 = bm.load_p0(CONFIG).tower
     assert js["share_slope_above_p0"] == (bs.f_evap_slope_per_c > p0.f_evap_slope_per_c).mean()
     assert js["share_ref_above_p0"] == (bs.f_evap_ref > p0.f_evap_ref).mean()
+    # Same definition as scripts/calibrate_wct_psa_fevap.py (share_bound_hit).
+    (r_lo, r_hi), (s_lo, s_hi) = cal.BOUNDS["f_evap_ref"], cal.BOUNDS["f_evap_slope_per_c"]
+    hit = ((bs.f_evap_ref <= r_lo + 1e-6) | (bs.f_evap_ref >= r_hi - 1e-6)
+           | (bs.f_evap_slope_per_c <= s_lo + 1e-6) | (bs.f_evap_slope_per_c >= s_hi - 1e-6))
+    assert js["share_bound_hit"] == pytest.approx(float(hit.mean()), abs=_ROUND_TOL)
 
 
 def test_bootstrap_draw_checks_accept_committed_and_reject_tampering(tmp_path):
@@ -280,3 +293,22 @@ def test_bootstrap_draw_checks_accept_committed_and_reject_tampering(tmp_path):
     out.to_csv(bad, index=False, float_format="%.6f")
     with pytest.raises(AssertionError):
         _check_bootstrap_draws(bad, js, csv)
+
+
+@pytest.mark.parametrize("key, value", [
+    ("share_bound_hit", 0.0005),                       # one draw in 2000 wrongly reported at a bound
+    ("param_correlation", None),                       # correlation moved by 1e-4 (filled in below)
+    ("param_correlation_down", None),                  # and by -1e-4
+])
+def test_bootstrap_summary_tampering_is_rejected(tmp_path, key, value):
+    csv, js_path = REPORTS / BOOTSTRAP_CSV, REPORTS / SUMMARY_JSON
+    s = json.loads(js_path.read_text())
+    b = s["fit"]["bootstrap"]
+    if key == "share_bound_hit":
+        b[key] = value
+    else:
+        b["param_correlation"] = round(b["param_correlation"] + (1e-4 if key == "param_correlation" else -1e-4), 6)
+    bad = tmp_path / SUMMARY_JSON
+    bad.write_text(json.dumps(s))
+    with pytest.raises(AssertionError):
+        _check_bootstrap_draws(csv, bad, csv)
