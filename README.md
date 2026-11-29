@@ -133,5 +133,9 @@ fault classification. See [`docs/p3/EXTERNAL_DATASETS.md`](docs/p3/EXTERNAL_DATA
 ```bash
 python scripts/fetch_wct_psa.py      # needs zenodo.org; idempotent, MD5-verified (or run the fetch-wct-psa workflow)
 python scripts/audit_wct_psa.py      # offline; regenerates reports/p3/
-python -m pytest -q tests/test_p3_wct_psa.py
+python scripts/benchmark_wct_psa.py  # P3.2: offline benchmark of unchanged P0 tower physics -> reports/p3/wct_psa_benchmark*.
+python -m pytest -q tests/test_p3_wct_psa.py tests/test_p3_wct_psa_benchmark.py
 ```
+
+**P3.2 (evaluation only, nothing fitted)** compares the unchanged P0 tower relations with the
+131 distinct Exp2 + Exp3 points: see [`reports/p3/wct_psa_benchmark.md`](reports/p3/wct_psa_benchmark.md).
