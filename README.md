@@ -120,3 +120,18 @@ Deploying needs explicit approval of the account, region, resource list, the est
 [`docs/p2/COST.md`](docs/p2/COST.md) (about $2 per test run; $12 to $51 a month if left
 idle, depending on flags; Free Tier not assumed) and the
 [teardown plan](docs/p2/TEARDOWN.md).
+
+## P3: external data validation
+
+**P3.1 (data acquisition and audit only; nothing calibrated).** The real, CC BY 4.0
+steady-state dataset of the Plataforma Solar de Almería wet cooling tower pilot plant
+(Zenodo [10.5281/zenodo.10806201](https://doi.org/10.5281/zenodo.10806201), v1.0.0) is fetched,
+checksum-verified and audited for whether it can test P0 tower physics. It describes one
+~0.2 MWth pilot tower, not a data centre, and cannot validate P1 streaming, leak detection or
+fault classification. See [`docs/p3/EXTERNAL_DATASETS.md`](docs/p3/EXTERNAL_DATASETS.md).
+
+```bash
+python scripts/fetch_wct_psa.py      # needs zenodo.org; idempotent, MD5-verified (or run the fetch-wct-psa workflow)
+python scripts/audit_wct_psa.py      # offline; regenerates reports/p3/
+python -m pytest -q tests/test_p3_wct_psa.py
+```
