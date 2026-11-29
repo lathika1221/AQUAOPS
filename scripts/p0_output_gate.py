@@ -35,18 +35,22 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONTRACT = ROOT / "experiments" / "p0_output_contract.json"
 PLACEHOLDER_NAMES = {".gitkeep"}  # empty directory markers, not outputs
 MAX_EXAMPLES = 5
+# identical / match_with_volatile / checked hold on any machine. within_cpu_contract and
+# structure_only can only occur when the run's environment differs from the documented baseline
+# environment (see the contract's "baseline_environment" and docs/P0_REPRODUCIBILITY.md).
+OK_STATUSES = ("identical", "match_with_volatile", "checked", "within_cpu_contract", "structure_only")
 
 
 @dataclass
 class Result:
     path: str
     rule: str
-    status: str  # "identical", "match_with_volatile", "checked", "missing", "unexpected", "deleted", "different", "unclassified"
+    status: str  # one of OK_STATUSES, or "missing", "unexpected", "deleted", "different", "unclassified"
     details: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
-        return self.status in ("identical", "match_with_volatile", "checked")
+        return self.status in OK_STATUSES
 
 
 # --------------------------------------------------------------------------------- helpers
@@ -85,15 +89,24 @@ def _is_number(s: str) -> bool:
     return True
 
 
+def _is_float_text(s: str) -> bool:
+    """A value written as a float (with a decimal point or exponent), not an integer count."""
+    return any(ch in s for ch in ".eE") or s.lower() in ("nan", "inf", "-inf")
+
+
 def _parse_csv(data: bytes) -> list[list[str]]:
     return list(csv.reader(io.StringIO(data.decode("utf-8"), newline="")))
 
 
 # --------------------------------------------------------------------------------- rules
-def compare_csv_strict(expected: bytes, actual: bytes) -> list[str]:
-    """Empty list when byte-identical; otherwise a structured description of every kind of difference."""
+def compare_csv_strict(expected: bytes, actual: bytes, cpu_contract: dict[str, Any] | None = None,
+                       notes: list[str] | None = None) -> list[str]:
+    """Empty list when byte-identical (or, with ``cpu_contract``, when the only differences are in its
+    listed float columns and within its ``max_rel``; those are appended to ``notes``). Otherwise a
+    structured description of every kind of difference."""
     if expected == actual:
         return []
+    allowed = set(cpu_contract["columns"]) if cpu_contract else set()
     problems: list[str] = []
     try:
         e_rows, a_rows = _parse_csv(expected), _parse_csv(actual)
@@ -132,19 +145,26 @@ def compare_csv_strict(expected: bytes, actual: bytes) -> list[str]:
             continue
         ex = ", ".join(f"row {i + 1}: {a_col[i]!r} != {e_col[i]!r}" for i in diffs[:MAX_EXAMPLES])
         if e_numeric and a_numeric:
-            abs_d, rel_d, nan_mismatch = 0.0, 0.0, 0
+            abs_d, rel_d, nan_mismatch, int_changed = 0.0, 0.0, 0, 0
             for i in diffs:
                 a, b = (float(a_col[i]) if a_col[i] != "" else math.nan), (float(e_col[i]) if e_col[i] != "" else math.nan)
                 if math.isnan(a) or math.isnan(b):
-                    nan_mismatch += int(math.isnan(a) != math.isnan(b))
+                    nan_mismatch += 1
                     continue
+                int_changed += int(not _is_float_text(a_col[i]) or not _is_float_text(e_col[i]))
                 abs_d = max(abs_d, abs(a - b))
                 rel_d = max(rel_d, abs(a - b) / abs(b) if b != 0 else math.inf)
-            problems.append(f"numeric: column {c!r} {len(diffs)} cell(s) differ, max_abs={abs_d:.6g}, "
-                            f"max_rel={rel_d:.6g}, missing/NaN mismatches={nan_mismatch}; {ex}")
+            msg = (f"numeric: column {c!r} {len(diffs)} cell(s) differ, max_abs={abs_d:.6g}, "
+                   f"max_rel={rel_d:.6g}, missing/NaN mismatches={nan_mismatch}; {ex}")
+            if (c in allowed and cpu_contract and nan_mismatch == 0 and int_changed == 0
+                    and rel_d <= float(cpu_contract["max_rel"])):
+                if notes is not None:
+                    notes.append(f"within CPU contract (max_rel {cpu_contract['max_rel']}): {msg}")
+            else:
+                problems.append(msg)
         else:
             problems.append(f"text: column {c!r} {len(diffs)} cell(s) differ; {ex}")
-    if not problems:
+    if not problems and not (notes and cpu_contract):
         # all parsed cells equal, bytes not: quoting, line endings, trailing newline or BOM changed
         problems.append("formatting: parsed cells identical but bytes differ (quoting, line endings, BOM or trailing newline)")
     return problems
@@ -265,10 +285,101 @@ def check_uncommitted_csv_gz(actual: bytes, spec: dict[str, Any]) -> list[str]:
     return problems
 
 
+# --------------------------------------------------------------------------------- environment
+def detect_run_environment() -> dict[str, Any]:
+    """Numerics and rendering environment of this interpreter (run the gate where the experiment ran)."""
+    env: dict[str, Any] = {}
+    try:
+        from numpy._core._multiarray_umath import __cpu_dispatch__, __cpu_features__
+        env["numpy_simd"] = [k for k in __cpu_dispatch__ if __cpu_features__.get(k)]
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import numpy  # noqa: F401  (loads numpy's OpenBLAS)
+        import scipy.linalg  # noqa: F401  (loads scipy's OpenBLAS)
+        import threadpoolctl
+        env["blas_architectures"] = sorted({str(i.get("architecture")) for i in threadpoolctl.threadpool_info()
+                                            if i.get("user_api") == "blas"})
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import matplotlib
+        env["matplotlib_rc_non_default"] = {k: v for k, v in matplotlib.rcParams.items()
+                                            if k != "backend" and matplotlib.rcParamsDefault.get(k) != v}
+    except Exception:  # noqa: BLE001
+        pass
+    return env
+
+
+def environment_differences(run_env: dict[str, Any] | None, baseline: dict[str, Any]) -> dict[str, list[str]]:
+    """Which documented baseline properties this run lacks: {"compute": [...], "render": [...]}.
+
+    ``run_env=None`` (environment unknown) is treated as the baseline, so nothing is relaxed."""
+    out: dict[str, list[str]] = {"compute": [], "render": []}
+    if run_env is None:
+        return out
+    simd = run_env.get("numpy_simd")
+    for feat in baseline.get("numpy_simd_includes", []):
+        if simd is None or feat not in simd:
+            out["compute"].append(f"numpy SIMD dispatch lacks {feat} (run: {simd})")
+    archs = run_env.get("blas_architectures")
+    want = baseline.get("blas_architecture")
+    if want and archs != [want]:
+        out["compute"].append(f"OpenBLAS kernel architecture {archs} != baseline {want!r}")
+    rc = run_env.get("matplotlib_rc_non_default")
+    want_rc = baseline.get("matplotlib_rc_non_default")
+    if want_rc is not None and rc != want_rc:
+        out["render"].append(f"matplotlib non-default rcParams {rc} != baseline {want_rc}")
+    return out
+
+
+def _png_header(data: bytes) -> tuple[bytes, list[tuple[bytes, bytes]]] | None:
+    """(IHDR payload, [(type, payload) of ancillary non-IDAT chunks]) or None if not a PNG."""
+    import struct
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return None
+    i, ihdr, other = 8, b"", []
+    while i + 8 <= len(data):
+        (n,), typ = struct.unpack(">I", data[i:i + 4]), data[i + 4:i + 8]
+        body = data[i + 8:i + 8 + n]
+        if typ == b"IHDR":
+            ihdr = body
+        elif typ not in (b"IDAT", b"IEND"):
+            other.append((typ, body))
+        i += 12 + n
+    return ihdr, other
+
+
+def compare_png_render_sensitive(expected: bytes, actual: bytes, env_diff: dict[str, list[str]]) -> tuple[str, list[str]]:
+    """Byte-strict in the baseline environment; otherwise structure only (dimensions, colour type, metadata)."""
+    if expected == actual:
+        return "identical", []
+    if not env_diff["render"] and not env_diff["compute"]:
+        return "different", compare_bytes_strict(expected, actual)
+    he, ha = _png_header(expected), _png_header(actual)
+    if he is None or ha is None:
+        return "different", ["not a PNG file"]
+    problems = []
+    if ha[0] != he[0]:
+        problems.append(f"PNG header (width, height, bit depth, colour type) differs: {ha[0].hex()} != {he[0].hex()}")
+    if ha[1] != he[1]:
+        problems.append(f"PNG metadata chunks differ: {ha[1]} != {he[1]}")
+    if problems:
+        return "different", problems
+    why = env_diff["render"] + env_diff["compute"]
+    return "structure_only", ["pixels not compared: environment differs from the baseline that rendered the committed "
+                              "figure (" + "; ".join(why) + ")"] + _image_diagnostics(expected, actual)
+
+
 # --------------------------------------------------------------------------------- gate
-def compare_trees(expected: Path, actual: Path, contract: dict[str, Any]) -> list[Result]:
+def compare_trees(expected: Path, actual: Path, contract: dict[str, Any],
+                  run_env: dict[str, Any] | None = None) -> list[Result]:
+    """``run_env`` is the environment the experiment ran in (``detect_run_environment()``); None
+    means unknown and keeps every rule at its strictest."""
     expected, actual = Path(expected), Path(actual)
     rules = contract_paths(contract)
+    env_diff = environment_differences(run_env, contract.get("baseline_environment", {}))
+    cpu_columns = contract.get("cpu_sensitive_columns", {})
     exp_files, act_files = scan(expected, contract["scan_dirs"]), scan(actual, contract["scan_dirs"])
     results: list[Result] = []
 
@@ -295,8 +406,18 @@ def compare_trees(expected: Path, actual: Path, contract: dict[str, Any]) -> lis
             continue
         e = ef.read_bytes()
         if rule == "csv_strict":
-            probs = compare_csv_strict(e, a)
-            results.append(Result(path, rule, "different" if probs else "identical", probs))
+            cc = cpu_columns.get(path) if env_diff["compute"] else None
+            notes: list[str] = []
+            probs = compare_csv_strict(e, a, cc, notes)
+            if probs:
+                results.append(Result(path, rule, "different", probs))
+            elif notes:
+                results.append(Result(path, rule, "within_cpu_contract", ["; ".join(env_diff["compute"])] + notes))
+            else:
+                results.append(Result(path, rule, "identical", []))
+        elif rule == "png_render_sensitive":
+            status, probs = compare_png_render_sensitive(e, a, env_diff)
+            results.append(Result(path, rule, status, probs))
         elif rule == "bytes_strict":
             probs = compare_bytes_strict(e, a)
             results.append(Result(path, rule, "different" if probs else "identical", probs))
@@ -331,11 +452,26 @@ def summarise(results: list[Result]) -> dict[str, Any]:
 
 
 def render_markdown(summary: dict[str, Any]) -> str:
+    c = summary["counts"]
+    relaxed = c.get("within_cpu_contract", 0) + c.get("structure_only", 0)
+    if not summary["passed"]:
+        verdict = "FAIL"
+    elif relaxed:
+        verdict = (f"PASS under the documented platform contract ({c.get('within_cpu_contract', 0)} table(s) within "
+                   f"the CPU contract, {c.get('structure_only', 0)} figure(s) structure-only)")
+    else:
+        verdict = "PASS (strict)"
     lines = ["# P0 reproducibility gate", "",
-             f"**Result: {'PASS' if summary['passed'] else 'FAIL'}**. "
+             f"**Result: {verdict}**. "
              f"{summary['n_csv_tables_identical']}/{summary['n_csv_tables_expected']} CSV tables byte-identical; "
-             f"{summary['n_outputs']} outputs checked; counts {summary['counts']}.", "",
-             "| status | rule | path | details |", "|---|---|---|---|"]
+             f"{summary['n_outputs']} outputs checked; counts {c}.", ""]
+    diffs = summary.get("environment_differences") or {}
+    for kind in ("compute", "render"):
+        for d in diffs.get(kind, []):
+            lines.append(f"* Environment differs from baseline ({kind}): {d}")
+    if any(diffs.get(k) for k in ("compute", "render")):
+        lines.append("")
+    lines += ["| status | rule | path | details |", "|---|---|---|---|"]
     for r in sorted(summary["results"], key=lambda r: (r["status"] in ("identical", "match_with_volatile", "checked"), r["path"])):
         det = "; ".join(r["details"]).replace("|", "\\|")
         lines.append(f"| {r['status']} | {r['rule']} | `{r['path']}` | {det} |")
@@ -373,13 +509,18 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--contract", type=Path, default=DEFAULT_CONTRACT)
     c.add_argument("--summary-json", type=Path)
     c.add_argument("--summary-md", type=Path)
+    c.add_argument("--assume-baseline-environment", action="store_true",
+                   help="do not detect the environment: apply every rule at its strictest (no CPU or render contract)")
     args = ap.parse_args(argv)
     contract = load_contract(args.contract)
     if args.cmd == "snapshot":
         copied = snapshot(args.ref, args.out, contract)
         print(f"snapshot of {len(copied)} committed files at {args.ref} -> {args.out}")
         return 0
-    summary = summarise(compare_trees(args.expected, args.actual, contract))
+    run_env = None if args.assume_baseline_environment else detect_run_environment()
+    summary = summarise(compare_trees(args.expected, args.actual, contract, run_env))
+    summary["run_environment"] = run_env
+    summary["environment_differences"] = environment_differences(run_env, contract.get("baseline_environment", {}))
     md = render_markdown(summary)
     for p, txt in ((args.summary_json, json.dumps(summary, indent=2)), (args.summary_md, md)):
         if p:
