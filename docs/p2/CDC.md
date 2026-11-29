@@ -67,8 +67,9 @@ in `envs/dev`:
   account stack writes. It passes only if the policy is valid JSON, has at least one Allow
   statement, and **every** Allow statement has `Principal` exactly
   `{"Service": "dms.amazonaws.com"}` (no `*`, AWS, Federated or extra service principal,
-  no `NotPrincipal`), `Action` `sts:AssumeRole` (no wildcard or `NotAction`;
-  `sts:TagSession` tolerated) and `Condition.StringEquals."aws:SourceAccount"` equal to
+  no `NotPrincipal`), `Action` exactly `sts:AssumeRole` (no wildcard, no `NotAction`,
+  and no other action: `sts:TagSession` is rejected, because the DMS user guide's trust
+  policies for these roles grant `sts:AssumeRole` only) and `Condition.StringEquals."aws:SourceAccount"` equal to
   the current account id from `aws_caller_identity` (`StringLike`, another account or a
   malformed `Condition` fail). Statement and values may be single items or lists; Deny
   statements are allowed. A failure stops the plan with the reasons, per role.

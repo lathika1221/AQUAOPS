@@ -42,9 +42,21 @@ block contains no credentials; Terraform takes them from the AWS profile or SSO 
    `us-east-1`, with versioning (to recover an earlier state), default encryption,
    Block Public Access, and a bucket policy that limits access to the people who run
    Terraform. One bucket can hold both keys.
-3. Terraform >= 1.11 for `use_lockfile` (experimental in 1.10; CI and local runs use 1.17.2). The caller
-   needs `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on the key and its `.tflock`
-   object, and `s3:ListBucket` on the bucket.
+3. Terraform >= 1.11 for `use_lockfile` (experimental in 1.10; CI and local runs use 1.17.2).
+4. Least-privilege S3 permissions for whoever runs Terraform on a root (account stack
+   shown; for `envs/dev` use the `aquaops/dev/` key):
+
+   | Action | Resource | Why |
+   |---|---|---|
+   | `s3:ListBucket` | `arn:aws:s3:::<state-bucket>` (optionally limited with an `s3:prefix` condition to the key) | the backend checks whether the state exists |
+   | `s3:GetObject`, `s3:PutObject` | `arn:aws:s3:::<state-bucket>/aquaops/account/terraform.tfstate` | read and write the state |
+   | `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` | `arn:aws:s3:::<state-bucket>/aquaops/account/terraform.tfstate.tflock` | take, inspect and release the lock |
+
+   Do **not** grant `s3:DeleteObject` on the state object itself: Terraform does not need
+   it to plan, apply or destroy (only to delete a workspace, which this project does not use), and without it nobody running Terraform can delete the
+   state. With bucket versioning on, an overwritten state can still be recovered from an
+   earlier version. Removing a state file entirely is an administrator's action, outside
+   Terraform.
 
 ## Safe initialisation
 

@@ -1,5 +1,18 @@
 name: tests
-on: [push, pull_request]
+on:
+  # Pull requests (any target) and main are validated. Feature-branch pushes are not run a
+  # second time on push when a PR already runs the same jobs on pull_request; a branch
+  # without a PR can still be checked with "Run workflow" (workflow_dispatch).
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  # One run per PR (or ref); a newer push to the same PR cancels the superseded run.
+  # Runs on main are never cancelled.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   pytest:
     runs-on: ubuntu-latest

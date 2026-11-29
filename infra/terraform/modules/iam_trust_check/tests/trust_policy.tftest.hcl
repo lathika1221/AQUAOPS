@@ -27,6 +27,22 @@ run "correct_policy_passes" {
   }
 }
 
+run "aws_documented_key_casing_passes" {
+  command = plan
+  variables {
+    # The DMS user guide writes the key as "AWS:SourceAccount"; condition keys are case-insensitive.
+    policy_json = jsonencode({
+      Version = "2012-10-17"
+      Statement = [{ Effect = "Allow", Principal = { Service = "dms.amazonaws.com" }, Action = "sts:AssumeRole",
+      Condition = { StringEquals = { "AWS:SourceAccount" = "123456789012" } } }]
+    })
+  }
+  assert {
+    condition     = output.valid
+    error_message = join("; ", output.errors)
+  }
+}
+
 run "correct_policy_in_list_and_single_object_forms_passes" {
   command = plan
   variables {
@@ -160,8 +176,25 @@ run "missing_assume_role_action_fails" {
     })
   }
   assert {
-    condition     = !output.valid && anytrue([for e in output.errors : strcontains(e, "must allow sts:AssumeRole")])
+    condition     = !output.valid && anytrue([for e in output.errors : strcontains(e, "must allow sts:AssumeRole and no other action")])
     error_message = "missing AssumeRole not reported: ${join("; ", output.errors)}"
+  }
+}
+
+run "tag_session_alongside_assume_role_fails" {
+  command = plan
+  variables {
+    # The DMS user guide's trust policies grant sts:AssumeRole only; session tagging is not
+    # part of the DMS service-role contract, so it is rejected rather than tolerated.
+    policy_json = jsonencode({
+      Version = "2012-10-17"
+      Statement = [{ Effect = "Allow", Principal = { Service = "dms.amazonaws.com" }, Action = ["sts:AssumeRole", "sts:TagSession"],
+      Condition = { StringEquals = { "aws:SourceAccount" = "123456789012" } } }]
+    })
+  }
+  assert {
+    condition     = !output.valid && anytrue([for e in output.errors : strcontains(e, "must allow sts:AssumeRole and no other action")])
+    error_message = "sts:TagSession was accepted: ${join("; ", output.errors)}"
   }
 }
 

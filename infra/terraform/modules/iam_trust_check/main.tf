@@ -6,8 +6,9 @@
 #
 # A policy passes when it is valid JSON, has at least one Allow statement, and EVERY Allow
 # statement is restricted: Principal is exactly {Service: <service>} (no "*", AWS,
-# Federated or CanonicalUser principal, no NotPrincipal), Action is sts:AssumeRole (no
-# wildcard, no NotAction, sts:TagSession tolerated), and Condition.StringEquals has
+# Federated or CanonicalUser principal, no NotPrincipal), Action is exactly sts:AssumeRole
+# (no wildcard, no NotAction, no other action such as sts:TagSession: the AWS DMS trust
+# policies in the DMS user guide grant sts:AssumeRole only), and Condition.StringEquals has
 # aws:SourceAccount equal to the account id and nothing else. Deny statements only remove
 # access, so they are allowed. IAM element names are case-sensitive; actions, condition
 # operators and keys are compared case-insensitively, as IAM does.
@@ -49,8 +50,7 @@ locals {
   checks = [for n in local.normalised : {
     label        = n.label
     principal_ok = !n.not_principal && n.principal_keys == "Service" && join(",", n.services) == local.service
-    action_ok = (!n.not_action && contains(n.actions, "sts:assumerole") &&
-    alltrue([for a in n.actions : contains(["sts:assumerole", "sts:tagsession"], a)]))
+    action_ok    = !n.not_action && length(n.actions) > 0 && alltrue([for a in n.actions : a == "sts:assumerole"])
     source_account_ok = (n.condition_is_map && length(n.source_accounts) > 0 &&
     alltrue([for v in n.source_accounts : v == local.account_id]))
   }]
@@ -62,7 +62,7 @@ locals {
     local.valid_doc && length(local.allow) == 0 ? ["${var.role_name}: trust policy has no Allow statement"] : [],
     flatten([for c in local.checks : concat(
       c.principal_ok ? [] : ["${var.role_name}: ${c.label} principal must be exactly Service = ${local.service}"],
-      c.action_ok ? [] : ["${var.role_name}: ${c.label} must allow sts:AssumeRole and nothing broader"],
+      c.action_ok ? [] : ["${var.role_name}: ${c.label} must allow sts:AssumeRole and no other action"],
       c.source_account_ok ? [] : ["${var.role_name}: ${c.label} must have Condition StringEquals aws:SourceAccount = ${local.account_id}"],
     )]),
   )
