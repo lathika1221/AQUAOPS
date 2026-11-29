@@ -14,6 +14,11 @@ Redpanda (Kafka API), a stateful streaming version of the P0 physics detector, T
 incident management and a Streamlit dashboard. It monitors and advises only; it never
 controls cooling equipment. See [P1: real-time operations platform](#p1-real-time-operations-platform).
 
+P2 adds an AWS-native data platform design (Kinesis, Lambda, DynamoDB, S3 lake, Glue,
+EMR Serverless, Aurora PostgreSQL, DMS, Redshift Serverless with dbt, Airflow, Terraform).
+**It has not been deployed to AWS**: everything ran against local stand-ins. See
+[P2: AWS data platform](#p2-aws-data-platform).
+
 ## Quick start
 
 ```bash
@@ -84,3 +89,49 @@ make test-integration                                                           
 
 P1 code lives in `src/aquaops_stream/` and reuses the P0 packages through `src/aquaops_stream/p0.py`;
 nothing from P0 is duplicated or modified.
+
+## P2: AWS data platform
+
+**Status: designed, implemented and tested locally; not deployed.** No AWS account was
+available, so no AWS service has run. [`docs/p2/STATUS.md`](docs/p2/STATUS.md) lists, per
+service, what ran locally and what exists only as Terraform.
+
+| Path | Contents |
+|---|---|
+| `src/aquaops_aws/` | Kinesis producer, Lambda handlers, DynamoDB state, lake layout, Spark jobs (Glue ETL, CDC apply, EMR backfill), CDC emulator/apply/reconcile, warehouse loader and benchmark, pipeline steps |
+| `airflow/dags/` | the pipeline DAG (local and AWS targets) |
+| `dbt/aquaops_warehouse/` | staging, intermediate and mart models with tests and freshness |
+| `db/aurora/migrations/` | operational schema (advisory-only), audit trail, human-only actions |
+| `infra/terraform/` | modules per service, `envs/dev`, and `account` (account-wide DMS roles, separate state); hourly-billed services are off by default |
+| `infra/glue/`, `infra/redshift/` | generated catalog tables and DQDL; Spectrum external schemas |
+| `docker/lambda.Dockerfile`, `docker/emr.Dockerfile`, `docker/airflow.Dockerfile`, `compose.p2.yaml` | images and the local Airflow stack |
+| `docs/p2/` | STATUS, ARCHITECTURE, SPARK, CDC, ORCHESTRATION, COST, TEARDOWN, TESTING, TERRAFORM_STATE |
+| `reports/p2/` | local run reports, Terraform plan summaries, cost estimate |
+
+```bash
+pip install -r requirements-p2.txt          # + Java 17; dbt in its own venv: requirements-p2-dbt.txt
+make p2-test                                # P2 tests (PostgreSQL 16 with wal_level=logical on :55433)
+make p2-compose-test                        # full DAG inside Docker Compose
+make p2-tf-validate                         # terraform fmt + validate
+python scripts/p2_cost_estimate.py          # estimate from the committed AWS price snapshot
+```
+
+Deploying needs explicit approval of the account, region, resource list, the estimate in
+[`docs/p2/COST.md`](docs/p2/COST.md) (about $2 per test run; $12 to $51 a month if left
+idle, depending on flags; Free Tier not assumed) and the
+[teardown plan](docs/p2/TEARDOWN.md).
+
+## P3: external data validation
+
+**P3.1 (data acquisition and audit only; nothing calibrated).** The real, CC BY 4.0
+steady-state dataset of the Plataforma Solar de Almería wet cooling tower pilot plant
+(Zenodo [10.5281/zenodo.10806201](https://doi.org/10.5281/zenodo.10806201), v1.0.0) is fetched,
+checksum-verified and audited for whether it can test P0 tower physics. It describes one
+~0.2 MWth pilot tower, not a data centre, and cannot validate P1 streaming, leak detection or
+fault classification. See [`docs/p3/EXTERNAL_DATASETS.md`](docs/p3/EXTERNAL_DATASETS.md).
+
+```bash
+python scripts/fetch_wct_psa.py      # needs zenodo.org; idempotent, MD5-verified (or run the fetch-wct-psa workflow)
+python scripts/audit_wct_psa.py      # offline; regenerates reports/p3/
+python -m pytest -q tests/test_p3_wct_psa.py
+```

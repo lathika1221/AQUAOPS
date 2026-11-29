@@ -1,0 +1,98 @@
+{
+  "columns": [
+    {
+      "Name": "event_id",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "event_time",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "detector_version",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "facility_id",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "anomaly_score",
+      "Type": "double",
+      "Comment": "max |z| of defined components"
+    },
+    {
+      "Name": "calibrated_threshold",
+      "Type": "double",
+      "Comment": ""
+    },
+    {
+      "Name": "anomaly_status",
+      "Type": "string",
+      "Comment": "warming_up|normal|elevated|alarm"
+    },
+    {
+      "Name": "alarm",
+      "Type": "boolean",
+      "Comment": ""
+    },
+    {
+      "Name": "warmup_complete",
+      "Type": "boolean",
+      "Comment": ""
+    },
+    {
+      "Name": "dominant_residual",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "e_hat_kg_h",
+      "Type": "double",
+      "Comment": "modelled evaporation"
+    },
+    {
+      "Name": "d_hat_kg_h",
+      "Type": "double",
+      "Comment": "modelled drift"
+    },
+    {
+      "Name": "data_quality_status",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "score_time",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "synthetic",
+      "Type": "boolean",
+      "Comment": ""
+    }
+  ],
+  "partition_keys": [
+    {
+      "Name": "event_date",
+      "Type": "date",
+      "Comment": ""
+    },
+    {
+      "Name": "site",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "cooling_mode",
+      "Type": "string",
+      "Comment": ""
+    }
+  ],
+  "format": "iceberg",
+  "location": "silver/anomaly_scores/"
+}

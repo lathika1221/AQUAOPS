@@ -1,0 +1,86 @@
+version: 2
+
+models:
+  - name: dim_location
+    description: Real sites whose historical ERA5 weather drives the simulation.
+    columns:
+      - name: location_key
+        tests: [unique, not_null]
+  - name: dim_facility
+    description: Simulated facilities (one per site and dataset variant). synthetic is always true.
+    columns:
+      - name: facility_key
+        tests: [unique, not_null]
+      - name: location_key
+        tests:
+          - relationships:
+              arguments: {to: ref('dim_location'), field: location_key}
+      - name: synthetic
+        tests: [all_true]
+  - name: dim_cooling_mode
+    columns:
+      - name: cooling_mode_key
+        tests: [unique, not_null]
+      - name: control_mode
+        tests:
+          - accepted_values:
+              arguments: {values: ["advisory_only"]}
+  - name: dim_time
+    description: Hourly UTC calendar.
+    columns:
+      - name: time_key
+        tests: [unique, not_null]
+  - name: fct_telemetry
+    description: Grain = one telemetry event (facility cooling system, hour). Incremental (delete+insert on event_id).
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: facility_key
+        tests:
+          - relationships:
+              arguments: {to: ref('dim_facility'), field: facility_key}
+      - name: cooling_mode_key
+        tests:
+          - relationships:
+              arguments: {to: ref('dim_cooling_mode'), field: cooling_mode_key}
+      - name: time_key
+        tests:
+          - relationships:
+              arguments: {to: ref('dim_time'), field: time_key}
+      - name: synthetic
+        tests: [all_true]
+  - name: fct_anomalies
+    description: Grain = one detector score per event and detector version. Incremental.
+    tests:
+      - dbt_utils_free_unique_combination:
+          arguments:
+            columns: ["event_id", "detector_version"]
+    columns:
+      - name: anomaly_status
+        tests:
+          - accepted_values:
+              arguments: {values: ["warming_up", "normal", "elevated", "alarm"]}
+      - name: facility_key
+        tests:
+          - relationships:
+              arguments: {to: ref('dim_facility'), field: facility_key}
+  - name: fct_incidents
+    description: Grain = one incident (current state from the Aurora CDC snapshot). Advisory only.
+    columns:
+      - name: incident_id
+        tests: [unique, not_null]
+      - name: automated_action_taken
+        tests: [all_false]
+      - name: requires_human_approval
+        tests: [all_true]
+      - name: status
+        tests:
+          - accepted_values:
+              arguments: {values: ["open", "cleared_pending_review", "acknowledged", "closed"]}
+  - name: fct_facility_daily
+    description: Grain = facility cooling system and UTC day (from the Glue gold table).
+    columns:
+      - name: completeness_ratio
+        tests:
+          - between:
+              arguments: {min_value: 0, max_value: 1}

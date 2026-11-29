@@ -1,0 +1,90 @@
+{
+  "reconciliation": [
+    {
+      "table": "locations",
+      "source_rows": 3,
+      "target_rows": 3,
+      "missing_in_target": 0,
+      "extra_in_target": 0,
+      "content_mismatch": 0,
+      "sample_missing": [],
+      "sample_mismatch": [],
+      "passed": true
+    },
+    {
+      "table": "facilities",
+      "source_rows": 6,
+      "target_rows": 6,
+      "missing_in_target": 0,
+      "extra_in_target": 0,
+      "content_mismatch": 0,
+      "sample_missing": [],
+      "sample_mismatch": [],
+      "passed": true
+    },
+    {
+      "table": "cooling_systems",
+      "source_rows": 12,
+      "target_rows": 12,
+      "missing_in_target": 0,
+      "extra_in_target": 0,
+      "content_mismatch": 0,
+      "sample_missing": [],
+      "sample_mismatch": [],
+      "passed": true
+    },
+    {
+      "table": "incidents",
+      "source_rows": 11,
+      "target_rows": 11,
+      "missing_in_target": 0,
+      "extra_in_target": 0,
+      "content_mismatch": 0,
+      "sample_missing": [],
+      "sample_mismatch": [],
+      "passed": true
+    },
+    {
+      "table": "incident_actions",
+      "source_rows": 1,
+      "target_rows": 1,
+      "missing_in_target": 0,
+      "extra_in_target": 0,
+      "content_mismatch": 0,
+      "sample_missing": [],
+      "sample_mismatch": [],
+      "passed": true
+    },
+    {
+      "table": "audit_log",
+      "source_rows": 60,
+      "target_rows": 60,
+      "missing_in_target": 0,
+      "extra_in_target": 0,
+      "content_mismatch": 0,
+      "sample_missing": [],
+      "sample_mismatch": [],
+      "passed": true
+    },
+    {
+      "table": "cdc_heartbeat",
+      "source_rows": 1,
+      "target_rows": 1,
+      "missing_in_target": 0,
+      "extra_in_target": 0,
+      "content_mismatch": 0,
+      "sample_missing": [],
+      "sample_mismatch": [],
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "emulator_lag": {
+    "samples": 5,
+    "min_s": 0.22,
+    "p50_s": 0.642,
+    "p95_s": 1.048,
+    "max_s": 1.048
+  },
+  "lag_note": "emulator polling delay, NOT AWS DMS replication lag"
+}

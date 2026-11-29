@@ -1,0 +1,116 @@
+{
+  "note": "ESTIMATE from public on-demand prices and assumed usage; Free Tier not applied; not measured on AWS",
+  "price_publication_dates": {
+    "AmazonKinesis": "2026-11-25T15:02:23Z",
+    "AWSLambda": "2026-11-25T20:57:55Z",
+    "AmazonDynamoDB": "2026-11-25T15:02:09Z",
+    "AmazonS3": "2026-11-27T22:33:27Z",
+    "AWSGlue": "2026-11-25T15:01:50Z",
+    "ElasticMapReduce": "2026-11-25T21:44:11Z",
+    "AmazonRDS": "2026-11-27T00:38:42Z",
+    "AWSDatabaseMigrationSvc": "2026-11-25T15:02:25Z",
+    "AmazonRedshift": "2026-11-25T15:01:52Z",
+    "AWSSecretsManager": "2026-11-25T15:01:45Z",
+    "AmazonVPC": "2026-11-25T05:52:56Z",
+    "AmazonCloudWatch": "2026-11-25T15:02:40Z",
+    "AmazonECR": "2026-11-27T15:28:12Z"
+  },
+  "assumptions": {
+    "run": {
+      "window_hours": 4.0,
+      "events": 8928,
+      "event_kb": 1.0,
+      "lambda_invocations": 40,
+      "lambda_seconds_each": 3.0,
+      "lambda_gb": {
+        "raw-archiver": 0.5,
+        "stream-processor": 1.0
+      },
+      "ddb_writes": 26784,
+      "ddb_reads": 17856,
+      "glue_runs": [
+        [
+          "telemetry-etl",
+          2,
+          0.25
+        ],
+        [
+          "cdc-apply",
+          2,
+          0.17
+        ],
+        [
+          "crawler",
+          1,
+          0.17
+        ]
+      ],
+      "emr": {
+        "driver_vcpu": 2,
+        "driver_gb": 4,
+        "executors": 4,
+        "exec_vcpu": 4,
+        "exec_gb": 8,
+        "disk_gb_per_worker": 20,
+        "hours": 0.25
+      },
+      "aurora_acu_avg": 1.0,
+      "aurora_storage_gb": 1.0,
+      "redshift_active_minutes": 10.0,
+      "s3_puts": 3000,
+      "s3_gets": 10000,
+      "s3_gb": 0.5,
+      "log_gb": 0.2
+    },
+    "idle": {
+      "s3_gb": 0.5,
+      "ddb_gb": 0.05,
+      "ecr_gb": 2.4,
+      "alarms": 10,
+      "secrets_if_aurora_and_redshift": 2,
+      "aurora_storage_gb": 1.0,
+      "redshift_storage_gb": 0.2,
+      "dms_storage_gb": 20,
+      "az_count": 3
+    }
+  },
+  "per_test_run_usd": {
+    "kinesis (1 shard, window)": 0.0601,
+    "lambda (2 consumers)": 0.0015,
+    "dynamodb (on-demand requests)": 0.019,
+    "glue (ETL, CDC apply, crawler)": 0.4444,
+    "emr serverless (backfill)": 0.2916,
+    "aurora serverless v2 (window)": 0.48,
+    "dms t3.micro (window)": 0.0744,
+    "redshift serverless (8 RPU)": 0.5,
+    "vpc interface endpoint (3 AZ, window)": 0.12,
+    "s3 requests": 0.019,
+    "cloudwatch logs ingest": 0.1
+  },
+  "per_test_run_total_usd": 2.11,
+  "idle_month_hourly_billed_usd": {
+    "kinesis stream (1 provisioned shard)": 10.95,
+    "dms replication instance (t3.micro) + 20 GB": 15.878,
+    "secrets manager interface endpoint (3 AZ)": 21.9
+  },
+  "idle_month_storage_usd": {
+    "s3 lake/artifacts/logs": 0.0115,
+    "dynamodb storage": 0.0125,
+    "ecr images (lambda + emr)": 0.24,
+    "cloudwatch alarms": 1.0,
+    "aurora storage (paused cluster)": 0.1,
+    "redshift managed storage": 0.0048,
+    "secrets (aurora + redshift admin)": 0.8
+  },
+  "idle_month_total_usd_all_flags_on": 50.9,
+  "idle_month_total_usd_defaults": 12.21,
+  "not_billed_when_idle": [
+    "Lambda",
+    "Glue jobs and crawlers",
+    "EMR Serverless (no pre-initialized capacity, auto-stop 5 min)",
+    "Redshift Serverless compute (storage still bills)",
+    "DynamoDB on-demand requests",
+    "S3 gateway endpoint",
+    "Aurora compute while auto-paused (storage still bills)"
+  ]
+}

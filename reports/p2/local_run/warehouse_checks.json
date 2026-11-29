@@ -1,0 +1,61 @@
+{
+  "counts": {
+    "lake_silver.telemetry": 17856,
+    "marts.fct_telemetry": 17856,
+    "lake_silver.anomaly_scores": 8928,
+    "marts.fct_anomalies": 8928,
+    "lake_silver.ops_incidents(live)": 11,
+    "marts.fct_incidents": 11,
+    "marts.fct_incidents.automated_action_taken": 0
+  },
+  "checks": {
+    "telemetry_counts_match": true,
+    "score_counts_match": true,
+    "incident_counts_match": true,
+    "no_automated_actions": true
+  },
+  "passed": true,
+  "benchmark_engine": "PostgreSQL 16 local (NOT Redshift)",
+  "benchmark": [
+    {
+      "query": "q1_monthly_water_intensity",
+      "rows": 6,
+      "runs": 5,
+      "min_ms": 0.67,
+      "p50_ms": 0.79,
+      "max_ms": 0.98
+    },
+    {
+      "query": "q2_alarm_rate_by_hour_of_day",
+      "rows": 144,
+      "runs": 5,
+      "min_ms": 26.52,
+      "p50_ms": 27.48,
+      "max_ms": 31.88
+    },
+    {
+      "query": "q3_top_scores_with_context",
+      "rows": 20,
+      "runs": 5,
+      "min_ms": 33.79,
+      "p50_ms": 34.74,
+      "max_ms": 38.95
+    },
+    {
+      "query": "q4_incident_time_to_ack",
+      "rows": 5,
+      "runs": 5,
+      "min_ms": 0.3,
+      "p50_ms": 0.33,
+      "max_ms": 0.49
+    },
+    {
+      "query": "q5_stream_last_day",
+      "rows": 24,
+      "runs": 5,
+      "min_ms": 7.31,
+      "p50_ms": 7.62,
+      "max_ms": 8.15
+    }
+  ]
+}

@@ -232,3 +232,24 @@ benchmarks/results/*.log
 reports/p1/*.log
 # scratch evaluation written by scripts/failure_injection.py (identical to reports/p1 on a passing run)
 reports/p1/fi/
+
+# AQUAOPS P2 local lake, warehouse and tooling outputs
+.p2/
+infra/terraform/**/.terraform/
+infra/terraform/**/*.tfstate*
+infra/terraform/**/*.tfplan
+infra/terraform/**/.terraform.tfstate.lock.info
+!infra/terraform/**/.terraform.lock.hcl
+dbt/aquaops_warehouse/target/
+dbt/aquaops_warehouse/logs/
+dbt/aquaops_warehouse/dbt_packages/
+airflow/logs/
+infra/terraform/**/terraform.tfvars
+infra/terraform/**/backend.tf
+
+# P3: external dataset archives are re-downloadable and checksum-verified
+# (scripts/fetch_wct_psa.py); only the extracted originals and provenance are committed.
+data/raw/external/*/archive/
+# Photos/diagrams from the PSA archive (7.7 MB) are not data; they are verified by
+# manifest.json and restored by scripts/fetch_wct_psa.py.
+data/raw/external/wct_psa/original/*/media/

@@ -1,0 +1,9 @@
+# AQUAOPS P2 (AWS data platform) on top of the P1 pins.
+# Install: pip install -r requirements-p2.txt   (Java 17 is needed for PySpark)
+-r requirements-p1.txt
+boto3==1.44.13
+pyarrow==26.0.1
+pyspark==3.5.8
+setuptools==84.2.1          # PySpark 3.5 still imports distutils on Python 3.12
+moto[server]==5.2.6         # emulator for S3, Kinesis, DynamoDB, Glue Catalog in tests only
+pytest==9.2.0

@@ -1,0 +1,208 @@
+{
+  "columns": [
+    {
+      "Name": "schema_version",
+      "Type": "string",
+      "Comment": "'<major>.<minor>'; consumer accepts major 1"
+    },
+    {
+      "Name": "event_id",
+      "Type": "string",
+      "Comment": "deterministic: sha256(facility_id|cooling_mode|event_time_utc)[:32]"
+    },
+    {
+      "Name": "facility_id",
+      "Type": "string",
+      "Comment": "simulated facility identifier, e.g. sim-chennai-fault_injected"
+    },
+    {
+      "Name": "dataset_variant",
+      "Type": "string",
+      "Comment": "clean | fault_injected (which P0 dataset the replay reads)"
+    },
+    {
+      "Name": "event_time_utc",
+      "Type": "string",
+      "Comment": "measurement hour, ISO-8601 with offset, must be UTC and hour-aligned"
+    },
+    {
+      "Name": "ingestion_time_utc",
+      "Type": "string",
+      "Comment": "time the producer published the event"
+    },
+    {
+      "Name": "replay_id",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "sequence_no",
+      "Type": "bigint",
+      "Comment": "row index in the source dataset"
+    },
+    {
+      "Name": "synthetic",
+      "Type": "boolean",
+      "Comment": "must be true: every event in this repository is simulated"
+    },
+    {
+      "Name": "weather_source",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "weather_model",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "p_it_kw",
+      "Type": "double",
+      "Comment": "measured IT electrical power"
+    },
+    {
+      "Name": "makeup_kg_h",
+      "Type": "double",
+      "Comment": "measured tower makeup flow (= site withdrawal)"
+    },
+    {
+      "Name": "blowdown_kg_h",
+      "Type": "double",
+      "Comment": "measured blowdown flow (= discharge)"
+    },
+    {
+      "Name": "blowdown_cmd_kg_h",
+      "Type": "double",
+      "Comment": "blowdown controller command (digital output)"
+    },
+    {
+      "Name": "conductivity_us_cm",
+      "Type": "double",
+      "Comment": "measured basin conductivity"
+    },
+    {
+      "Name": "t_db_c",
+      "Type": "double",
+      "Comment": "measured site dry-bulb temperature"
+    },
+    {
+      "Name": "t_wb_c",
+      "Type": "double",
+      "Comment": "measured site wet-bulb temperature"
+    },
+    {
+      "Name": "rh_pct",
+      "Type": "double",
+      "Comment": "measured relative humidity"
+    },
+    {
+      "Name": "t_supply_c",
+      "Type": "double",
+      "Comment": "attainable facility / chilled-water supply temperature"
+    },
+    {
+      "Name": "supply_setpoint_c",
+      "Type": "double",
+      "Comment": "supply temperature setpoint"
+    },
+    {
+      "Name": "supply_shortfall_c",
+      "Type": "double",
+      "Comment": "max(supply - setpoint, 0)"
+    },
+    {
+      "Name": "thermal_feasible",
+      "Type": "boolean",
+      "Comment": "false when the setpoint cannot be met"
+    },
+    {
+      "Name": "q_cooling_kw",
+      "Type": "double",
+      "Comment": "kW"
+    },
+    {
+      "Name": "cop",
+      "Type": "double",
+      "Comment": "chiller COP (null in warm-water mode)"
+    },
+    {
+      "Name": "w_compressor_kw",
+      "Type": "double",
+      "Comment": "kW"
+    },
+    {
+      "Name": "p_chw_pump_kw",
+      "Type": "double",
+      "Comment": "kW"
+    },
+    {
+      "Name": "p_cw_pump_kw",
+      "Type": "double",
+      "Comment": "kW"
+    },
+    {
+      "Name": "p_tower_fan_kw",
+      "Type": "double",
+      "Comment": "kW"
+    },
+    {
+      "Name": "p_dry_fan_kw",
+      "Type": "double",
+      "Comment": "kW"
+    },
+    {
+      "Name": "cooling_power_kw",
+      "Type": "double",
+      "Comment": "sum of compressor, pump and fan power (cooling energy proxy)"
+    },
+    {
+      "Name": "event_time",
+      "Type": "timestamp",
+      "Comment": "event hour (UTC)"
+    },
+    {
+      "Name": "ingestion_time",
+      "Type": "timestamp",
+      "Comment": "producer publish time"
+    },
+    {
+      "Name": "arrival_time",
+      "Type": "timestamp",
+      "Comment": "Kinesis approximate arrival (null for backfill)"
+    },
+    {
+      "Name": "kinesis_shard_id",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "kinesis_sequence_number",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "raw_object",
+      "Type": "string",
+      "Comment": "raw-zone object holding the original record"
+    }
+  ],
+  "partition_keys": [
+    {
+      "Name": "ingest_date",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "site",
+      "Type": "string",
+      "Comment": ""
+    },
+    {
+      "Name": "cooling_mode",
+      "Type": "string",
+      "Comment": ""
+    }
+  ],
+  "format": "parquet",
+  "location": "bronze/telemetry/"
+}
