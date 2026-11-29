@@ -25,6 +25,8 @@ REPORTS = ROOT / "reports" / "p3"
 OUTPUTS = ["wct_psa_fevap_calibration.md", "wct_psa_fevap_calibration_summary.json",
            "wct_psa_fevap_calibration_metrics.csv", "wct_psa_fevap_calibration_predictions.csv",
            "wct_psa_fevap_calibration_bootstrap.csv", "wct_psa_fevap_candidate_params.yaml"]
+BOOTSTRAP_CSV = "wct_psa_fevap_calibration_bootstrap.csv"
+SUMMARY_JSON = "wct_psa_fevap_calibration_summary.json"
 
 _spec = importlib.util.spec_from_file_location("calibrate_wct_psa_fevap", ROOT / "scripts" / "calibrate_wct_psa_fevap.py")
 cal_script = importlib.util.module_from_spec(_spec)
@@ -85,6 +87,30 @@ def test_level_only_keeps_slope(p0):
     tamb, b, e = _synthetic(p0, (0.85, 0.006))
     r = cal.fit(tamb, b, e, p0, fixed_slope=0.006)
     assert r.theta == pytest.approx((0.85, 0.006), abs=1e-6)
+
+
+def _bootstrap_fixture(p0, theta=(0.91, 0.009), n_fit=40, n_hold=12, seed=7):
+    """Controlled cohort: noisy evaporation from known parameters, some rows above the clip."""
+    rng = np.random.default_rng(seed)
+    n = n_fit + n_hold
+    tamb = rng.uniform(10, 38, n)
+    b = _frame(tamb, rng.uniform(60, 200, n), rng.uniform(30, 40, n), p0)
+    b["e_meas_kg_h"] = cal.predict_e(np.array(theta), tamb, b, p0) + rng.normal(0, 3.0, n)
+    fit_rows = np.arange(n) < n_fit
+    c = pd.DataFrame({"Tamb": tamb, "in_exp2_dev": fit_rows, "rated_flow": True, "in_exp3_holdout": ~fit_rows})
+    return c, b
+
+
+def test_bootstrap_same_seed_is_bit_identical_in_one_run(p0):
+    c, b = _bootstrap_fixture(p0)
+    point = cal.fit_from_cohort(c, b, p0)
+    a1 = cal.bootstrap(c, b, p0, point, n=60, seed=cal.BOOTSTRAP_SEED)
+    a2 = cal.bootstrap(c, b, p0, point, n=60, seed=cal.BOOTSTRAP_SEED)
+    pd.testing.assert_frame_equal(a1, a2, check_exact=True)
+    assert a1["draw"].tolist() == list(range(60)) and np.isfinite(a1.to_numpy(float)).all()
+    other = cal.bootstrap(c, b, p0, point, n=60, seed=cal.BOOTSTRAP_SEED + 1)
+    assert not other[list(cal.PARAMS)].equals(a1[list(cal.PARAMS)])      # the seed drives the resampling
+    assert np.median(a1.f_evap_ref) == pytest.approx(0.91, abs=0.01)     # draws centre on the true level
 
 
 def test_paired_bootstrap_identical_models_is_zero():
@@ -175,4 +201,114 @@ def test_outputs_reproducible_and_p0_config_untouched(tmp_path):
     assert hashlib.sha256(CONFIG.read_bytes()).hexdigest() == before == bm.P0_CONFIG_SHA256
     assert sorted(p.name for p in tmp_path.iterdir()) == sorted(OUTPUTS)
     for n in OUTPUTS:
+        if n == BOOTSTRAP_CSV:
+            continue    # raw refits: not compared row by row across machines, checked below instead
         assert_same_report(tmp_path / n, REPORTS / n)   # numbers: at most one unit in the last written digit
+    _check_bootstrap_draws(tmp_path / BOOTSTRAP_CSV, tmp_path / SUMMARY_JSON, REPORTS / BOOTSTRAP_CSV)
+
+
+# Reproducibility contract for the raw bootstrap draws (wct_psa_fevap_calibration_bootstrap.csv).
+#
+# Each draw refits the two parameters on a resampled fit set. In some draws the least-squares
+# minimum lies on the kink where one fit row reaches P0's upper clip f_evap_max = 0.95. The loss is
+# not differentiable there, and scipy's "trf" solver stops at its evaluation limit (status 0, nfev
+# 200) without meeting its tolerances: 171 of 2000 draws have at least one such start, and in 7
+# draws all three starts end this way. Observed: the bootstrap indices are identical, repeated runs
+# on one machine are bit-identical, and the same commit with the same pinned library versions gave
+# different stopping values on two GitHub runners (PR #8 head passed; on its merge commit draws 117
+# and 1224 moved by about 3e-6 in f_evap_ref). A plausible explanation, not isolated: OpenBLAS is
+# built with DYNAMIC_ARCH and picks kernels per CPU, and an unconverged run's stopping point is
+# sensitive to such rounding. The runner CPUs were not captured.
+#
+# The raw draws are therefore not compared with another machine's committed draws. Instead the
+# test checks what must hold on every machine: the schema, the draw count and indexes, finite
+# values inside the fit bounds, and that the summary statistics written to the summary JSON are
+# exactly what the generated draws give. The summary JSON itself (bootstrap intervals, medians,
+# standard deviations), the markdown report and the candidate YAML stay under the strict
+# cross-machine comparison above, so a change of reported precision in any bootstrap result
+# still fails. Same-seed repeatability on one machine is tested with a fixture below.
+#
+# Tolerances below come from rounding only: the CSV and the JSON both round to 6 decimals, so a
+# statistic recomputed from the CSV can differ from the JSON value by at most 5e-7 + 5e-7.
+_ROUND_TOL = 1e-6 + 1e-12
+# The parameter correlation is not a linear statistic, so the rounding bound above does not carry
+# over. Measured on the committed outputs: |r(CSV) - r(JSON)| = 4.8e-6. Treating the 6-decimal
+# rounding of the 2 x 2000 written parameters as independent uniform errors of +-5e-7, the
+# first-order spread of r is sd 7.7e-6, and 2000 Monte Carlo re-roundings of the committed draws
+# give |dr| median 5.2e-6, 99th percentile 1.9e-5, maximum 2.5e-5. A 1e-5 bound would therefore
+# fail on roughly one machine in five from rounding alone, so it is not used. 3e-5 lies above
+# every Monte Carlo case plus the 5e-7 JSON rounding, and is still 3x tighter than before (1e-4).
+# A real change in the draws or the JSON value larger than that fails.
+_CORR_TOL = 3e-5
+
+
+def _check_bootstrap_draws(csv_path: Path, summary_path: Path, committed_csv: Path) -> None:
+    head = csv_path.read_text(encoding="utf-8").splitlines()[0]
+    assert head == committed_csv.read_text(encoding="utf-8").splitlines()[0]
+    bs = pd.read_csv(csv_path)
+    assert list(bs.columns) == ["draw", *cal.PARAMS, "exp3_bias_kg_h", "exp3_mae_kg_h", "exp3_rmse_kg_h"]
+    assert len(bs) == cal.BOOTSTRAP_N and bs["draw"].tolist() == list(range(cal.BOOTSTRAP_N))
+    assert np.isfinite(bs.drop(columns="draw").to_numpy(float)).all()
+    for k in cal.PARAMS:
+        lo, hi = cal.BOUNDS[k]
+        assert bs[k].between(lo, hi).all(), k
+    assert (bs["exp3_mae_kg_h"] >= 0).all() and (bs["exp3_rmse_kg_h"] >= bs["exp3_mae_kg_h"] - _ROUND_TOL).all()
+
+    s = json.loads(summary_path.read_text())
+    assert s["bootstrap_n"] == cal.BOOTSTRAP_N and s["bootstrap_seed"] == cal.BOOTSTRAP_SEED
+    js = s["fit"]["bootstrap"]
+    for col in ("f_evap_ref", "f_evap_slope_per_c", "exp3_bias_kg_h", "exp3_mae_kg_h", "exp3_rmse_kg_h"):
+        v = bs[col].to_numpy(float)
+        assert js[col]["ci95"] == pytest.approx([np.percentile(v, cal.CI[0]), np.percentile(v, cal.CI[1])],
+                                                abs=_ROUND_TOL), col
+        assert js[col]["median"] == pytest.approx(np.median(v), abs=_ROUND_TOL), col
+        assert js[col]["sd"] == pytest.approx(v.std(ddof=1), abs=_ROUND_TOL), col
+    r = np.corrcoef(bs.f_evap_ref, bs.f_evap_slope_per_c)[0, 1]
+    assert js["param_correlation"] == pytest.approx(r, abs=_CORR_TOL)
+    p0 = bm.load_p0(CONFIG).tower
+    assert js["share_slope_above_p0"] == (bs.f_evap_slope_per_c > p0.f_evap_slope_per_c).mean()
+    assert js["share_ref_above_p0"] == (bs.f_evap_ref > p0.f_evap_ref).mean()
+    # Same definition as scripts/calibrate_wct_psa_fevap.py (share_bound_hit).
+    (r_lo, r_hi), (s_lo, s_hi) = cal.BOUNDS["f_evap_ref"], cal.BOUNDS["f_evap_slope_per_c"]
+    hit = ((bs.f_evap_ref <= r_lo + 1e-6) | (bs.f_evap_ref >= r_hi - 1e-6)
+           | (bs.f_evap_slope_per_c <= s_lo + 1e-6) | (bs.f_evap_slope_per_c >= s_hi - 1e-6))
+    assert js["share_bound_hit"] == pytest.approx(float(hit.mean()), abs=_ROUND_TOL)
+
+
+def test_bootstrap_draw_checks_accept_committed_and_reject_tampering(tmp_path):
+    csv, js = REPORTS / BOOTSTRAP_CSV, REPORTS / SUMMARY_JSON
+    _check_bootstrap_draws(csv, js, csv)                                   # committed outputs are consistent
+    bs = pd.read_csv(csv)
+    bad = tmp_path / BOOTSTRAP_CSV
+    bs.iloc[:-1].to_csv(bad, index=False, float_format="%.6f")             # a draw missing
+    with pytest.raises(AssertionError):
+        _check_bootstrap_draws(bad, js, csv)
+    shifted = bs.copy()
+    shifted["f_evap_ref"] += 0.001                                          # all draws moved: JSON no longer matches
+    shifted.to_csv(bad, index=False, float_format="%.6f")
+    with pytest.raises(AssertionError):
+        _check_bootstrap_draws(bad, js, csv)
+    out = bs.copy()
+    out.loc[5, "f_evap_slope_per_c"] = 0.05                                 # outside the fit bounds
+    out.to_csv(bad, index=False, float_format="%.6f")
+    with pytest.raises(AssertionError):
+        _check_bootstrap_draws(bad, js, csv)
+
+
+@pytest.mark.parametrize("key, value", [
+    ("share_bound_hit", 0.0005),                       # one draw in 2000 wrongly reported at a bound
+    ("param_correlation", None),                       # correlation moved by 1e-4 (filled in below)
+    ("param_correlation_down", None),                  # and by -1e-4
+])
+def test_bootstrap_summary_tampering_is_rejected(tmp_path, key, value):
+    csv, js_path = REPORTS / BOOTSTRAP_CSV, REPORTS / SUMMARY_JSON
+    s = json.loads(js_path.read_text())
+    b = s["fit"]["bootstrap"]
+    if key == "share_bound_hit":
+        b[key] = value
+    else:
+        b["param_correlation"] = round(b["param_correlation"] + (1e-4 if key == "param_correlation" else -1e-4), 6)
+    bad = tmp_path / SUMMARY_JSON
+    bad.write_text(json.dumps(s))
+    with pytest.raises(AssertionError):
+        _check_bootstrap_draws(csv, bad, csv)
