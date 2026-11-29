@@ -68,6 +68,10 @@ jobs:
       - run: terraform -chdir=infra/terraform/envs/dev validate
       - run: terraform -chdir=infra/terraform/account init -backend=false -input=false
       - run: terraform -chdir=infra/terraform/account validate
+      - name: Trust-policy check tests (terraform test, no provider)
+        run: |
+          terraform -chdir=infra/terraform/modules/iam_trust_check init -backend=false -input=false
+          terraform -chdir=infra/terraform/modules/iam_trust_check test
       - name: Plan against a Moto server (wiring check only; nothing is applied, no AWS account)
         run: |
           pip install "moto[server]==5.2.6"
@@ -84,6 +88,11 @@ jobs:
             echo "dev plan with enable_dms passed without dms-cloudwatch-logs-role"; exit 1
           fi
           grep -q "reading IAM Role (dms-cloudwatch-logs-role)" /tmp/neg.txt
+          # ...and when the roles exist but their trust policy lacks aws:SourceAccount
+          if DMS_ACCOUNT_ROLES=unrestricted-trust scripts/p2_tf_plan_offline.sh "${ALL[@]}" > /tmp/neg2.txt 2>&1; then
+            echo "dev plan with enable_dms accepted a trust policy without aws:SourceAccount"; exit 1
+          fi
+          grep -q "trust policy rejected" /tmp/neg2.txt
           # dev with the roles present (defaults, then every flag)
           scripts/p2_tf_plan_offline.sh
           scripts/p2_tf_plan_offline.sh "${ALL[@]}"

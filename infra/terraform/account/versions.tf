@@ -8,7 +8,8 @@ terraform {
   }
 
   # Separate state from every environment (envs/*). Teardown of an environment never
-  # touches this stack. For a shared account, use an S3 backend with its own key.
+  # touches this stack. Local state by default; for real use, copy backend.tf.example to
+  # backend.tf (S3 backend, key aquaops/account/terraform.tfstate) before the first init.
 }
 
 provider "aws" {
