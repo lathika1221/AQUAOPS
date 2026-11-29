@@ -1,0 +1,325 @@
+"""Tests for the P0 reproducibility gate (scripts/p0_output_gate.py).
+
+Each test builds a small expected tree and an actual tree from a miniature contract that
+uses every rule of the real contract, changes one thing, and checks the gate's verdict.
+The real contract is checked against the committed files as well.
+"""
+from __future__ import annotations
+
+import copy
+import gzip
+import importlib.util
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location("p0_output_gate", ROOT / "scripts" / "p0_output_gate.py")
+gate = importlib.util.module_from_spec(_spec)
+assert _spec.loader is not None
+sys.modules["p0_output_gate"] = gate  # dataclasses look the module up by name
+_spec.loader.exec_module(gate)
+
+COMMIT_A, COMMIT_B = "a" * 40, "b" * 40
+CSV = b"site,mode,detector,threshold,detected\nphoenix,chiller_tower,physics_residual,0.123456789,True\ndublin,warm_water,static_threshold,2.5,False\n"
+META = {"config": "experiments/p0.yaml", "git_commit": COMMIT_A, "quick": False, "seed": 20261130,
+        "runtime_s": 412.0, "python": "3.13.18", "weather": {"phoenix": {"model": "era5"}}}
+RESULTS = ("# AQUAOPS P0 results\n\n* Git commit: `{c}`; seed 20261130; quick mode: False; runtime {r} s.\n"
+           "* MDL phoenix 12.5 L/h.\n")
+GZ_HEADER = ["site", "leak_lph", "detected"]
+
+CONTRACT = {
+    "scan_dirs": ["reports", "reports/figures", "data/processed"],
+    "outputs": {
+        "csv_strict": ["reports/table.csv", "data/processed/events.csv"],
+        "bytes_strict": ["reports/figures/plot.png"],
+        "json_volatile_keys": {"reports/run_metadata.json": {
+            "git_commit": {"pattern": "^([0-9a-f]{40}|unknown)$"},
+            "runtime_s": {"pattern": "^[0-9]+(\\.[0-9]+)?$"}}},
+        "text_volatile_patterns": {"reports/RESULTS.md": [
+            {"name": "git_commit", "regex": "Git commit: `([0-9a-f]{40}|unknown)`", "metadata_key": "git_commit"},
+            {"name": "runtime_s", "regex": "runtime ([0-9]+(?:\\.[0-9]+)?) s\\.", "metadata_key": "runtime_s"}]},
+        "uncommitted_csv_gz": {"reports/episodes.csv.gz": {"header": GZ_HEADER, "rows": 2}},
+    },
+}
+
+
+def _write_tree(root: Path, *, commit: str = COMMIT_A, runtime: float = 412.0, committed: bool = True) -> Path:
+    (root / "reports" / "figures").mkdir(parents=True)
+    (root / "data" / "processed").mkdir(parents=True)
+    (root / "reports" / "table.csv").write_bytes(CSV)
+    (root / "data" / "processed" / "events.csv").write_bytes(CSV)
+    (root / "data" / "processed" / ".gitkeep").write_bytes(b"")
+    (root / "reports" / "figures" / "plot.png").write_bytes(b"\x89PNG\r\n\x1a\nfake-image")
+    meta = dict(META, git_commit=commit, runtime_s=runtime)
+    (root / "reports" / "run_metadata.json").write_text(json.dumps(meta, indent=2))
+    (root / "reports" / "RESULTS.md").write_text(RESULTS.format(c=commit, r=runtime))
+    if not committed:  # only a run produces the gitignored outputs
+        body = "site,leak_lph,detected\nphoenix,0,False\nphoenix,10,True\n"
+        (root / "reports" / "episodes.csv.gz").write_bytes(gzip.compress(body.encode()))
+    return root
+
+
+@pytest.fixture()
+def trees(tmp_path: Path) -> tuple[Path, Path]:
+    return _write_tree(tmp_path / "expected"), _write_tree(tmp_path / "actual", committed=False)
+
+
+def _run(expected: Path, actual: Path, contract: dict | None = None) -> dict:
+    return gate.summarise(gate.compare_trees(expected, actual, contract or CONTRACT))
+
+
+def _status(summary: dict, path: str) -> str:
+    return next(r["status"] for r in summary["results"] if r["path"] == path)
+
+
+def _details(summary: dict, path: str) -> str:
+    return " ".join(next(r["details"] for r in summary["results"] if r["path"] == path))
+
+
+# 1. identical outputs pass ---------------------------------------------------------------
+def test_identical_outputs_pass(trees):
+    s = _run(*trees)
+    assert s["passed"], gate.render_markdown(s)
+    assert s["n_csv_tables_identical"] == s["n_csv_tables_expected"] == 2
+    assert _status(s, "reports/episodes.csv.gz") == "checked"
+    assert _status(s, "reports/run_metadata.json") == "identical"
+
+
+def test_cli_exit_codes_and_summary_files(trees, tmp_path):
+    exp, act = trees
+    cfile = tmp_path / "contract.json"
+    cfile.write_text(json.dumps(CONTRACT))
+    args = ["compare", "--expected", str(exp), "--actual", str(act), "--contract", str(cfile),
+            "--summary-json", str(tmp_path / "s.json"), "--summary-md", str(tmp_path / "s.md")]
+    assert gate.main(args) == 0
+    assert json.loads((tmp_path / "s.json").read_text())["passed"] is True
+    assert "**Result: PASS**" in (tmp_path / "s.md").read_text()
+    (act / "reports" / "table.csv").write_bytes(CSV.replace(b"2.5", b"2.6"))
+    assert gate.main(args) == 1
+    assert "**Result: FAIL**" in (tmp_path / "s.md").read_text()
+
+
+# 2. changed numeric values fail ----------------------------------------------------------
+@pytest.mark.parametrize("old,new", [(b"0.123456789", b"0.123456788"),   # last digit only
+                                     (b"2.5", b"2.50"),                    # same value, different text
+                                     (b"2.5", b"")])                       # value became missing
+def test_changed_numeric_value_fails(trees, old, new):
+    exp, act = trees
+    (act / "reports" / "table.csv").write_bytes(CSV.replace(old, new))
+    s = _run(exp, act)
+    assert not s["passed"]
+    assert _status(s, "reports/table.csv") == "different"
+    assert "numeric: column 'threshold'" in _details(s, "reports/table.csv")
+
+
+def test_numeric_diff_reports_magnitude(trees):
+    exp, act = trees
+    (act / "data" / "processed" / "events.csv").write_bytes(CSV.replace(b"2.5", b"2.75"))
+    d = _details(_run(exp, act), "data/processed/events.csv")
+    assert "max_abs=0.25" in d and "max_rel=0.1" in d
+
+
+# 3. changed text or schema fails -------------------------------------------------------
+def test_changed_text_field_fails(trees):
+    exp, act = trees
+    (act / "reports" / "table.csv").write_bytes(CSV.replace(b"static_threshold", b"static_thresh"))
+    s = _run(exp, act)
+    assert not s["passed"] and "text: column 'detector'" in _details(s, "reports/table.csv")
+
+
+def test_boolean_text_change_fails(trees):
+    exp, act = trees
+    (act / "reports" / "table.csv").write_bytes(CSV.replace(b"True", b"False"))
+    assert not _run(exp, act)["passed"]
+
+
+@pytest.mark.parametrize("mutate,needle", [
+    (lambda b: b.replace(b"site,mode", b"mode,site", 1).replace(b"phoenix,chiller_tower", b"chiller_tower,phoenix")
+     .replace(b"dublin,warm_water", b"warm_water,dublin"), "column order differs"),
+    (lambda b: b.replace(b",detected\n", b"\n", 1).replace(b",True\n", b"\n").replace(b",False\n", b"\n"), "columns missing ['detected']"),
+    (lambda b: b.replace(b",detected\n", b",detected,extra\n", 1).replace(b"True\n", b"True,1\n").replace(b"False\n", b"False,2\n"),
+     "columns added ['extra']"),
+    (lambda b: b + b"chennai,warm_water,static_threshold,1.0,True\n", "row count: 3 != expected 2"),
+    (lambda b: b.rsplit(b"\n", 2)[0] + b"\n", "row count: 1 != expected 2"),
+    (lambda b: b.replace(b"0.123456789", b"n/a"), "type text != expected numeric"),
+    (lambda b: b.replace(b"\n", b"\r\n"), "formatting"),
+])
+def test_schema_and_shape_changes_fail(trees, mutate, needle):
+    exp, act = trees
+    (act / "reports" / "table.csv").write_bytes(mutate(CSV))
+    s = _run(exp, act)
+    assert not s["passed"]
+    assert needle in _details(s, "reports/table.csv"), _details(s, "reports/table.csv")
+
+
+def test_changed_figure_bytes_fail(trees):
+    exp, act = trees
+    (act / "reports" / "figures" / "plot.png").write_bytes(b"\x89PNG\r\n\x1a\nfake-imagf")
+    s = _run(exp, act)
+    assert _status(s, "reports/figures/plot.png") == "different" and not s["passed"]
+
+
+def test_results_md_non_volatile_change_fails(trees):
+    exp, act = trees
+    p = act / "reports" / "RESULTS.md"
+    p.write_text(p.read_text().replace("12.5 L/h", "12.6 L/h"))
+    s = _run(exp, act)
+    assert _status(s, "reports/RESULTS.md") == "different"
+    assert "12.6 L/h" in _details(s, "reports/RESULTS.md")
+
+
+def test_metadata_non_volatile_change_fails(trees):
+    exp, act = trees
+    p = act / "reports" / "run_metadata.json"
+    meta = json.loads(p.read_text())
+    meta["quick"] = True
+    p.write_text(json.dumps(meta, indent=2))
+    s = _run(exp, act)
+    assert _status(s, "reports/run_metadata.json") == "different"
+    assert "key 'quick'" in _details(s, "reports/run_metadata.json")
+
+
+# 4. missing and unexpected outputs fail ------------------------------------------------
+def test_deleted_committed_output_fails(trees):
+    exp, act = trees
+    (act / "reports" / "table.csv").unlink()
+    s = _run(exp, act)
+    assert not s["passed"] and _status(s, "reports/table.csv") == "deleted"
+
+
+def test_missing_uncommitted_output_fails(trees):
+    exp, act = trees
+    (act / "reports" / "episodes.csv.gz").unlink()
+    s = _run(exp, act)
+    assert not s["passed"] and _status(s, "reports/episodes.csv.gz") == "missing"
+
+
+def test_missing_baseline_fails(trees):
+    exp, act = trees
+    (exp / "data" / "processed" / "events.csv").unlink()
+    s = _run(exp, act)
+    assert not s["passed"] and _status(s, "data/processed/events.csv") == "missing"
+
+
+def test_unexpected_output_fails(trees):
+    exp, act = trees
+    (act / "reports" / "new_table.csv").write_bytes(CSV)
+    s = _run(exp, act)
+    assert not s["passed"] and _status(s, "reports/new_table.csv") == "unexpected"
+
+
+def test_unclassified_committed_file_fails(trees):
+    exp, act = trees
+    (exp / "reports" / "old_table.csv").write_bytes(CSV)
+    s = _run(exp, act)
+    assert not s["passed"] and _status(s, "reports/old_table.csv") == "unclassified"
+
+
+@pytest.mark.parametrize("body,needle", [(b"site,leak_lph,detected\nphoenix,0,False\n", "row count 1 != expected 2"),
+                                         (b"site,leak,detected\nphoenix,0,False\nphoenix,1,True\n", "header")])
+def test_uncommitted_output_structure_checked(trees, body, needle):
+    exp, act = trees
+    (act / "reports" / "episodes.csv.gz").write_bytes(gzip.compress(body))
+    s = _run(exp, act)
+    assert not s["passed"] and needle in _details(s, "reports/episodes.csv.gz")
+
+
+def test_uncommitted_output_not_gzip_fails(trees):
+    exp, act = trees
+    (act / "reports" / "episodes.csv.gz").write_bytes(b"plain text")
+    assert not _run(exp, act)["passed"]
+
+
+# 5. volatile metadata handled only per its documented rule ------------------------------
+def test_volatile_commit_and_runtime_are_masked(tmp_path):
+    exp = _write_tree(tmp_path / "e", commit=COMMIT_A, runtime=412.0)
+    act = _write_tree(tmp_path / "a", commit=COMMIT_B, runtime=398.7, committed=False)
+    s = _run(exp, act)
+    assert s["passed"], gate.render_markdown(s)
+    assert _status(s, "reports/run_metadata.json") == "match_with_volatile"
+    assert _status(s, "reports/RESULTS.md") == "match_with_volatile"
+
+
+def test_volatile_value_with_wrong_form_fails(tmp_path):
+    exp = _write_tree(tmp_path / "e")
+    act = _write_tree(tmp_path / "a", commit="not-a-commit", committed=False)
+    s = _run(exp, act)
+    assert _status(s, "reports/run_metadata.json") == "different"
+    assert not s["passed"]
+
+
+def test_volatile_key_removed_fails(trees):
+    exp, act = trees
+    p = act / "reports" / "run_metadata.json"
+    meta = json.loads(p.read_text())
+    del meta["runtime_s"]
+    p.write_text(json.dumps(meta, indent=2))
+    assert "volatile key 'runtime_s' missing from actual" in _details(_run(exp, act), "reports/run_metadata.json")
+
+
+def test_non_listed_metadata_is_not_volatile(trees):
+    """Only keys listed in the contract are masked (python is not listed in this test contract)."""
+    exp, act = trees
+    p = act / "reports" / "run_metadata.json"
+    meta = json.loads(p.read_text())
+    meta["python"] = "3.12.12"
+    p.write_text(json.dumps(meta, indent=2))
+    assert _status(_run(exp, act), "reports/run_metadata.json") == "different"
+
+
+def test_results_md_volatile_must_agree_with_metadata(tmp_path):
+    exp = _write_tree(tmp_path / "e")
+    act = _write_tree(tmp_path / "a", runtime=398.7, committed=False)
+    p = act / "reports" / "RESULTS.md"
+    p.write_text(p.read_text().replace("runtime 398.7 s.", "runtime 1.0 s."))
+    s = _run(exp, act)
+    assert _status(s, "reports/RESULTS.md") == "different"
+    assert "does not equal run_metadata.json runtime_s" in _details(s, "reports/RESULTS.md")
+
+
+def test_results_md_volatile_pattern_must_match_once(trees):
+    exp, act = trees
+    p = act / "reports" / "RESULTS.md"
+    p.write_text(p.read_text() + f"* Git commit: `{COMMIT_A}`; again\n")
+    assert "matched 2 times in actual" in _details(_run(exp, act), "reports/RESULTS.md")
+
+
+def test_volatile_rule_does_not_apply_to_csv(trees):
+    """A commit hash appearing in a strict CSV is still compared strictly."""
+    exp, act = trees
+    (exp / "reports" / "table.csv").write_bytes(CSV.replace(b"2.5", COMMIT_A.encode()))
+    (act / "reports" / "table.csv").write_bytes(CSV.replace(b"2.5", COMMIT_B.encode()))
+    assert not _run(exp, act)["passed"]
+
+
+# real contract ---------------------------------------------------------------------------
+def test_real_contract_covers_every_committed_p0_output():
+    contract = gate.load_contract()
+    rules = gate.contract_paths(contract)
+    committed = gate.scan(ROOT, contract["scan_dirs"]) - {p for p, r in rules.items() if r == "uncommitted_csv_gz"}
+    tracked = {p for p, r in rules.items() if r != "uncommitted_csv_gz"}
+    assert tracked <= committed, f"contract lists files that are not committed: {sorted(tracked - committed)}"
+    assert len(contract["outputs"]["csv_strict"]) == 18
+    # numpy/pandas are pinned by the workflow and stay strict; only these three are volatile
+    assert set(contract["outputs"]["json_volatile_keys"]["reports/run_metadata.json"]) == {"git_commit", "runtime_s", "python"}
+
+
+def test_real_contract_passes_committed_tree_against_itself(tmp_path):
+    """The committed files compared with themselves pass every committed-output rule."""
+    contract = gate.load_contract()
+    rules = gate.contract_paths(contract)
+    act = tmp_path / "actual"
+    for p, rule in rules.items():
+        if rule != "uncommitted_csv_gz":
+            (act / p).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / p, act / p)
+    c = copy.deepcopy(contract)
+    c["outputs"]["uncommitted_csv_gz"] = {}
+    s = gate.summarise(gate.compare_trees(ROOT, act, c))
+    failing = [r for r in s["results"] if r["status"] not in ("identical", "match_with_volatile")
+               and not (r["status"] == "unexpected" or r["status"] == "unclassified")]
+    assert not failing, failing
