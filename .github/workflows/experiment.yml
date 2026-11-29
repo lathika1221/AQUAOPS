@@ -45,7 +45,16 @@ jobs:
         run: python experiments/run_p0.py --config experiments/p0.yaml ${{ inputs.quick && '--quick' || '' }}
       - name: Output checksums
         if: ${{ !cancelled() }}
-        run: sha256sum reports/*.csv reports/*.json reports/*.md reports/figures/*.png data/processed/*.csv | tee gate/sha256.txt
+        run: |
+          sha256sum reports/*.csv reports/*.json reports/*.md reports/figures/*.png data/processed/*.csv | tee gate/sha256.txt
+          # decoded-pixel hashes: separate image content from PNG compression bytes
+          python - <<'PY' | tee gate/figure_pixels_sha256.txt
+          import glob, hashlib
+          from PIL import Image
+          for f in sorted(glob.glob("reports/figures/*.png")):
+              im = Image.open(f)
+              print(hashlib.sha256(im.convert("RGBA").tobytes()).hexdigest(), im.size, im.mode, f)
+          PY
       - name: Negative control (gate must fail on a deliberately altered copy of these outputs)
         if: ${{ !inputs.quick }}
         run: |
