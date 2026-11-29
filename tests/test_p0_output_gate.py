@@ -323,3 +323,33 @@ def test_real_contract_passes_committed_tree_against_itself(tmp_path):
     failing = [r for r in s["results"] if r["status"] not in ("identical", "match_with_volatile")
                and not (r["status"] == "unexpected" or r["status"] == "unclassified")]
     assert not failing, failing
+
+
+def _png(pixels: dict | None = None, compress_level: int = 6) -> bytes:
+    import io as _io
+    from PIL import Image
+    im = Image.new("RGBA", (20, 10), (255, 255, 255, 255))
+    for xy, val in (pixels or {}).items():
+        im.putpixel(xy, val)
+    buf = _io.BytesIO()
+    im.save(buf, format="PNG", compress_level=compress_level)
+    return buf.getvalue()
+
+
+def test_figure_pixel_change_fails_with_location(trees):
+    exp, act = trees
+    (exp / "reports" / "figures" / "plot.png").write_bytes(_png())
+    (act / "reports" / "figures" / "plot.png").write_bytes(_png({(7, 3): (250, 255, 255, 255)}))
+    s = _run(exp, act)
+    assert not s["passed"]
+    assert "1 of 200 pixels differ, bounding box (left, top, right, bottom) (7, 3, 8, 4)" in _details(s, "reports/figures/plot.png")
+
+
+def test_figure_reencoded_with_same_pixels_still_fails(trees):
+    """Diagnostics say the pixels match, but bytes_strict is still strict."""
+    exp, act = trees
+    (exp / "reports" / "figures" / "plot.png").write_bytes(_png(compress_level=1))
+    (act / "reports" / "figures" / "plot.png").write_bytes(_png(compress_level=9))
+    s = _run(exp, act)
+    assert not s["passed"]
+    assert "decoded pixels identical" in _details(s, "reports/figures/plot.png")

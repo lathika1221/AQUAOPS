@@ -153,7 +153,31 @@ def compare_csv_strict(expected: bytes, actual: bytes) -> list[str]:
 def compare_bytes_strict(expected: bytes, actual: bytes) -> list[str]:
     if expected == actual:
         return []
-    return [f"bytes differ (size {len(actual)} != expected {len(expected)})"]
+    return [f"bytes differ (size {len(actual)} != expected {len(expected)})"] + _image_diagnostics(expected, actual)
+
+
+def _image_diagnostics(expected: bytes, actual: bytes) -> list[str]:
+    """Diagnostics only (never changes the verdict): where two PNGs differ once decoded."""
+    if not (expected.startswith(b"\x89PNG") and actual.startswith(b"\x89PNG")):
+        return []
+    try:
+        from PIL import Image, ImageChops
+    except ImportError:
+        return ["(install Pillow for decoded-pixel diagnostics)"]
+    try:
+        a, e = (Image.open(io.BytesIO(x)).convert("RGBA") for x in (actual, expected))
+    except Exception as exc:  # noqa: BLE001 - diagnostics must never break the gate
+        return [f"(could not decode PNG for diagnostics: {exc})"]
+    if a.size != e.size:
+        return [f"image size {a.size} != expected {e.size}"]
+    diff = ImageChops.difference(a, e)
+    bbox = diff.getbbox(alpha_only=False)
+    if bbox is None:
+        return ["decoded pixels identical (only the PNG encoding differs)"]
+    r, g, b, al = diff.split()
+    n = sum(ImageChops.lighter(ImageChops.lighter(r, g), ImageChops.lighter(b, al)).histogram()[1:])
+    return [f"{n} of {a.size[0] * a.size[1]} pixels differ, bounding box (left, top, right, bottom) {bbox}, "
+            f"max channel difference {max(hi for _, hi in diff.getextrema())}"]
 
 
 def compare_json_volatile(expected: bytes, actual: bytes, volatile: dict[str, dict[str, str]]) -> tuple[list[str], dict[str, Any]]:
@@ -313,7 +337,7 @@ def render_markdown(summary: dict[str, Any]) -> str:
              f"{summary['n_outputs']} outputs checked; counts {summary['counts']}.", "",
              "| status | rule | path | details |", "|---|---|---|---|"]
     for r in sorted(summary["results"], key=lambda r: (r["status"] in ("identical", "match_with_volatile", "checked"), r["path"])):
-        det = "; ".join(r["details"]).replace("|", "\\|")[:600]
+        det = "; ".join(r["details"]).replace("|", "\\|")
         lines.append(f"| {r['status']} | {r['rule']} | `{r['path']}` | {det} |")
     return "\n".join(lines) + "\n"
 

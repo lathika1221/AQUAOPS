@@ -34,6 +34,7 @@ jobs:
             python --version; pip freeze;
             python -c "from numpy._core._multiarray_umath import __cpu_features__ as f, __cpu_dispatch__ as d; print('numpy SIMD dispatch enabled:', [k for k in d if f.get(k)])";
             python -c "import numpy, scipy.linalg, threadpoolctl; print('BLAS:', [(i['filepath'].split('/')[-1], i['version'], i['architecture']) for i in threadpoolctl.threadpool_info()])";
+            python -c "import matplotlib; from matplotlib import font_manager as fm, ft2font; print('matplotlib font:', fm.findfont('DejaVu Sans'), 'freetype', ft2font.__freetype_version__, 'backend', matplotlib.get_backend())";
           } | tee gate/environment.txt
       - name: Self-test the comparison gate (deliberate mismatches must be rejected)
         run: python -m pytest -q tests/test_p0_output_gate.py
