@@ -99,8 +99,9 @@ in the same job as the experiment.
 
 ## CPU contract (platform-sensitive tables)
 
-**Observation.** GitHub assigns either Intel or AMD runners. On Intel Xeon 8370C runners (runs
-46282339965 and 46283194210), all 18 tables were byte-identical. On an AMD EPYC 7763 runner
+**Observation.** GitHub assigns runners with different CPUs. On runners with AVX-512, all 18
+tables were byte-identical: Intel Xeon 8370C (runs 46282339965 and 46283194210) and AMD EPYC
+9V74 (run 46284535939). On an AMD EPYC 7763 runner
 (run 46281344133), which has no AVX-512, 5 tables differed only in the last bits of some float
 columns: max relative difference 1.8e-12, and all but one column at or below 7.1e-14.
 

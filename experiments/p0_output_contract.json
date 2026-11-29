@@ -99,7 +99,7 @@
     }
   },
   "baseline_environment": {
-    "description": "Environment that produced the committed outputs (a Claude cloud container, Intel Xeon with AVX-512, Python 3.13.18). Every CSV table was reproduced byte-for-byte on 2026-11-29 by three local full runs (unpinned libraries, pinned libraries, Python 3.12) and by GitHub runs 46282339965 and 46283194210 (Intel Xeon 8370C). See docs/P0_REPRODUCIBILITY.md.",
+    "description": "Environment that produced the committed outputs (a Claude cloud container, Intel Xeon with AVX-512, Python 3.13.18). Every CSV table was reproduced byte-for-byte on 2026-11-29 by three local full runs (unpinned libraries, pinned libraries, Python 3.12) and by GitHub runs 46282339965, 46283194210 (Intel Xeon 8370C) and 46284535939 (AMD EPYC 9V74), all with AVX-512. See docs/P0_REPRODUCIBILITY.md.",
     "numpy_simd_includes": ["X86_V4"],
     "blas_architecture": "SkylakeX",
     "matplotlib_rc_non_default": {
