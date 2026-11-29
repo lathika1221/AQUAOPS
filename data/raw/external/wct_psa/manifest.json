@@ -1,0 +1,83 @@
+{
+  "archive": "wct_pilot_plant_dataset.zip",
+  "archive_md5": "ac94e0076a9217b58e032a2545bf9fc4",
+  "files": [
+    {
+      "path": "wct_pilot_plant_dataset/LICENSE.md",
+      "bytes": 18625,
+      "sha256": "4bcace897f192e3a6bd7f575ebe85cdbe7506c9e46b4ae8ad9786e44f8723378",
+      "zip_crc32": "9e9063f6",
+      "zip_date_time": "2024-06-24T15:13:54"
+    },
+    {
+      "path": "wct_pilot_plant_dataset/README.md",
+      "bytes": 12011,
+      "sha256": "6e0a7338f3c0818d65de7210d8bd8e0cf2ea0f923aa41096f155a391e547149b",
+      "zip_crc32": "a342427e",
+      "zip_date_time": "2024-06-26T10:55:54"
+    },
+    {
+      "path": "wct_pilot_plant_dataset/data/Complete.nc",
+      "bytes": 39532,
+      "sha256": "e08b299b4b5aef84b8b440ce12807722600cee39d0bd83c36de7a167515e0c2c",
+      "zip_crc32": "491a3b91",
+      "zip_date_time": "2024-06-26T11:57:34"
+    },
+    {
+      "path": "wct_pilot_plant_dataset/data/Exp1.nc",
+      "bytes": 36892,
+      "sha256": "a8cca1b2271db8be720a0c1899cb579bcf6a0aa605bb1c98b6348b5d46c59063",
+      "zip_crc32": "b4397b1b",
+      "zip_date_time": "2024-06-26T11:57:34"
+    },
+    {
+      "path": "wct_pilot_plant_dataset/data/Exp2.nc",
+      "bytes": 38532,
+      "sha256": "b6984d88d1651f60bffce74a6d70b604d9a1f082431aaaf35d98fc403d9d66b7",
+      "zip_crc32": "55453a4d",
+      "zip_date_time": "2024-06-26T11:57:34"
+    },
+    {
+      "path": "wct_pilot_plant_dataset/data/Exp3.nc",
+      "bytes": 36572,
+      "sha256": "8b879856b24f42ce10eec8580e827a57a7fd222074d67615e79c4d9a99fd0a47",
+      "zip_crc32": "b4cbfd55",
+      "zip_date_time": "2024-06-26T11:57:34"
+    },
+    {
+      "path": "wct_pilot_plant_dataset/export_to_csv.py",
+      "bytes": 520,
+      "sha256": "be96f3347911e3d606ccdfe37ebaedbfbed3d5654621025ac9a5fe3b9faae3d1",
+      "zip_crc32": "9814ee56",
+      "zip_date_time": "2024-06-24T15:25:34"
+    },
+    {
+      "path": "wct_pilot_plant_dataset/media/facility_picture.jpg",
+      "bytes": 2724245,
+      "sha256": "b9d7423e75dcd62d6323fadebe4a2ab9b92785338520466de34bb862f02969e8",
+      "zip_crc32": "147b75f1",
+      "zip_date_time": "2024-06-11T10:20:36"
+    },
+    {
+      "path": "wct_pilot_plant_dataset/media/layout.png",
+      "bytes": 466030,
+      "sha256": "dcc86c73c88f296b8a605e8798db5b97718a4a25f61ce6b615052efcad2b0cb6",
+      "zip_crc32": "fcd88196",
+      "zip_date_time": "2024-06-11T10:36:14"
+    },
+    {
+      "path": "wct_pilot_plant_dataset/media/nomenclature.png",
+      "bytes": 4883950,
+      "sha256": "6bc224a58322b2eb446444a99315f16e57594b579518fe00a484dadea964b513",
+      "zip_crc32": "6cac22ec",
+      "zip_date_time": "2024-06-11T10:20:26"
+    },
+    {
+      "path": "wct_pilot_plant_dataset/requirements.txt",
+      "bytes": 142,
+      "sha256": "eef87256f5a03842127bd45dd6b8f252bd2c2bbf8759d97d5390bad7ecdbc45f",
+      "zip_crc32": "11fb44c2",
+      "zip_date_time": "2024-06-18T14:10:00"
+    }
+  ]
+}
