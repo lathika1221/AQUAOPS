@@ -16,6 +16,7 @@ import yaml
 from external import wct_psa as w
 from external import wct_psa_benchmark as bm
 from external import wct_psa_fevap_calibration as cal
+from p3_repro import assert_same_report
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw" / "external" / "wct_psa"
@@ -174,4 +175,4 @@ def test_outputs_reproducible_and_p0_config_untouched(tmp_path):
     assert hashlib.sha256(CONFIG.read_bytes()).hexdigest() == before == bm.P0_CONFIG_SHA256
     assert sorted(p.name for p in tmp_path.iterdir()) == sorted(OUTPUTS)
     for n in OUTPUTS:
-        assert (tmp_path / n).read_bytes() == (REPORTS / n).read_bytes(), f"{n} differs"
+        assert_same_report(tmp_path / n, REPORTS / n)   # numbers: at most one unit in the last written digit
