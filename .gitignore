@@ -250,3 +250,6 @@ infra/terraform/**/backend.tf
 # P3: external dataset archives are re-downloadable and checksum-verified
 # (scripts/fetch_wct_psa.py); only the extracted originals and provenance are committed.
 data/raw/external/*/archive/
+# Photos/diagrams from the PSA archive (7.7 MB) are not data; they are verified by
+# manifest.json and restored by scripts/fetch_wct_psa.py.
+data/raw/external/wct_psa/original/*/media/

@@ -4,12 +4,9 @@ name: fetch-wct-psa
 # manifest.json / provenance.json to data/raw/external/wct_psa. The zip itself is not
 # committed (see .gitignore); it is reproducible with scripts/fetch_wct_psa.py.
 # Pushes made with GITHUB_TOKEN do not retrigger workflows.
+# Manual only ("Run workflow"): each run records a new retrieval date, so it is not
+# triggered by pushes. The first fetch (2026-11-29) ran once from a push to register it.
 on:
-  push:
-    branches: ["feat/p3-*"]
-    paths:
-      - "scripts/fetch_wct_psa.py"
-      - ".github/workflows/fetch-wct-psa.yml"
   workflow_dispatch:
 permissions:
   contents: write
