@@ -1,6 +1,15 @@
 {
-  "description": "Expected outputs of `python experiments/run_p0.py --config experiments/p0.yaml` (full run, no --quick) and the comparison rule for each. Read by scripts/p0_output_gate.py. Rules are documented in docs/P0_REPRODUCIBILITY.md; any file a P0 run writes into the scanned directories that is not listed here fails the gate.",
-  "scan_dirs": ["reports", "reports/figures", "data/processed"],
+  "description": "Expected outputs of `python experiments/run_p0.py --config experiments/p0.yaml` (full run, no --quick) and the comparison rule for each. Read by scripts/p0_output_gate.py. Rules are documented in docs/P0_REPRODUCIBILITY.md; any file or directory a P0 run writes below the scan roots that is not listed here fails the gate.",
+  "output_layout": {
+    "scan_roots": ["reports", "data/processed"],
+    "allowed_subdirs": ["reports/figures"],
+    "excluded_dirs": {
+      "reports/p1": "P1 real-time platform reports (scripts/failure_injection.py, benchmarks); not written by run_p0.py. The workflow checks they are untouched.",
+      "reports/p2": "P2 AWS data platform artefacts (terraform, cost, local run); not written by run_p0.py. The workflow checks they are untouched.",
+      "reports/p3": "P3 external-measurement reports (scripts/*wct_psa*.py); not written by run_p0.py. The workflow checks they are untouched."
+    },
+    "why": "Both roots are walked recursively. Any other directory, and any file anywhere below the roots that is not listed under outputs, fails the gate."
+  },
   "rules": {
     "csv_strict": "Byte-identical to the committed file. Only when the run's numerics environment differs from baseline_environment (numpy SIMD or OpenBLAS kernel), the float columns listed in cpu_sensitive_columns may differ by at most their max_rel; every other column, the schema, row count, text, integers and missing values stay exact. On mismatch the gate reports column/order, row-count, schema (numeric vs text), text-cell and numeric-cell differences.",
     "json_volatile_keys": "Parsed JSON identical to the committed file except the listed top-level keys, whose values must still be present and match the listed pattern.",

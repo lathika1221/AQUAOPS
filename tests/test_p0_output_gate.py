@@ -34,7 +34,8 @@ RESULTS = ("# AQUAOPS P0 results\n\n* Git commit: `{c}`; seed 20261130; quick mo
 GZ_HEADER = ["site", "leak_lph", "detected"]
 
 CONTRACT = {
-    "scan_dirs": ["reports", "reports/figures", "data/processed"],
+    "output_layout": {"scan_roots": ["reports", "data/processed"], "allowed_subdirs": ["reports/figures"],
+                      "excluded_dirs": {"reports/p1": "", "reports/p2": "", "reports/p3": ""}},
     "outputs": {
         "csv_strict": ["reports/table.csv", "data/processed/events.csv"],
         "bytes_strict": ["reports/figures/plot.png"],
@@ -312,7 +313,9 @@ def test_volatile_rule_does_not_apply_to_csv(trees):
 def test_real_contract_covers_every_committed_p0_output():
     contract = gate.load_contract()
     rules = gate.contract_paths(contract)
-    committed = gate.scan(ROOT, contract["scan_dirs"]) - {p for p, r in rules.items() if r == "uncommitted_csv_gz"}
+    files, dirs = gate.scan(ROOT, contract)
+    assert not dirs, f"unexpected directories in the committed tree: {dirs}"
+    committed = files - {p for p, r in rules.items() if r == "uncommitted_csv_gz"}
     tracked = {p for p, r in rules.items() if r != "uncommitted_csv_gz"}
     assert tracked <= committed, f"contract lists files that are not committed: {sorted(tracked - committed)}"
     assert len(contract["outputs"]["csv_strict"]) == 18
@@ -451,12 +454,218 @@ def test_figure_structure_must_still_match(trees, data):
 
 def test_environment_differences():
     base = CONTRACT["baseline_environment"]
-    assert gate.environment_differences(None, base) == {"compute": [], "render": []}
-    assert gate.environment_differences(BASELINE_ENV, base) == {"compute": [], "render": []}
+    none = gate.environment_differences(None, base)
+    assert none["compute"] == [] and none["render"] == [] and none["unknown"]
+    assert gate.environment_differences(BASELINE_ENV, base) == {"compute": [], "render": [], "unknown": []}
     d = gate.environment_differences({"numpy_simd": ["X86_V3"], "blas_architectures": ["Haswell"],
                                       "matplotlib_rc_non_default": {}}, base)
-    assert len(d["compute"]) == 2 and len(d["render"]) == 1
-    assert gate.environment_differences({}, base)["compute"], "unknown numpy/BLAS must not count as baseline"
+    assert len(d["compute"]) == 2 and len(d["render"]) == 1 and d["unknown"] == []
+
+
+# A. fail-closed environment detection ----------------------------------------------------
+INCOMPLETE_ENVS = {
+    "empty": {},
+    "simd_missing": {k: v for k, v in AVX2_ENV.items() if k != "numpy_simd"},
+    "simd_empty": dict(AVX2_ENV, numpy_simd=[]),
+    "simd_malformed": dict(AVX2_ENV, numpy_simd="X86_V3"),
+    "blas_missing": {k: v for k, v in AVX2_ENV.items() if k != "blas_architectures"},
+    "blas_empty": dict(AVX2_ENV, blas_architectures=[]),
+    "blas_none": dict(AVX2_ENV, blas_architectures=["None"]),
+    "rc_missing_render": {k: v for k, v in DEFAULT_RC_ENV.items() if k != "matplotlib_rc_non_default"},
+    "rc_malformed_render": dict(DEFAULT_RC_ENV, matplotlib_rc_non_default=None),
+    "detection_error_only": {"detection_errors": ["numpy SIMD: ImportError: boom"]},
+}
+
+
+@pytest.mark.parametrize("name", sorted(INCOMPLETE_ENVS))
+def test_incomplete_environment_never_relaxes_cpu_contract(trees, name):
+    exp, act = trees
+    (act / "reports" / "table.csv").write_bytes(_bump(CSV, 3e-15))
+    env = INCOMPLETE_ENVS[name]
+    s = _run(exp, act, run_env=env)
+    assert not s["passed"] and _status(s, "reports/table.csv") == "different", name
+    if name != "rc_missing_render" and name != "rc_malformed_render":
+        assert gate.environment_differences(env, CONTRACT["baseline_environment"])["unknown"], name
+
+
+@pytest.mark.parametrize("name", sorted(INCOMPLETE_ENVS))
+def test_incomplete_environment_never_relaxes_figures(trees, name):
+    exp, act = trees
+    (act / "reports" / "figures" / "real.png").write_bytes(_png({(1, 1): (0, 0, 0, 255)}))
+    s = _run(exp, act, run_env=INCOMPLETE_ENVS[name])
+    assert not s["passed"] and _status(s, "reports/figures/real.png") == "different", name
+
+
+def test_partial_detection_with_known_difference_still_strict_for_unknown_part(trees):
+    """SIMD positively AVX2 but BLAS unknown: the CPU contract needs both, so it stays off."""
+    exp, act = trees
+    (act / "reports" / "table.csv").write_bytes(_bump(CSV, 3e-15))
+    env = {"numpy_simd": ["X86_V3"], "matplotlib_rc_non_default": {"font.family": ["Inter"]},
+           "detection_errors": ["BLAS: ModuleNotFoundError: No module named 'threadpoolctl'"]}
+    assert not _run(exp, act, run_env=env)["passed"]
+
+
+@pytest.mark.parametrize("blocked", ["numpy._core._multiarray_umath", "threadpoolctl", "matplotlib"])
+def test_detect_run_environment_records_import_errors(monkeypatch, blocked):
+    import builtins
+    real_import = builtins.__import__
+
+    def fake_import(name, *a, **k):
+        if name == blocked or name.startswith(blocked + "."):
+            raise ImportError(f"blocked {name}")
+        return real_import(name, *a, **k)
+
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+    env = gate.detect_run_environment()
+    assert env.get("detection_errors"), env
+    key = {"numpy._core._multiarray_umath": "numpy_simd", "threadpoolctl": "blas_architectures",
+           "matplotlib": "matplotlib_rc_non_default"}[blocked]
+    assert key not in env
+    d = gate.environment_differences(env, CONTRACT["baseline_environment"])
+    assert d["unknown"]
+    if blocked != "matplotlib":
+        assert d["compute"] == [] and d["render"] == []
+
+
+def test_markdown_reports_unknown_environment(trees, tmp_path):
+    exp, act = trees
+    s = _run(exp, act, run_env={})
+    s["environment_differences"] = gate.environment_differences({}, CONTRACT["baseline_environment"])
+    md = gate.render_markdown(s)
+    assert "PASS (strict)" in md and "(unknown)" in md
+
+
+# B. PNG integrity --------------------------------------------------------------------------
+def _corruptions(good: bytes) -> dict[str, bytes]:
+    import struct
+    import zlib
+    idat = good.index(b"IDAT")
+    iend = good.index(b"IEND")
+    flipped = bytearray(good)
+    flipped[idat + 10] ^= 0xFF                                  # a byte inside IDAT: CRC no longer matches
+    # rebuild a PNG whose chunks are valid but whose image data is too short (CRC recomputed)
+    import binascii
+    (n,) = struct.unpack(">I", good[idat - 4:idat])
+    raw = zlib.decompress(good[idat + 4:idat + 4 + n])
+    short = zlib.compress(raw[: len(raw) // 2])
+    short_chunk = struct.pack(">I", len(short)) + b"IDAT" + short + struct.pack(">I", binascii.crc32(b"IDAT" + short) & 0xFFFFFFFF)
+    short_png = good[: idat - 4] + short_chunk + good[iend - 4:]
+    cut = good[idat + 4:idat + 4 + n][: n - 6]                   # deflate stream cut short, CRC recomputed
+    cut_chunk = struct.pack(">I", len(cut)) + b"IDAT" + cut + struct.pack(">I", binascii.crc32(b"IDAT" + cut) & 0xFFFFFFFF)
+    cut_png = good[: idat - 4] + cut_chunk + good[iend - 4:]
+    crcflip = bytearray(good)
+    crcflip[8 + 8 + 13] ^= 0x01                                   # IHDR's CRC field only; data still decodes
+    noadler = good[idat + 4:idat + 4 + n][:-4]                    # complete pixels, zlib trailer missing
+    noadler_chunk = (struct.pack(">I", len(noadler)) + b"IDAT" + noadler
+                     + struct.pack(">I", binascii.crc32(b"IDAT" + noadler) & 0xFFFFFFFF))
+    return {
+        "crc_field_flipped": bytes(crcflip),
+        "zlib_trailer_missing": good[: idat - 4] + noadler_chunk + good[iend - 4:],
+        "truncated_half": good[: len(good) // 2],
+        "truncated_before_iend": good[: iend - 4],
+        "missing_last_byte": good[:-1],
+        "crc_mismatch": bytes(flipped),
+        "too_few_rows": short_png,
+        "deflate_cut": cut_png,
+        "trailing_garbage": good + b"junk",
+        "bad_signature": b"\x89PNX" + good[5:],
+        "empty": b"",
+    }
+
+
+@pytest.mark.parametrize("kind", sorted(_corruptions(_png()).keys()))
+@pytest.mark.parametrize("env", [None, BASELINE_ENV, DEFAULT_RC_ENV, AVX2_ENV], ids=["unknown", "baseline", "render", "avx2"])
+def test_corrupt_or_truncated_figure_always_fails(trees, kind, env):
+    exp, act = trees
+    (act / "reports" / "figures" / "real.png").write_bytes(_corruptions(_png())[kind])
+    s = _run(exp, act, run_env=env)
+    assert not s["passed"] and _status(s, "reports/figures/real.png") == "different", (kind, env)
+    assert "not a valid PNG" in _details(s, "reports/figures/real.png")
+
+
+def test_corrupt_committed_figure_fails(trees):
+    exp, act = trees
+    (exp / "reports" / "figures" / "real.png").write_bytes(_png()[:-3])
+    s = _run(exp, act, run_env=DEFAULT_RC_ENV)
+    assert not s["passed"] and "committed figure is not a valid PNG" in _details(s, "reports/figures/real.png")
+
+
+def test_png_validate_accepts_real_figures():
+    for f in sorted((ROOT / "reports" / "figures").glob("*.png")):
+        ihdr, other = gate.png_validate(f.read_bytes())
+        assert len(ihdr) == 13 and any(t == b"tEXt" for t, _ in other), f
+
+
+# C. output discovery -----------------------------------------------------------------------
+@pytest.mark.parametrize("rel", ["reports/extra/hidden.csv", "reports/figures/sub/plot.png", "data/processed/x/y/z.csv",
+                                 "reports/p4/new.csv", "reports/figures/extra.png", "data/processed/.hidden.csv"])
+def test_nested_or_hidden_unexpected_files_fail(trees, rel):
+    exp, act = trees
+    (act / rel).parent.mkdir(parents=True, exist_ok=True)
+    (act / rel).write_bytes(CSV)
+    s = _run(exp, act)
+    assert not s["passed"]
+    assert _status(s, rel) == "unexpected"
+
+
+@pytest.mark.parametrize("rel", ["reports/extra", "data/processed/empty/deeper"])
+def test_unexpected_empty_directory_fails(trees, rel):
+    exp, act = trees
+    (act / rel).mkdir(parents=True)
+    s = _run(exp, act)
+    assert not s["passed"]
+    assert any(r["status"] == "unexpected" and r["path"].startswith(rel.split("/")[0]) and r["path"].endswith("/")
+               for r in s["results"])
+
+
+def test_gitkeep_in_unexpected_directory_still_flags_directory(trees):
+    exp, act = trees
+    (act / "reports" / "sneaky").mkdir()
+    (act / "reports" / "sneaky" / ".gitkeep").write_bytes(b"")
+    s = _run(exp, act)
+    assert not s["passed"] and _status(s, "reports/sneaky/") == "unexpected"
+
+
+def test_symlink_counts_as_unexpected(trees):
+    exp, act = trees
+    (act / "reports" / "link.csv").symlink_to(act / "reports" / "table.csv")
+    s = _run(exp, act)
+    assert not s["passed"] and _status(s, "reports/link.csv") == "unexpected"
+
+
+def test_legitimate_p1_p3_report_directories_are_excluded(trees):
+    exp, act = trees
+    for root in (exp, act):
+        for d in ("p1", "p2/terraform/nested", "p3"):
+            (root / "reports" / d).mkdir(parents=True, exist_ok=True)
+            (root / "reports" / d / "report.csv").write_bytes(CSV)
+    (act / "reports" / "p2" / "terraform" / "nested" / "only_in_actual.json").write_text("{}")
+    s = _run(exp, act)
+    assert s["passed"], gate.render_markdown(s)
+    assert not any(r["path"].startswith("reports/p") for r in s["results"])
+
+
+def test_excluded_dir_prefix_does_not_hide_lookalikes(trees):
+    exp, act = trees
+    (act / "reports" / "p1_extra").mkdir()
+    (act / "reports" / "p1_extra" / "x.csv").write_bytes(CSV)
+    s = _run(exp, act)
+    assert not s["passed"] and _status(s, "reports/p1_extra/x.csv") == "unexpected"
+
+
+def test_unclassified_committed_nested_file_fails(trees):
+    exp, act = trees
+    (exp / "reports" / "old").mkdir()
+    (exp / "reports" / "old" / "table.csv").write_bytes(CSV)
+    s = _run(exp, act)
+    assert not s["passed"] and _status(s, "reports/old/table.csv") == "unclassified"
+
+
+def test_snapshot_is_recursive_and_skips_excluded(tmp_path):
+    copied = gate.snapshot("HEAD", tmp_path / "snap", gate.load_contract())
+    assert "reports/figures/detection_probability_vs_leak.png" in copied
+    assert not any(p.startswith(("reports/p1/", "reports/p2/", "reports/p3/")) for p in copied)
+    assert len([p for p in copied if p.endswith(".csv")]) == 18
 
 
 def test_detect_run_environment_reports_all_parts():

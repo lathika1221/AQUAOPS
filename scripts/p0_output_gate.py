@@ -69,16 +69,38 @@ def contract_paths(contract: dict[str, Any]) -> dict[str, str]:
     return out
 
 
-def scan(tree: Path, scan_dirs: list[str]) -> set[str]:
-    """Files directly inside each scanned directory (non-recursive), as posix paths relative to ``tree``."""
-    found: set[str] = set()
-    for d in scan_dirs:
-        base = tree / d
-        if base.is_dir():
-            for f in base.iterdir():
-                if f.is_file() and f.name not in PLACEHOLDER_NAMES:
-                    found.add(f"{d}/{f.name}")
-    return found
+def _layout(contract: dict[str, Any]) -> tuple[list[str], set[str], set[str]]:
+    lay = contract["output_layout"]
+    return list(lay["scan_roots"]), set(lay["allowed_subdirs"]), set(lay["excluded_dirs"])
+
+
+def scan(tree: Path, contract: dict[str, Any]) -> tuple[set[str], set[str]]:
+    """Walk every scan root recursively. Returns (files, unexpected directories) as posix paths
+    relative to ``tree``. Excluded directories (P1 to P3 reports, documented in the contract) are
+    skipped with everything below them; any other sub-directory that is not an allowed output
+    directory is reported, and every file found anywhere else is returned for classification."""
+    roots, allowed, excluded = _layout(contract)
+    files: set[str] = set()
+    bad_dirs: set[str] = set()
+    tree = Path(tree)
+    for root in roots:
+        base = tree / root
+        if not base.is_dir():
+            continue
+        stack = [base]
+        while stack:
+            d = stack.pop()
+            for f in sorted(d.iterdir()):
+                rel = f.relative_to(tree).as_posix()
+                if f.is_dir() and not f.is_symlink():
+                    if rel in excluded:
+                        continue
+                    if rel not in allowed:
+                        bad_dirs.add(rel)
+                    stack.append(f)
+                elif f.name not in PLACEHOLDER_NAMES or f.is_symlink():
+                    files.add(rel)
+    return files, bad_dirs
 
 
 def _is_number(s: str) -> bool:
@@ -287,79 +309,166 @@ def check_uncommitted_csv_gz(actual: bytes, spec: dict[str, Any]) -> list[str]:
 
 # --------------------------------------------------------------------------------- environment
 def detect_run_environment() -> dict[str, Any]:
-    """Numerics and rendering environment of this interpreter (run the gate where the experiment ran)."""
+    """Numerics and rendering environment of this interpreter (run the gate where the experiment ran).
+
+    A part that cannot be detected is left out and its error recorded under ``detection_errors``;
+    ``environment_differences`` then treats that part as unknown, which never relaxes a rule."""
     env: dict[str, Any] = {}
+    errors: list[str] = []
     try:
         from numpy._core._multiarray_umath import __cpu_dispatch__, __cpu_features__
         env["numpy_simd"] = [k for k in __cpu_dispatch__ if __cpu_features__.get(k)]
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"numpy SIMD: {type(exc).__name__}: {exc}")
     try:
         import numpy  # noqa: F401  (loads numpy's OpenBLAS)
         import scipy.linalg  # noqa: F401  (loads scipy's OpenBLAS)
         import threadpoolctl
         env["blas_architectures"] = sorted({str(i.get("architecture")) for i in threadpoolctl.threadpool_info()
                                             if i.get("user_api") == "blas"})
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"BLAS: {type(exc).__name__}: {exc}")
     try:
         import matplotlib
         env["matplotlib_rc_non_default"] = {k: v for k, v in matplotlib.rcParams.items()
                                             if k != "backend" and matplotlib.rcParamsDefault.get(k) != v}
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"matplotlib: {type(exc).__name__}: {exc}")
+    if errors:
+        env["detection_errors"] = errors
     return env
 
 
-def environment_differences(run_env: dict[str, Any] | None, baseline: dict[str, Any]) -> dict[str, list[str]]:
-    """Which documented baseline properties this run lacks: {"compute": [...], "render": [...]}.
+def _known_simd(env: dict[str, Any]) -> list[str] | None:
+    v = env.get("numpy_simd")
+    return v if isinstance(v, list) and v and all(isinstance(x, str) and x for x in v) else None
 
-    ``run_env=None`` (environment unknown) is treated as the baseline, so nothing is relaxed."""
-    out: dict[str, list[str]] = {"compute": [], "render": []}
+
+def _known_blas(env: dict[str, Any]) -> list[str] | None:
+    v = env.get("blas_architectures")
+    ok = isinstance(v, list) and v and all(isinstance(x, str) and x and x.lower() not in ("none", "unknown") for x in v)
+    return v if ok else None
+
+
+def _known_rc(env: dict[str, Any]) -> dict[str, Any] | None:
+    v = env.get("matplotlib_rc_non_default")
+    return v if isinstance(v, dict) else None
+
+
+def environment_differences(run_env: dict[str, Any] | None, baseline: dict[str, Any]) -> dict[str, list[str]]:
+    """Baseline properties this run positively lacks: {"compute": [...], "render": [...], "unknown": [...]}.
+
+    Fail-closed: a relaxation is activated only by a difference that was actually detected. An
+    environment that is unknown (``None``) or incomplete (a part missing, malformed or failed to
+    detect) adds that part to ``unknown`` and relaxes nothing. "compute" relaxes the CPU contract
+    only when *both* numpy SIMD and BLAS were detected; "render" relaxes figures only when
+    matplotlib rcParams, numpy SIMD and BLAS were all detected."""
+    out: dict[str, list[str]] = {"compute": [], "render": [], "unknown": []}
     if run_env is None:
+        out["unknown"].append("run environment not provided")
         return out
-    simd = run_env.get("numpy_simd")
-    for feat in baseline.get("numpy_simd_includes", []):
-        if simd is None or feat not in simd:
-            out["compute"].append(f"numpy SIMD dispatch lacks {feat} (run: {simd})")
-    archs = run_env.get("blas_architectures")
-    want = baseline.get("blas_architecture")
-    if want and archs != [want]:
-        out["compute"].append(f"OpenBLAS kernel architecture {archs} != baseline {want!r}")
-    rc = run_env.get("matplotlib_rc_non_default")
+    out["unknown"] += [f"detection failed: {e}" for e in run_env.get("detection_errors", [])]
+    simd, archs, rc = _known_simd(run_env), _known_blas(run_env), _known_rc(run_env)
+    for name, val in (("numpy SIMD dispatch", simd), ("OpenBLAS architecture", archs), ("matplotlib rcParams", rc)):
+        if val is None:
+            out["unknown"].append(f"{name} unknown or malformed ({run_env.get(_ENV_KEYS[name])!r})")
+    if simd is not None and archs is not None:
+        for feat in baseline.get("numpy_simd_includes", []):
+            if feat not in simd:
+                out["compute"].append(f"numpy SIMD dispatch lacks {feat} (run: {simd})")
+        want = baseline.get("blas_architecture")
+        if want and archs != [want]:
+            out["compute"].append(f"OpenBLAS kernel architecture {archs} != baseline {want!r}")
     want_rc = baseline.get("matplotlib_rc_non_default")
-    if want_rc is not None and rc != want_rc:
+    if rc is not None and simd is not None and archs is not None and want_rc is not None and rc != want_rc:
         out["render"].append(f"matplotlib non-default rcParams {rc} != baseline {want_rc}")
     return out
 
 
-def _png_header(data: bytes) -> tuple[bytes, list[tuple[bytes, bytes]]] | None:
-    """(IHDR payload, [(type, payload) of ancillary non-IDAT chunks]) or None if not a PNG."""
+_ENV_KEYS = {"numpy SIMD dispatch": "numpy_simd", "OpenBLAS architecture": "blas_architectures",
+             "matplotlib rcParams": "matplotlib_rc_non_default"}
+
+
+_PNG_SIG = b"\x89PNG\r\n\x1a\n"
+_PNG_CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
+
+
+def png_validate(data: bytes) -> tuple[bytes, list[tuple[bytes, bytes]]]:
+    """Fully validate a PNG and return (IHDR payload, ancillary non-IDAT chunks).
+
+    Checks the signature, every chunk's length and CRC, IHDR first and valid, at least one IDAT,
+    IEND last with nothing after it, that the concatenated IDAT stream decompresses completely,
+    and that it holds exactly one filter byte plus one row of pixels per scanline with valid
+    filter types. Raises ValueError on any defect (truncation, corruption, trailing data)."""
+    import binascii
     import struct
-    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return None
-    i, ihdr, other = 8, b"", []
-    while i + 8 <= len(data):
+    import zlib
+    if not data.startswith(_PNG_SIG):
+        raise ValueError("not a PNG (bad signature)")
+    i, chunks = len(_PNG_SIG), []
+    while True:
+        if i + 12 > len(data):
+            raise ValueError(f"truncated: chunk header at byte {i} runs past end of file ({len(data)} bytes)")
         (n,), typ = struct.unpack(">I", data[i:i + 4]), data[i + 4:i + 8]
+        if i + 12 + n > len(data):
+            raise ValueError(f"truncated: chunk {typ!r} needs {n} bytes at byte {i}")
         body = data[i + 8:i + 8 + n]
-        if typ == b"IHDR":
-            ihdr = body
-        elif typ not in (b"IDAT", b"IEND"):
-            other.append((typ, body))
+        (crc,) = struct.unpack(">I", data[i + 8 + n:i + 12 + n])
+        if binascii.crc32(typ + body) & 0xFFFFFFFF != crc:
+            raise ValueError(f"corrupt: CRC mismatch in chunk {typ!r} at byte {i}")
+        chunks.append((typ, body))
         i += 12 + n
-    return ihdr, other
+        if typ == b"IEND":
+            break
+    if i != len(data):
+        raise ValueError(f"{len(data) - i} bytes of trailing data after IEND")
+    if not chunks or chunks[0][0] != b"IHDR" or len(chunks[0][1]) != 13:
+        raise ValueError("IHDR missing or malformed")
+    ihdr = chunks[0][1]
+    width, height, depth, ctype, comp, filt, interlace = struct.unpack(">IIBBBBB", ihdr)
+    if width == 0 or height == 0 or ctype not in _PNG_CHANNELS or comp or filt or interlace not in (0, 1):
+        raise ValueError(f"IHDR invalid: {width}x{height} depth {depth} colour type {ctype} interlace {interlace}")
+    if interlace:
+        raise ValueError("interlaced PNG not supported by the gate (the P0 figures are not interlaced)")
+    idat = b"".join(body for typ, body in chunks if typ == b"IDAT")
+    if not idat:
+        raise ValueError("no IDAT chunk")
+    d = zlib.decompressobj()
+    try:
+        raw = d.decompress(idat) + d.flush()
+    except zlib.error as exc:
+        raise ValueError(f"corrupt image data: {exc}") from exc
+    if not d.eof:
+        raise ValueError("image data stream is incomplete (truncated deflate stream)")
+    if d.unused_data:
+        raise ValueError("unexpected data after the end of the image data stream")
+    row = (width * _PNG_CHANNELS[ctype] * depth + 7) // 8
+    if len(raw) != height * (row + 1):
+        raise ValueError(f"image data holds {len(raw)} bytes, expected {height * (row + 1)} for {width}x{height}")
+    bad = [r for r in range(height) if raw[r * (row + 1)] > 4]
+    if bad:
+        raise ValueError(f"invalid scanline filter type at rows {bad[:5]}")
+    return ihdr, [(t, b) for t, b in chunks if t not in (b"IHDR", b"IDAT", b"IEND")]
 
 
 def compare_png_render_sensitive(expected: bytes, actual: bytes, env_diff: dict[str, list[str]]) -> tuple[str, list[str]]:
-    """Byte-strict in the baseline environment; otherwise structure only (dimensions, colour type, metadata)."""
+    """Both files must always be complete, valid PNGs. Byte-strict in the baseline environment (or
+    when the environment is unknown); otherwise structure only (dimensions, colour type, metadata)."""
+    problems = []
+    try:
+        ha = png_validate(actual)
+    except ValueError as exc:
+        problems.append(f"actual figure is not a valid PNG: {exc}")
+    try:
+        he = png_validate(expected)
+    except ValueError as exc:
+        problems.append(f"committed figure is not a valid PNG: {exc}")
+    if problems:
+        return "different", problems
     if expected == actual:
         return "identical", []
     if not env_diff["render"] and not env_diff["compute"]:
         return "different", compare_bytes_strict(expected, actual)
-    he, ha = _png_header(expected), _png_header(actual)
-    if he is None or ha is None:
-        return "different", ["not a PNG file"]
-    problems = []
     if ha[0] != he[0]:
         problems.append(f"PNG header (width, height, bit depth, colour type) differs: {ha[0].hex()} != {he[0].hex()}")
     if ha[1] != he[1]:
@@ -367,8 +476,8 @@ def compare_png_render_sensitive(expected: bytes, actual: bytes, env_diff: dict[
     if problems:
         return "different", problems
     why = env_diff["render"] + env_diff["compute"]
-    return "structure_only", ["pixels not compared: environment differs from the baseline that rendered the committed "
-                              "figure (" + "; ".join(why) + ")"] + _image_diagnostics(expected, actual)
+    return "structure_only", ["valid PNG, pixels not compared: environment differs from the baseline that rendered the "
+                              "committed figure (" + "; ".join(why) + ")"] + _image_diagnostics(expected, actual)
 
 
 # --------------------------------------------------------------------------------- gate
@@ -380,7 +489,7 @@ def compare_trees(expected: Path, actual: Path, contract: dict[str, Any],
     rules = contract_paths(contract)
     env_diff = environment_differences(run_env, contract.get("baseline_environment", {}))
     cpu_columns = contract.get("cpu_sensitive_columns", {})
-    exp_files, act_files = scan(expected, contract["scan_dirs"]), scan(actual, contract["scan_dirs"])
+    (exp_files, exp_dirs), (act_files, act_dirs) = scan(expected, contract), scan(actual, contract)
     results: list[Result] = []
 
     meta_masked: dict[str, Any] | None = None
@@ -433,6 +542,10 @@ def compare_trees(expected: Path, actual: Path, contract: dict[str, Any],
         else:
             results.append(Result(path, rule, "different", [f"unknown rule {rule!r} in contract"]))
 
+    for d in sorted(act_dirs):
+        results.append(Result(d + "/", "-", "unexpected", ["directory not listed in the contract's output_layout"]))
+    for d in sorted(exp_dirs - act_dirs):
+        results.append(Result(d + "/", "-", "unclassified", ["committed directory not listed in the contract's output_layout"]))
     for path in sorted(act_files - set(rules)):
         results.append(Result(path, "-", "unexpected", ["output not listed in the contract"]))
     for path in sorted(exp_files - set(rules) - act_files):
@@ -466,7 +579,7 @@ def render_markdown(summary: dict[str, Any]) -> str:
              f"{summary['n_csv_tables_identical']}/{summary['n_csv_tables_expected']} CSV tables byte-identical; "
              f"{summary['n_outputs']} outputs checked; counts {c}.", ""]
     diffs = summary.get("environment_differences") or {}
-    for kind in ("compute", "render"):
+    for kind in ("compute", "render", "unknown"):
         for d in diffs.get(kind, []):
             lines.append(f"* Environment differs from baseline ({kind}): {d}")
     if any(diffs.get(k) for k in ("compute", "render")):
@@ -479,15 +592,17 @@ def render_markdown(summary: dict[str, Any]) -> str:
 
 
 def snapshot(ref: str, out: Path, contract: dict[str, Any]) -> list[str]:
-    """Copy the committed files of the scanned directories at ``ref`` into ``out``."""
+    """Copy every committed file below the scan roots at ``ref`` into ``out`` (recursively, skipping
+    the excluded P1 to P3 directories), so the comparison sees exactly what is committed."""
     out = Path(out)
+    roots, _allowed, excluded = _layout(contract)
     copied = []
-    for d in contract["scan_dirs"]:
-        listing = subprocess.run(["git", "ls-tree", ref, "--", d + "/"], cwd=ROOT, capture_output=True,
+    for d in roots:
+        listing = subprocess.run(["git", "ls-tree", "-r", ref, "--", d + "/"], cwd=ROOT, capture_output=True,
                                  text=True, check=True).stdout.splitlines()
         for line in listing:
             meta, p = line.split("\t", 1)
-            if meta.split()[1] != "blob":
+            if meta.split()[1] != "blob" or any(p == x or p.startswith(x + "/") for x in excluded):
                 continue
             blob = subprocess.run(["git", "cat-file", "blob", f"{ref}:{p}"], cwd=ROOT, capture_output=True, check=True)
             (out / p).parent.mkdir(parents=True, exist_ok=True)
