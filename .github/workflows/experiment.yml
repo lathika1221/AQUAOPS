@@ -1,12 +1,15 @@
 name: experiment
-# Manual only: runs the FULL P0 experiment on the cached Open-Meteo weather and uploads
-# reports/ and the processed datasets as an artifact. (The `tests` workflow runs pytest only,
-# whose end-to-end test uses an analytic fixture, not the real weather.)
+# Manual only: runs the FULL P0 experiment on the cached Open-Meteo weather, compares every
+# output with the committed version through a pass/fail reproducibility gate
+# (scripts/p0_output_gate.py, contract experiments/p0_output_contract.json, rules in
+# docs/P0_REPRODUCIBILITY.md) and uploads the outputs plus the gate summary as an artifact.
+# The job fails when any output is missing, unexpected or different beyond its documented rule.
+# (The `tests` workflow runs pytest only; its end-to-end test uses an analytic fixture.)
 on:
   workflow_dispatch:
     inputs:
       quick:
-        description: "Smaller Monte Carlo (--quick)"
+        description: "Smaller Monte Carlo (--quick). Quick outputs differ by design, so the gate is skipped."
         type: boolean
         default: false
 jobs:
@@ -18,40 +21,98 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
+      - name: Install P0 dependencies pinned to the versions the committed outputs were produced with
+        run: |
+          # the P0 block of requirements-p1.txt (numpy .. requests) is the single source of these pins
+          sed -n '/^numpy==/,/^requests==/p' requirements-p1.txt | tee "$RUNNER_TEMP/p0-pins.txt"
+          pip install -r requirements.txt -c "$RUNNER_TEMP/p0-pins.txt"
+      - name: Record environment
+        run: |
+          mkdir -p gate
+          { echo "runner: ${RUNNER_OS} ${RUNNER_ARCH} ${ImageOS:-} ${ImageVersion:-}";
+            grep -m1 'model name' /proc/cpuinfo || true; nproc;
+            python --version; pip freeze;
+            python -c "from numpy._core._multiarray_umath import __cpu_features__ as f, __cpu_dispatch__ as d; print('numpy SIMD dispatch enabled:', [k for k in d if f.get(k)])";
+            python -c "import numpy, scipy.linalg, threadpoolctl; print('BLAS:', [(i['filepath'].split('/')[-1], i['version'], i['architecture']) for i in threadpoolctl.threadpool_info()])";
+            python -c "import matplotlib; from matplotlib import font_manager as fm, ft2font; print('matplotlib font:', fm.findfont('DejaVu Sans'), 'freetype', ft2font.__freetype_version__, 'backend', matplotlib.get_backend())";
+          } | tee gate/environment.txt
+      - name: Self-test the comparison gate (deliberate mismatches must be rejected)
+        run: python -m pytest -q tests/test_p0_output_gate.py
+      - name: Snapshot committed outputs before the run overwrites them
+        run: python scripts/p0_output_gate.py snapshot --ref HEAD --out "$RUNNER_TEMP/p0-expected"
       - name: Show weather cache provenance
         run: ls -l data/raw/weather && cat data/raw/weather/*.meta.json | grep -E '"model"|"n_rows"|retrieval'
       - name: Run full P0 experiment
         run: python experiments/run_p0.py --config experiments/p0.yaml ${{ inputs.quick && '--quick' || '' }}
-      - name: Compare regenerated outputs with committed reports
+      - name: Output checksums
+        if: ${{ !cancelled() }}
         run: |
-          echo "Files changed vs committed versions:"
-          git status --porcelain -- reports data/processed
-          python - <<'PY'
-          import glob, subprocess, io
-          import numpy as np, pandas as pd
-          files = sorted(glob.glob("reports/*.csv") + glob.glob("data/processed/*.csv"))
-          n_same = 0
-          for f in files:
-              old = subprocess.run(["git", "show", f"HEAD:{f}"], capture_output=True, text=True)
-              if old.returncode != 0:
-                  print(f"NEW (not committed): {f}"); continue
-              a, b = pd.read_csv(io.StringIO(old.stdout)), pd.read_csv(f)
-              if a.shape != b.shape or list(a.columns) != list(b.columns):
-                  print(f"DIFF shape/columns: {f} {a.shape} vs {b.shape}"); continue
-              num = a.select_dtypes("number").columns
-              d = float(np.nanmax(np.abs(a[num].to_numpy(float) - b[num].to_numpy(float)))) if len(num) else 0.0
-              same_text = a.drop(columns=num).astype(str).equals(b.drop(columns=num).astype(str))
-              nan_same = bool((a[num].isna().to_numpy() == b[num].isna().to_numpy()).all()) if len(num) else True
-              if d == 0.0 and same_text and nan_same:
-                  n_same += 1; print(f"IDENTICAL: {f}")
-              else:
-                  print(f"DIFF: {f} max_abs_numeric_diff={d:.6g} text_equal={same_text} nan_pattern_equal={nan_same}")
-          print(f"{n_same}/{len(files)} CSV tables identical to the committed versions")
+          sha256sum reports/*.csv reports/*.json reports/*.md reports/figures/*.png data/processed/*.csv | tee gate/sha256.txt
+          # decoded-pixel hashes: separate image content from PNG compression bytes
+          python - <<'PY' | tee gate/figure_pixels_sha256.txt
+          import glob, hashlib
+          from PIL import Image
+          for f in sorted(glob.glob("reports/figures/*.png")):
+              im = Image.open(f)
+              print(hashlib.sha256(im.convert("RGBA").tobytes()).hexdigest(), im.size, im.mode, f)
           PY
+      - name: Negative controls (gate must fail on deliberately altered copies of these outputs)
+        if: ${{ !inputs.quick }}
+        run: |
+          # 1: an extra digit in a strict column; 2: a 1e-9 relative change in a CPU-contract column
+          # (100x its max_rel), which must fail on every runner, AMD included.
+          for spec in "reports/minimum_detectable_leak.csv mdl_point_lph digit" \
+                      "reports/climate_comparison.csv mean_coc rel1e-9"; do
+            set -- $spec
+            MUT="$RUNNER_TEMP/p0-mutated-$2"
+            rm -rf "$MUT" && mkdir -p "$MUT" && cp -r reports data "$MUT/"
+            python - "$MUT/$1" "$2" "$3" <<'PY'
+          import sys
+          from pathlib import Path
+          p, col, how = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+          lines = p.read_text().splitlines(keepends=True)
+          head, row = lines[0].rstrip("\n").split(","), lines[1].rstrip("\n").split(",")
+          i = head.index(col)
+          old = row[i]
+          if how == "digit":
+              row[i] = old + "1" if old not in ("", "nan") else "1.0"
+          else:
+              row[i] = repr(float(old) * (1 + 1e-9))
+          lines[1] = ",".join(row) + "\n"
+          p.write_text("".join(lines))
+          print(f"altered {p} row 1 column {col}: {old!r} -> {row[i]!r}")
+          PY
+            if python scripts/p0_output_gate.py compare --expected "$RUNNER_TEMP/p0-expected" --actual "$MUT" > "gate/negative_control_$2.md"; then
+              echo "::error::gate passed a deliberately altered $1 ($2)"; cat "gate/negative_control_$2.md"; exit 1
+            fi
+            grep -m1 'Result: FAIL' "gate/negative_control_$2.md"
+            grep -F "$1" "gate/negative_control_$2.md" | grep -F '| different |' | cut -c1-300
+            echo "negative control OK: gate rejected the altered $1 ($2)"
+          done
+      - name: Reproducibility gate (fails on any unexpected difference)
+        if: ${{ !inputs.quick }}
+        run: |
+          set -o pipefail
+          python scripts/p0_output_gate.py compare --expected "$RUNNER_TEMP/p0-expected" --actual . \
+            --summary-json gate/summary.json --summary-md gate/summary.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Quick mode notice
+        if: ${{ inputs.quick }}
+        run: echo "::notice::quick=true runs a smaller Monte Carlo; its outputs are not comparable with the committed full-run outputs, so the reproducibility gate was skipped."
+      - name: Non-P0 outputs untouched
+        if: ${{ !cancelled() }}
+        run: |
+          git diff --exit-code --stat -- reports/p1 reports/p2 reports/p3
+          test -z "$(git status --porcelain --untracked-files=all -- reports/p1 reports/p2 reports/p3)"
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: aquaops-p0-results
+          if-no-files-found: error
           path: |
-            reports/
+            reports/*.csv
+            reports/*.csv.gz
+            reports/*.json
+            reports/*.md
+            reports/figures/
             data/processed/
+            gate/
