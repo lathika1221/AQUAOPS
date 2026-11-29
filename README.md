@@ -19,6 +19,33 @@ EMR Serverless, Aurora PostgreSQL, DMS, Redshift Serverless with dbt, Airflow, T
 **It has not been deployed to AWS**: everything ran against local stand-ins. See
 [P2: AWS data platform](#p2-aws-data-platform).
 
+## Project status (29 November 2026)
+
+| Phase | Status | Evidence |
+|---|---|---|
+| P0 simulator and evaluation | Completed and verified | PR #1; `reports/RESULTS.md`; the `experiment` workflow reproduced all 18 result tables |
+| P1 real-time operations platform | Completed and verified | PRs #2 and #3; integration tests against Redpanda and TimescaleDB in CI |
+| P2 AWS data platform | Implemented and tested locally; **not deployed to AWS** | PR #4; [`docs/p2/STATUS.md`](docs/p2/STATUS.md). No AWS account was available. Deployment needs the owner's approval of account, region, resources, cost and teardown |
+| P3.1 PSA dataset acquisition and audit | Completed and verified | PR #5 |
+| P3.2 benchmark of unchanged P0 tower physics | Completed and verified | PR #6 |
+| P3.3 evaporative-fraction calibration | Completed; **candidate only, not adopted** | PR #7; `reports/p3/wct_psa_fevap_candidate_params.yaml` (`status: candidate_not_adopted`); `experiments/p0.yaml` unchanged |
+| P3.4 second real measurement source | **Not complete** (blocked by an external dependency) | See below |
+| P3.5 | **Not started; scope not defined** | Named in the P3.4 order only |
+
+**P3.4 candidate outcomes.** No second dataset has been acquired:
+
+* Vanderbilt Engineering Science Building: **permission pending**. No licence or redistribution terms were found on any public source, so nothing was downloaded. Even with permission it has no makeup-water or evaporation measurement.
+* Mendeley "Cooling Tower Data" ([10.17632/ytwjtc2sr7.1](https://doi.org/10.17632/ytwjtc2sr7.1)): **rejected**. CC BY 4.0, but no humidity, wet-bulb, evaporation, makeup or blowdown measurements.
+* AquaSPICE pilot water treatment ([10.17632/249yhxbcvj.1](https://doi.org/10.17632/249yhxbcvj.1)): **rejected**. Water-treatment process data only, with no cooling-tower thermal or water-balance measurements.
+
+**Scope of external validation.** The only real measurements used are 131 distinct steady-state
+points from one ~0.2 MWth pilot wet cooling tower at the Plataforma Solar de Almería (P3.1 to P3.3).
+That tower is not a data-centre plant. The data test P0 tower outlet temperature, range and
+evaporation only. On it, P0's fixed 4 K approach under-predicts outlet temperature by about 11.5 K.
+Nothing has validated P1 streaming, leak detection, minimum detectable leak, fault classification or
+forecasting against real data; those results remain on synthetic facility data driven by real weather.
+There is no independent second dataset.
+
 ## Quick start
 
 ```bash
@@ -121,7 +148,7 @@ Deploying needs explicit approval of the account, region, resource list, the est
 idle, depending on flags; Free Tier not assumed) and the
 [teardown plan](docs/p2/TEARDOWN.md).
 
-## P3: external data validation
+## P3: external data (one pilot cooling tower; not a data-centre validation)
 
 **P3.1 (data acquisition and audit only; nothing calibrated).** The real, CC BY 4.0
 steady-state dataset of the Plataforma Solar de Almería wet cooling tower pilot plant

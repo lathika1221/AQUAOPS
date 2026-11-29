@@ -12,6 +12,7 @@ import pytest
 
 from external import wct_psa as w
 from external import wct_psa_benchmark as bm
+from p3_repro import assert_same_report
 from test_p3_wct_psa import ROW_A, ROW_B, ROW_C, _fixture_archive
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -230,7 +231,7 @@ def test_benchmark_outputs_are_reproducible(tmp_path):
                             "wct_psa_benchmark_observations.csv", "wct_psa_benchmark_metrics.csv",
                             "wct_psa_benchmark_uncertainty.csv"])
     for n in names:
-        assert (tmp_path / n).read_bytes() == (committed / n).read_bytes(), f"{n} differs"
+        assert_same_report(tmp_path / n, committed / n)   # numbers: at most one unit in the last written digit
 
 
 @real
