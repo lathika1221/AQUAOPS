@@ -18,6 +18,7 @@ import pandas as pd
 import pytest
 
 from external import wct_psa as w
+from p3_repro import assert_same_report, compare_report_text
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw" / "external" / "wct_psa"
@@ -321,4 +322,17 @@ def test_audit_is_reproducible(tmp_path):
     audit_mod.build(RAW, tmp_path)
     committed = ROOT / "reports" / "p3"
     for f in sorted(tmp_path.iterdir()):
-        assert f.read_bytes() == (committed / f.name).read_bytes(), f"{f.name} differs from committed report"
+        assert_same_report(f, committed / f.name)   # numbers: at most one unit in the last written digit
+
+
+def test_report_comparison_allows_only_a_last_digit_rounding_flip():
+    ok = "a,b\n199.963234,7,0.9122\n"
+    assert compare_report_text("a,b\n199.963233,7,0.9122\n", ok) == []          # seen on a CI runner
+    assert compare_report_text("a,b\n199.963235,7,0.9122\n", ok) == []
+    assert compare_report_text("a,b\n199.963232,7,0.9122\n", ok)                # two units: real change
+    assert compare_report_text("a,b\n199.963234,8,0.9122\n", ok)                # integers are exact
+    assert compare_report_text("a,b\n199.96323,7,0.9122\n", ok)                 # precision changed
+    assert compare_report_text("a,c\n199.963234,7,0.9122\n", ok)                # text changed
+    assert compare_report_text("a,b\n199.963234,7,0.9122,1\n", ok)              # value added
+    assert compare_report_text("x 1.25e-03 y", "x 1.26e-03 y") == []
+    assert compare_report_text("x 1.27e-03 y", "x 1.25e-03 y")
