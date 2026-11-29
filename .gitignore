@@ -246,3 +246,7 @@ dbt/aquaops_warehouse/dbt_packages/
 airflow/logs/
 infra/terraform/**/terraform.tfvars
 infra/terraform/**/backend.tf
+
+# P3: external dataset archives are re-downloadable and checksum-verified
+# (scripts/fetch_wct_psa.py); only the extracted originals and provenance are committed.
+data/raw/external/*/archive/

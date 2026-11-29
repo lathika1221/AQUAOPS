@@ -1,0 +1,41 @@
+name: fetch-wct-psa
+# P3.1: downloads the PSA wet-cooling-tower pilot-plant dataset (Zenodo 10806201, v1.0.0),
+# verifies the archive MD5, extracts the original files unchanged and commits them with
+# manifest.json / provenance.json to data/raw/external/wct_psa. The zip itself is not
+# committed (see .gitignore); it is reproducible with scripts/fetch_wct_psa.py.
+# Pushes made with GITHUB_TOKEN do not retrigger workflows.
+on:
+  push:
+    branches: ["feat/p3-*"]
+    paths:
+      - "scripts/fetch_wct_psa.py"
+      - ".github/workflows/fetch-wct-psa.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python scripts/fetch_wct_psa.py --timeout 120 --retries 5
+      - name: Size guard (no large binaries committed)
+        run: |
+          find data/raw/external/wct_psa -path '*/archive' -prune -o -type f -size +20M -print | tee big.txt
+          test ! -s big.txt
+      - name: Commit originals and provenance
+        run: |
+          ls -laR data/raw/external/wct_psa
+          git config user.name "aquaops-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/raw/external/wct_psa
+          if git diff --cached --quiet; then echo "unchanged"; exit 0; fi
+          git commit -m "data: add PSA wet cooling tower dataset (Zenodo 10806201 v1.0.0, real, not synthetic)"
+          git push
