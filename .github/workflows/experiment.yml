@@ -31,7 +31,10 @@ jobs:
           mkdir -p gate
           { echo "runner: ${RUNNER_OS} ${RUNNER_ARCH} ${ImageOS:-} ${ImageVersion:-}";
             grep -m1 'model name' /proc/cpuinfo || true; nproc;
-            python --version; pip freeze; } | tee gate/environment.txt
+            python --version; pip freeze;
+            python -c "from numpy._core._multiarray_umath import __cpu_features__ as f, __cpu_dispatch__ as d; print('numpy SIMD dispatch enabled:', [k for k in d if f.get(k)])";
+            python -c "import numpy, scipy.linalg, threadpoolctl; print('BLAS:', [(i['filepath'].split('/')[-1], i['version'], i['architecture']) for i in threadpoolctl.threadpool_info()])";
+          } | tee gate/environment.txt
       - name: Self-test the comparison gate (deliberate mismatches must be rejected)
         run: python -m pytest -q tests/test_p0_output_gate.py
       - name: Snapshot committed outputs before the run overwrites them
@@ -40,6 +43,9 @@ jobs:
         run: ls -l data/raw/weather && cat data/raw/weather/*.meta.json | grep -E '"model"|"n_rows"|retrieval'
       - name: Run full P0 experiment
         run: python experiments/run_p0.py --config experiments/p0.yaml ${{ inputs.quick && '--quick' || '' }}
+      - name: Output checksums
+        if: ${{ !cancelled() }}
+        run: sha256sum reports/*.csv reports/*.json reports/*.md reports/figures/*.png data/processed/*.csv | tee gate/sha256.txt
       - name: Negative control (gate must fail on a deliberately altered copy of these outputs)
         if: ${{ !inputs.quick }}
         run: |
