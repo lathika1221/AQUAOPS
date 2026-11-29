@@ -131,6 +131,7 @@ def test_account_stack_defines_dms_roles_safely():
         assert "prevent_destroy = true" in block
     trust = _blocks(text, "data", "aws_iam_policy_document")["dms_trust"]
     assert '"dms.amazonaws.com"' in trust and trust.count("identifiers") == 1
+    assert re.findall(r"actions\s*=\s*\[([^]]*)\]", trust) == ['"sts:AssumeRole"'], "AssumeRole only (no TagSession)"
     assert re.search(r'test\s*=\s*"StringEquals"\s*variable\s*=\s*"aws:SourceAccount"\s*values\s*=\s*\[local.account_id\]', trust)
     assert "data.aws_caller_identity.current.account_id" in text
     assert "allowed_account_ids = var.allowed_account_ids" in text
@@ -164,7 +165,7 @@ def test_trust_policy_check_terraform_tests(tmp_path):
     r = subprocess.run(["terraform", f"-chdir={d}", "test", "-no-color"], env=env, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     passed = re.search(r"(\d+) passed, 0 failed", r.stdout)
-    assert passed and int(passed.group(1)) >= 16, r.stdout
+    assert passed and int(passed.group(1)) >= 18, r.stdout
 
 
 def test_teardown_never_touches_account_stack():

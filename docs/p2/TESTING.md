@@ -16,7 +16,11 @@ not evidence about AWS behaviour (limits, latency, IAM, billing).
 | Cloud (opt-in) | `AQUAOPS_CLOUD_TESTS=1 AQUAOPS_CLOUD_ACCOUNT=<id> python -m pytest tests/p2/cloud` | Kinesis → Lambda → S3/DynamoDB on AWS, a Glue job run, DMS task health | **not run** (no account) |
 
 CI: `.github/workflows/p2-ci.yml` runs the P2 suite, the Airflow tests, Terraform
-fmt/validate/offline plan and the local end-to-end pipeline on every push.
+fmt/validate/offline plan and the local end-to-end pipeline on every pull request and every
+push to `main`. Feature-branch pushes are not run again on push while a PR runs the same
+jobs; a branch without a PR can be checked with "Run workflow" (`workflow_dispatch`).
+`tests.yml` and `p1-ci.yml` use the same triggers. A newer push to a PR cancels its
+superseded run.
 
 ## Known gaps
 
