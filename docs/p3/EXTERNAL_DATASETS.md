@@ -117,5 +117,7 @@ The 2022 study states the temperature-sensor limit as 0.3 + 0.005*T, while the d
   forecasting, or any data-centre behaviour. The plant is a ~0.2 MWth pilot tower fed by a steam
   surface condenser with demineralised makeup; the rows are independent steady-state points, not
   a time series; there is no IT load, chiller, blowdown or conductivity.
-* P3.1 fits nothing. Any calibration is a separate milestone (P3.2) and must keep a
-  held-out campaign for testing.
+* P3.1 fits nothing. Any calibration is a separate milestone and must keep a
+  held-out campaign for testing. P3.2 is evaluation only. P3.3 fits only `f_evap_ref` and
+  `f_evap_slope_per_c` on Exp2 rated-flow rows and tests on Exp3; the result is a candidate
+  (`reports/p3/wct_psa_fevap_candidate_params.yaml`), not a change to P0.
