@@ -134,8 +134,15 @@ fault classification. See [`docs/p3/EXTERNAL_DATASETS.md`](docs/p3/EXTERNAL_DATA
 python scripts/fetch_wct_psa.py      # needs zenodo.org; idempotent, MD5-verified (or run the fetch-wct-psa workflow)
 python scripts/audit_wct_psa.py      # offline; regenerates reports/p3/
 python scripts/benchmark_wct_psa.py  # P3.2: offline benchmark of unchanged P0 tower physics -> reports/p3/wct_psa_benchmark*.
-python -m pytest -q tests/test_p3_wct_psa.py tests/test_p3_wct_psa_benchmark.py
+python scripts/calibrate_wct_psa_fevap.py  # P3.3: fit f_evap level+slope on Exp2, test on Exp3 -> reports/p3/wct_psa_fevap*
+python -m pytest -q tests/test_p3_wct_psa.py tests/test_p3_wct_psa_benchmark.py tests/test_p3_wct_psa_fevap_calibration.py
 ```
 
 **P3.2 (evaluation only, nothing fitted)** compares the unchanged P0 tower relations with the
 131 distinct Exp2 + Exp3 points: see [`reports/p3/wct_psa_benchmark.md`](reports/p3/wct_psa_benchmark.md).
+
+**P3.3 (candidate calibration, not adopted)** fits only the P0 evaporative-fraction level and slope on
+the 92 Exp2 rated-flow points and reports the Exp3 hold-out against the unchanged-P0 baseline: see
+[`reports/p3/wct_psa_fevap_calibration.md`](reports/p3/wct_psa_fevap_calibration.md). The fitted values are in
+[`reports/p3/wct_psa_fevap_candidate_params.yaml`](reports/p3/wct_psa_fevap_candidate_params.yaml);
+`experiments/p0.yaml` and the P0 defaults are unchanged.
