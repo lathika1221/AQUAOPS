@@ -1,0 +1,20 @@
+select
+    event_id,
+    detector_version,
+    facility_id,
+    site,
+    cooling_mode,
+    cast(event_time as timestamp)   as event_time,
+    cast(event_date as date)        as event_date,
+    anomaly_score,
+    calibrated_threshold,
+    anomaly_status,
+    alarm,
+    warmup_complete,
+    dominant_residual,
+    e_hat_kg_h,
+    d_hat_kg_h,
+    data_quality_status,
+    cast(score_time as timestamp)   as score_time,
+    synthetic
+from {{ source('lake_silver', 'anomaly_scores') }}

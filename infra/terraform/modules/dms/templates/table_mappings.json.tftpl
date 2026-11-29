@@ -1,0 +1,35 @@
+{
+  "rules": [
+%{ for i, t in tables ~}
+    {
+      "rule-type": "selection",
+      "rule-id": "${i + 1}",
+      "rule-name": "include-${t}",
+      "object-locator": { "schema-name": "${schema}", "table-name": "${t}" },
+      "rule-action": "include"
+    },
+%{ endfor ~}
+    {
+      "rule-type": "transformation",
+      "rule-id": "900",
+      "rule-name": "add-change-seq",
+      "rule-target": "column",
+      "object-locator": { "schema-name": "${schema}", "table-name": "%" },
+      "rule-action": "add-column",
+      "value": "dms_change_seq",
+      "expression": "$AR_H_CHANGE_SEQ",
+      "data-type": { "type": "string", "length": 50 }
+    },
+    {
+      "rule-type": "transformation",
+      "rule-id": "901",
+      "rule-name": "add-stream-position",
+      "rule-target": "column",
+      "object-locator": { "schema-name": "${schema}", "table-name": "%" },
+      "rule-action": "add-column",
+      "value": "dms_stream_position",
+      "expression": "$AR_H_STREAM_POSITION",
+      "data-type": { "type": "string", "length": 100 }
+    }
+  ]
+}

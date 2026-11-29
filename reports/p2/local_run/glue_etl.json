@@ -1,0 +1,149 @@
+{
+  "runtime": "local PySpark (stand-in for AWS Glue)",
+  "wall_s": 37.1,
+  "run_id": "airflow-local-1-glue",
+  "status": "succeeded",
+  "stage_seconds": {
+    "raw_to_bronze": 9.634,
+    "bronze_to_silver_telemetry": 7.708,
+    "processed_to_silver_scores": 5.368,
+    "silver_to_gold": 3.309,
+    "quality": 3.036
+  },
+  "raw": {
+    "lines": 8928,
+    "objects": 18
+  },
+  "quarantine": {
+    "rows": 0,
+    "by_reason": {}
+  },
+  "silver_telemetry": {
+    "affected_event_dates": [
+      "2024-01-01",
+      "2024-01-02",
+      "2024-01-03",
+      "2024-01-04",
+      "2024-01-05",
+      "2024-01-06",
+      "2024-01-07",
+      "2024-01-08",
+      "2024-01-09",
+      "2024-01-10",
+      "2024-01-11",
+      "2024-01-12",
+      "2024-01-13",
+      "2024-01-14",
+      "2024-01-15",
+      "2024-01-16",
+      "2024-01-17",
+      "2024-01-18",
+      "2024-01-19",
+      "2024-01-20",
+      "2024-01-21",
+      "2024-01-22",
+      "2024-01-23",
+      "2024-01-24",
+      "2024-01-25",
+      "2024-01-26",
+      "2024-01-27",
+      "2024-01-28",
+      "2024-01-29",
+      "2024-01-30",
+      "2024-01-31"
+    ],
+    "new_rows": 8928,
+    "duplicates_dropped": 0,
+    "existing_rows": 0
+  },
+  "gold_facility_daily": {
+    "rows": 372
+  },
+  "quality": [
+    {
+      "rule": "required_fields_complete",
+      "level": "hard",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "rule": "event_id_unique",
+      "level": "hard",
+      "passed": true,
+      "detail": {
+        "rows": 8928,
+        "distinct": 8928
+      }
+    },
+    {
+      "rule": "synthetic_flag_true",
+      "level": "hard",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "rule": "measurements_in_contract_range",
+      "level": "hard",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "rule": "partition_completeness>=0.95",
+      "level": "warn",
+      "passed": true,
+      "detail": {
+        "interior_days": 348,
+        "incomplete": 0,
+        "min_ratio": 1.0
+      }
+    },
+    {
+      "rule": "rejected_ratio<=0.05",
+      "level": "warn",
+      "passed": true,
+      "detail": {
+        "rejected": 0,
+        "raw_lines": 8928
+      }
+    },
+    {
+      "rule": "late_events_reported",
+      "level": "info",
+      "passed": true,
+      "detail": {
+        "late": 0
+      }
+    }
+  ],
+  "zones": {
+    "raw/telemetry": {
+      "objects": 18,
+      "bytes": 707755,
+      "avg_object_bytes": 39320
+    },
+    "bronze/telemetry": {
+      "objects": 6,
+      "bytes": 983640,
+      "avg_object_bytes": 163940
+    },
+    "quarantine/telemetry": {
+      "objects": 0,
+      "bytes": 0
+    },
+    "silver/telemetry": {
+      "objects": 186,
+      "bytes": 3455427,
+      "avg_object_bytes": 18578
+    },
+    "silver/anomaly_scores": {
+      "objects": 186,
+      "bytes": 1389374,
+      "avg_object_bytes": 7470
+    },
+    "gold/facility_daily": {
+      "objects": 31,
+      "bytes": 233346,
+      "avg_object_bytes": 7527
+    }
+  }
+}

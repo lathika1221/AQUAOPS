@@ -1,0 +1,35 @@
+{
+  "note": "terraform plan against a Moto server (no AWS account); validates wiring only, not AWS acceptance",
+  "terraform_version": "1.17.2",
+  "stack": "account",
+  "flags": "-var adopt_existing_roles=[\"dms-vpc-role\",\"dms-cloudwatch-logs-role\"]",
+  "resources_to_create": 0,
+  "resources_to_change": 2,
+  "actions": {
+    "update": 2
+  },
+  "by_module": {
+    "root": 2
+  },
+  "by_type": {
+    "aws_iam_role": 2
+  },
+  "imports": [
+    "aws_iam_role.dms_cloudwatch_logs",
+    "aws_iam_role.dms_vpc",
+    "aws_iam_role_policy_attachment.dms_cloudwatch_logs",
+    "aws_iam_role_policy_attachment.dms_vpc"
+  ],
+  "updated_attributes": {
+    "aws_iam_role.dms_cloudwatch_logs": [
+      "assume_role_policy",
+      "description",
+      "tags_all"
+    ],
+    "aws_iam_role.dms_vpc": [
+      "assume_role_policy",
+      "description",
+      "tags_all"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "run_id": "compose-1",
+  "target": "local",
+  "generated_at": "2026-11-28T14:35:24.472256+00:00",
+  "synthetic": true,
+  "steps": {
+    "replay_and_ingest": "passed",
+    "ingestion_health": "passed",
+    "validate_raw": "passed",
+    "catalog_update": "passed",
+    "glue_etl": "passed",
+    "emr_backfill": "passed",
+    "cdc_apply": "passed",
+    "cdc_reconcile": "passed",
+    "dbt_build": "passed",
+    "warehouse_checks": "passed"
+  },
+  "passed": true,
+  "note": "Local development run: Moto, local PySpark, PostgreSQL and a DMS-format emulator. Not an AWS deployment."
+}

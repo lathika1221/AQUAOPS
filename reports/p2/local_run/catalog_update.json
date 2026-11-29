@@ -1,0 +1,21 @@
+{
+  "tables": {
+    "bronze.telemetry": {
+      "action": "create",
+      "compatible": true
+    },
+    "silver.telemetry": {
+      "action": "create",
+      "compatible": true
+    },
+    "silver.anomaly_scores": {
+      "action": "create",
+      "compatible": true
+    },
+    "gold.facility_daily": {
+      "action": "create",
+      "compatible": true
+    }
+  },
+  "passed": true
+}

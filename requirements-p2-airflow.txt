@@ -1,0 +1,5 @@
+# Airflow for the local DAG runs and DAG tests. Install with the official constraints:
+#   pip install -r requirements-p2-airflow.txt \
+#     --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.1.8/constraints-3.12.txt
+apache-airflow==3.1.8
+apache-airflow-providers-amazon==9.22.0

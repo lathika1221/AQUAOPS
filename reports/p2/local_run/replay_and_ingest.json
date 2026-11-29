@@ -1,0 +1,43 @@
+{
+  "target": "local (Moto Kinesis/DynamoDB, local lake, local PostgreSQL)",
+  "replay_ids": [
+    "replay-1129f8fabd3b",
+    "replay-d2e95fce7260"
+  ],
+  "events": 8928,
+  "producer": {
+    "records_offered": 8928,
+    "records_delivered": 8928,
+    "records_failed_permanently": 0,
+    "put_calls": 744,
+    "retry_attempts": 0,
+    "error_codes": {},
+    "per_shard": {
+      "shardId-000000000000": 4464,
+      "shardId-000000000001": 4464
+    },
+    "duration_s": 4.796,
+    "throughput_records_per_s": 1861.7,
+    "put_latency_ms_p50": 5.94,
+    "put_latency_ms_p95": 9.0,
+    "put_latency_ms_max": 22.89848800000982
+  },
+  "consumer_batches": 18,
+  "consumer_records": 8928,
+  "consumer_duration_s": 8.04,
+  "consumer_throughput_rps": 1111.1,
+  "archiver_ms_p50": 22.62,
+  "archiver_ms_p95": 29.41,
+  "processor_ms_p50": 374.84,
+  "processor_ms_p95": 430.01,
+  "processor_errors": 0,
+  "processed": 8928,
+  "duplicates": 0,
+  "rejected": 0,
+  "late": 0,
+  "scored": 8928,
+  "dynamodb": {
+    "stale_latest_rejected": 0,
+    "ledger_unprocessed_retries": 0
+  }
+}

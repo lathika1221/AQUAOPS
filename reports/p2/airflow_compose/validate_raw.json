@@ -1,0 +1,9 @@
+{
+  "raw_objects": 36,
+  "raw_lines": 17856,
+  "bytes": 1422955,
+  "avg_object_kb": 38.6,
+  "bad_key_names": 0,
+  "producer_delivered_this_run": 8928,
+  "passed": true
+}

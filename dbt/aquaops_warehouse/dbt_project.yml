@@ -1,0 +1,29 @@
+name: aquaops_warehouse
+version: "2.0.0"
+config-version: 2
+profile: aquaops_warehouse
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # incremental models re-read this many days so late events and late scores are merged
+  late_arrival_lookback_days: 3
+  dim_time_start: "2022-01-01"
+  dim_time_hours: 35064          # 2022-01-01 .. 2025-12-31 (hourly)
+
+models:
+  aquaops_warehouse:
+    +persist_docs: {relation: true, columns: true}
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table

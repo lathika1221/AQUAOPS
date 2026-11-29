@@ -1,0 +1,90 @@
+{
+  "dataset_doi": "10.5281/zenodo.10806201",
+  "version": "1.0.0",
+  "archive_md5": "ac94e0076a9217b58e032a2545bf9fc4",
+  "retrieved_utc": "2026-11-29T08:57:44+00:00",
+  "counts": {
+    "rows_per_file": {
+      "Exp1": 33,
+      "Exp2": 115,
+      "Exp3": 17,
+      "Complete": 165
+    },
+    "complete_equals_concat": true,
+    "distinct_rows_complete": 147,
+    "exact_duplicate_rows_complete": 18,
+    "rows_exp2_plus_exp3": 132,
+    "distinct_rows_exp2_plus_exp3": 131,
+    "exp1_rows_also_in_exp3": 17,
+    "exp3_equals_first_rows_of_exp1": true,
+    "published_points": 132
+  },
+  "missing_values": {
+    "Tin": 0,
+    "Tout": 0,
+    "Tamb": 0,
+    "HR": 0,
+    "q": 0,
+    "w_fan": 0,
+    "q_w_lost": 0
+  },
+  "non_finite_values": {
+    "Tin": 0,
+    "Tout": 0,
+    "Tamb": 0,
+    "HR": 0,
+    "q": 0,
+    "w_fan": 0,
+    "q_w_lost": 0
+  },
+  "ranges": {
+    "Tin": [
+      31.301694869995117,
+      48.87950134277344
+    ],
+    "Tout": [
+      21.490007400512695,
+      40.56716537475586
+    ],
+    "Tamb": [
+      9.0600004196167,
+      40.49830627441406
+    ],
+    "HR": [
+      10.329999923706055,
+      86.58999633789062
+    ],
+    "q": [
+      5.82031774520874,
+      22.528162002563477
+    ],
+    "w_fan": [
+      20.969999313354492,
+      100.0
+    ],
+    "q_w_lost": [
+      52.599998474121094,
+      350.7947692871094
+    ]
+  },
+  "derived_load_kw": [
+    48.172602904851686,
+    205.97730262105924
+  ],
+  "flag_totals": {
+    "dup_in_other_campaign_file": 35,
+    "dup_within_campaign_file": 0,
+    "outside_declared_valid_range": 30,
+    "non_positive_range": 0,
+    "tout_below_wet_bulb": 0,
+    "small_approach": 1,
+    "tamb_equals_tin": 1,
+    "consumption_above_heat_equiv": 6,
+    "consumption_below_heat_equiv": 1
+  },
+  "exp1_unique_rows": 16,
+  "exp2_rows_also_in_exp1_exp3": [
+    113
+  ],
+  "synthetic": false
+}

@@ -1,0 +1,68 @@
+# P2 local platform: Airflow (standalone), PostgreSQL 16 with logical decoding (stands in
+# for Aurora as the CDC source and for Redshift as the dbt target) and a Moto server
+# (S3, Kinesis, DynamoDB, Glue Catalog emulation). Emulators are NOT equivalent to AWS.
+#   docker compose -f compose.p2.yaml up -d postgres moto
+#   docker compose -f compose.p2.yaml run --rm airflow-test        # full DAG run, exits with its status
+#   docker compose -f compose.p2.yaml up -d airflow                # UI on http://localhost:8080
+name: aquaops-p2
+
+x-airflow: &airflow
+  image: aquaops-airflow:p2
+  build:
+    context: .
+    dockerfile: docker/airflow.Dockerfile
+    secrets: [extra_ca]
+  user: "50000:0"   # the image's airflow user; it writes only under .p2/ (.p2/compose is created writable by make p2-compose-test)
+  environment:
+    AQUAOPS_TARGET: local
+    AQUAOPS_AWS_ENDPOINT_URL: http://moto:5000
+    AQUAOPS_OPS_DSN: postgresql://postgres:aquaops@postgres:5432/aquaops_ops
+    AQUAOPS_WH_DSN: postgresql://postgres:aquaops@postgres:5432/aquaops_wh
+    AQUAOPS_WH_PASSWORD: aquaops
+    AQUAOPS_LOCAL_HOME: /opt/aquaops/.p2/compose
+    AWS_ACCESS_KEY_ID: testing          # Moto-only dummy values, never real credentials
+    AWS_SECRET_ACCESS_KEY: testing
+    AWS_DEFAULT_REGION: us-east-1
+    AIRFLOW_HOME: /opt/airflow
+    DBT_TARGET_PATH: /tmp/dbt-target    # keep dbt artefacts out of the mounted repository
+    DBT_LOG_PATH: /tmp/dbt-logs
+  volumes:
+    - .:/opt/aquaops
+  depends_on:
+    postgres:
+      condition: service_healthy
+    moto:
+      condition: service_started
+
+services:
+  postgres:
+    image: postgres:16.11
+    command: ["postgres", "-c", "wal_level=logical", "-c", "max_replication_slots=4", "-c", "max_wal_senders=4"]
+    environment:
+      POSTGRES_PASSWORD: aquaops
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+
+  moto:
+    image: aquaops-airflow:p2
+    entrypoint: ["moto_server", "-H", "0.0.0.0", "-p", "5000"]
+
+  airflow:
+    <<: *airflow
+    command: ["standalone"]
+    ports: ["8080:8080"]
+
+  airflow-test:
+    <<: *airflow
+    profiles: [test]
+    entrypoint: ["bash", "-c"]
+    command:
+      - >-
+        airflow db migrate >/dev/null &&
+        airflow dags test aquaops_p2_pipeline -c '{"run_backfill": true}'
+
+secrets:
+  extra_ca:
+    file: ${AQUAOPS_EXTRA_CA:-/dev/null}

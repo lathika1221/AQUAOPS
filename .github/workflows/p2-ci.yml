@@ -1,0 +1,144 @@
+name: p2-ci
+# P2 data platform checks. Everything runs against local stand-ins (Moto, local PySpark,
+# PostgreSQL 16, a DMS-format emulator); no AWS account or credential is used. The AWS
+# values below are Moto-only dummies.
+on:
+  # Pull requests (any target) and main are validated. Feature-branch pushes are not run a
+  # second time on push when a PR already runs the same jobs on pull_request; a branch
+  # without a PR can still be checked with "Run workflow" (workflow_dispatch).
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  # One run per PR (or ref); a newer push to the same PR cancels the superseded run.
+  # Runs on main are never cancelled.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHONPATH: src:.
+  AWS_ACCESS_KEY_ID: testing
+  AWS_SECRET_ACCESS_KEY: testing
+  AWS_DEFAULT_REGION: us-east-1
+  TF_VERSION: "1.17.2"
+
+jobs:
+  python:
+    name: P2 unit tests (Spark, Moto, CDC on PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: "${{ env.TF_VERSION }}", terraform_wrapper: false}
+      - run: pip install -r requirements-p2.txt
+      - name: PostgreSQL 16 with logical decoding (Aurora stand-in for the CDC tests)
+        run: |
+          docker run -d --name pg -p 55433:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16.11 \
+            -c wal_level=logical -c max_replication_slots=4 -c max_wal_senders=4
+          for i in $(seq 30); do docker exec pg pg_isready -U postgres && break; sleep 1; done
+      - name: P2 tests (Airflow tests skip here; they run in the airflow job)
+        run: python -m pytest -q tests/p2 -rs
+
+  airflow:
+    name: Airflow DAG tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AIRFLOW_HOME: /tmp/afhome
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          pip install -r requirements-p2-airflow.txt \
+            --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.1.8/constraints-3.12.txt
+          pip install -r requirements-p2.txt
+      - run: python -m pytest -q tests/p2/airflow -rs
+
+  terraform:
+    name: Terraform fmt, validate and offline plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: "${{ env.TF_VERSION }}", terraform_wrapper: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: terraform fmt -check -recursive infra/terraform
+      - run: terraform -chdir=infra/terraform/envs/dev init -backend=false -input=false
+      - run: terraform -chdir=infra/terraform/envs/dev validate
+      - run: terraform -chdir=infra/terraform/account init -backend=false -input=false
+      - run: terraform -chdir=infra/terraform/account validate
+      - name: Trust-policy check tests (terraform test, no provider)
+        run: |
+          terraform -chdir=infra/terraform/modules/iam_trust_check init -backend=false -input=false
+          terraform -chdir=infra/terraform/modules/iam_trust_check test
+      - name: Plan against a Moto server (wiring check only; nothing is applied, no AWS account)
+        run: |
+          pip install "moto[server]==5.2.6"
+          MOTO_IAM_LOAD_MANAGED_POLICIES=true moto_server -H 127.0.0.1 -p 5055 > /tmp/moto.log 2>&1 &
+          sleep 3
+          ALL=(-var enable_aurora=true -var enable_dms=true -var enable_redshift=true
+               -var 'lambda_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-lambda:ci'
+               -var 'emr_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-emr:ci')
+          # account stack: fresh account (creates both DMS roles), then adopting existing ones (imports)
+          DMS_ACCOUNT_ROLES=absent P2_TF_STACK=account scripts/p2_tf_plan_offline.sh
+          P2_TF_STACK=account scripts/p2_tf_plan_offline.sh -var 'adopt_existing_roles=["dms-vpc-role","dms-cloudwatch-logs-role"]'
+          # dev with DMS on must fail while the account-level roles are missing
+          if DMS_ACCOUNT_ROLES=absent scripts/p2_tf_plan_offline.sh "${ALL[@]}" > /tmp/neg.txt 2>&1; then
+            echo "dev plan with enable_dms passed without dms-cloudwatch-logs-role"; exit 1
+          fi
+          grep -q "reading IAM Role (dms-cloudwatch-logs-role)" /tmp/neg.txt
+          # ...and when the roles exist but their trust policy lacks aws:SourceAccount
+          if DMS_ACCOUNT_ROLES=unrestricted-trust scripts/p2_tf_plan_offline.sh "${ALL[@]}" > /tmp/neg2.txt 2>&1; then
+            echo "dev plan with enable_dms accepted a trust policy without aws:SourceAccount"; exit 1
+          fi
+          grep -q "trust policy rejected" /tmp/neg2.txt
+          # dev with the roles present (defaults, then every flag)
+          scripts/p2_tf_plan_offline.sh
+          scripts/p2_tf_plan_offline.sh "${ALL[@]}"
+
+  pipeline:
+    name: Local end-to-end pipeline (all 11 steps)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: python
+    env:
+      AQUAOPS_DBT_BIN: /tmp/dbt/bin/dbt
+      AQUAOPS_RUN_ID: ci-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          pip install -r requirements-p2.txt
+          python -m venv /tmp/dbt && /tmp/dbt/bin/pip install -r requirements-p2-dbt.txt
+      - name: Services (PostgreSQL 16 with logical decoding, Moto server)
+        run: |
+          docker run -d --name pg -p 55433:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16.11 \
+            -c wal_level=logical -c max_replication_slots=4 -c max_wal_senders=4
+          moto_server -H 127.0.0.1 -p 5055 > /tmp/moto.log 2>&1 &
+          for i in $(seq 30); do docker exec pg pg_isready -U postgres && break; sleep 1; done
+      - name: Regenerate P0 processed datasets (committed ERA5 cache)
+        run: python -m aquaops_stream.replay.datasets prepare
+      - name: Run the pipeline
+        run: python -m aquaops_aws.orchestration.pipeline --run-id "$AQUAOPS_RUN_ID"
+      - name: Pipeline report
+        if: always()
+        run: cat ".p2/runs/$AQUAOPS_RUN_ID/final_report.json" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p2-pipeline-${{ github.run_id }}
+          path: .p2/runs/
