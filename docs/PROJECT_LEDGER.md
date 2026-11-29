@@ -1,0 +1,36 @@
+# AQUAOPS completion ledger
+
+Append-only record of completion work, so a later session can resume without losing
+decisions. Newest entries last. Times are UTC.
+
+## Decisions (standing)
+
+* No `terraform apply`, AWS deployment or paid resource without the owner's written approval
+  of account, region, credentials, budget, resource scope and teardown.
+* No secrets in Git. `.env` stays local.
+* `experiments/p0.yaml`, its seed and P0 parameters are not changed to make anything pass.
+* P3.3 stays `candidate_not_adopted`.
+* External dataset search is frozen; P3.4 stays blocked until the owner supplies permission or a source.
+* P3.5 = integration and acceptance only, until the owner defines it.
+* Synthetic data are never described as real-world validation.
+* Figures are not re-rendered without an owner decision.
+
+## Entries
+
+| Time | Item | Result | Evidence |
+|---|---|---|---|
+| 2026-11-28 | P0 (PR #1), P1 (PRs #2, #3), P2 (PR #4) merged | complete; P2 not deployed | README status table |
+| 2026-11-29 | P3.1 to P3.3 (PRs #5, #6, #7), P3 test robustness (#8, #9) merged | complete; P3.3 candidate only | `reports/p3/` |
+| 2026-11-29 18:02 | PR #10 (P0 gate) merged as `5103f6d`; `experiment` run 46292961766 on main | PASS, 18/18 tables identical, artifact id 15323097320 | completion report, P0 section |
+| 2026-11-29 18:00 | Local full P0 run (cloud container) | all outputs byte-identical; gate PASS (strict) | completion report |
+| 2026-11-29 18:05 | P2 local: tests, Terraform validate/test/plans | 38 passed; 18 trust tests; plans equal committed summaries | completion report |
+| 2026-11-29 18:20 | P1 local: smoke, integration, full replay, evaluate, failure injection | all passed | completion report |
+| 2026-11-29 18:25 | P3 regeneration (audit, benchmark, calibration) | no diff | completion report |
+| 2026-11-29 18:45 | PR #11: P0 input integrity and boundary tests | merged as `696cc86` after 8/8 checks passed | https://github.com/lathika1221/AQUAOPS/pull/11 |
+| 2026-11-29 | PR #12: completion docs, runbook, architecture, checklist, ledger, P3.4 record | opened | https://github.com/lathika1221/AQUAOPS/pull/12 |
+
+## Resume here
+
+Open items are only the external blockers in the
+[completion report](PROJECT_COMPLETION_REPORT.md#remaining-blockers-exact). Before new work:
+check `main` CI is green and re-read the standing decisions above.
