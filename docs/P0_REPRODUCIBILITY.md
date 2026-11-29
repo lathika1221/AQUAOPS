@@ -41,14 +41,20 @@ skipped and a notice says so.
 
 ## Rules
 
-The gate scans `reports/`, `reports/figures/` and `data/processed/` without recursing, so the
-P1 to P3 sub-folders are out of scope. Every file found there must be listed in the contract.
-`.gitkeep` placeholders are ignored.
+The gate walks `reports/` and `data/processed/` **recursively**. The only allowed
+sub-directory is `reports/figures/`. The P1 to P3 report directories `reports/p1`, `reports/p2`
+and `reports/p3` are explicitly excluded, because `run_p0.py` does not write them, and the
+workflow checks separately that they are untouched. The exclusion matches those exact paths,
+so `reports/p1_extra/` is not excluded. Every file found below the roots must be listed in the
+contract, including files in new sub-directories, hidden files and symlinks. Any other
+directory, even an empty one, fails the gate. `.gitkeep` placeholders are ignored as files,
+but a directory that holds one is still reported. The committed snapshot is taken the same way
+(`git ls-tree -r`, skipping the excluded directories).
 
 | Rule | Files | Check |
 |---|---|---|
 | `csv_strict` | the 18 result tables (11 in `reports/`, 7 in `data/processed/`) | Byte-identical. On a different CPU, the float columns listed below may differ by up to 1e-11 relative (see "CPU contract"). When a table differs, the gate reports the kind of difference: columns missing, added or reordered, row count, a column changing between numeric and text, text cells, numeric cells (count, max absolute and relative difference, missing-value mismatches), or formatting only. |
-| `png_render_sensitive` | the 5 figures in `reports/figures/` | Byte-identical in the baseline environment. In any other environment the gate checks only the PNG structure, and reports how many pixels differ (see "Figures"). |
+| `png_render_sensitive` | the 5 figures in `reports/figures/` | Both the produced and the committed figure must always pass a full PNG integrity check: signature, every chunk's length and CRC, a valid IHDR, IDAT and IEND, nothing after IEND, and an image stream that decompresses completely and holds exactly one filtered row per scanline. Truncated, corrupt or padded files fail everywhere. Beyond that, figures are byte-identical in the baseline environment. Only in a positively detected different environment does the gate compare structure without pixels, and it reports how many pixels differ (see "Figures"). |
 | `json_volatile_keys` | `reports/run_metadata.json` | Parsed JSON identical, including key order, except the volatile keys below. A volatile key must still be present and match its pattern. |
 | `text_volatile_patterns` | `reports/RESULTS.md` | Identical after masking the commit hash and the runtime. Each pattern must match exactly once, and the masked value must equal the same run's `run_metadata.json` value. The masking applies on every machine, with no CPU or render exception, so every number published at 3 significant figures is checked exactly. |
 | `uncommitted_csv_gz` | 12 `data/processed/{clean,eval}_*.csv.gz` and `reports/monte_carlo_episodes.csv.gz` | Gitignored because they are large, so there is no committed baseline. The gate checks that each file decompresses and has the expected header and row count (26,304 hourly rows and 52 columns, or 129,600 Monte Carlo episodes). **Their values are not compared.** |
@@ -96,6 +102,18 @@ system matplotlib configuration (`MATPLOTLIBRC=/etc/matplotlib`) that sets
 `figure.dpi: 200`. These properties are recorded under `baseline_environment` in the contract.
 The gate detects the same properties in the environment it runs in. The workflow runs the gate
 in the same job as the experiment.
+
+**Detection is fail-closed.** A relaxed rule applies only when a difference was positively
+detected:
+* The CPU contract needs both numpy's SIMD dispatch list and the OpenBLAS kernel architecture
+  to be detected. Each must be a non-empty list of names, and `None` or `unknown` is not
+  accepted.
+* The figure contract additionally needs matplotlib's rcParams.
+
+If any part is missing, malformed or failed to import, the gate records it under `unknown`,
+prints it in the summary, and compares that output strictly. On a runner that differs from
+the baseline, that strict comparison fails the gate explicitly instead of passing it silently.
+`--assume-baseline-environment` forces this strict mode.
 
 ## CPU contract (platform-sensitive tables)
 
@@ -157,9 +175,11 @@ is not in the repository. Separately, with the numpy AVX-512 kernels off, 81 pix
 right edge of `detection_probability_vs_leak.png` changed. That is the CPU effect above,
 propagated into a plot.
 
-**Contract.** In the baseline environment (matching matplotlib rcParams and numerics) figures
-must be byte-identical. In any other environment, the gate checks only width, height, bit
-depth, colour type and the PNG metadata chunks (which include the matplotlib version). It
+**Contract.** Every figure must be a complete, valid PNG on every machine. In the baseline
+environment (matching matplotlib rcParams and numerics), and whenever the environment is not
+fully detected, figures must also be byte-identical. In a positively detected different
+environment, the gate checks width, height, bit depth, colour type and the PNG metadata chunks
+(which include the matplotlib version), but not pixels. It
 reports the number and bounding box of differing pixels, and marks the figure
 `structure_only`. **On GitHub runners the figures' pixels are therefore not compared.** The
 data behind every figure is checked through the strict tables.
