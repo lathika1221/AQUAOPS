@@ -23,14 +23,14 @@ EMR Serverless, Aurora PostgreSQL, DMS, Redshift Serverless with dbt, Airflow, T
 
 | Phase | Status | Evidence |
 |---|---|---|
-| P0 simulator and evaluation | Completed and verified | PR #1; `reports/RESULTS.md`; the `experiment` workflow reproduced all 18 result tables |
+| P0 simulator and evaluation | Completed and verified | PR #1; `reports/RESULTS.md`; PR #10 gate; `experiment` run 46292961766 on merged main: PASS, 18/18 tables byte-identical |
 | P1 real-time operations platform | Completed and verified | PRs #2 and #3; integration tests against Redpanda and TimescaleDB in CI |
 | P2 AWS data platform | Implemented and tested locally; **not deployed to AWS** | PR #4; [`docs/p2/STATUS.md`](docs/p2/STATUS.md). No AWS account was available. Deployment needs the owner's approval of account, region, resources, cost and teardown |
 | P3.1 PSA dataset acquisition and audit | Completed and verified | PR #5 |
 | P3.2 benchmark of unchanged P0 tower physics | Completed and verified | PR #6 |
 | P3.3 evaporative-fraction calibration | Completed; **candidate only, not adopted** | PR #7; `reports/p3/wct_psa_fevap_candidate_params.yaml` (`status: candidate_not_adopted`); `experiments/p0.yaml` unchanged |
 | P3.4 second real measurement source | **Not complete** (blocked by an external dependency) | See below |
-| P3.5 | **Not started; scope not defined** | Named in the P3.4 order only |
+| P3.5 | Scientific scope **not defined**; integration and acceptance scope done | [`docs/PROJECT_COMPLETION_REPORT.md`](docs/PROJECT_COMPLETION_REPORT.md#p35-scope-proposed-and-implemented) |
 
 **P3.4 candidate outcomes.** No second dataset has been acquired:
 
@@ -45,6 +45,10 @@ evaporation only. On it, P0's fixed 4 K approach under-predicts outlet temperatu
 Nothing has validated P1 streaming, leak detection, minimum detectable leak, fault classification or
 forecasting against real data; those results remain on synthetic facility data driven by real weather.
 There is no independent second dataset.
+
+**Project-level documents:** [completion report](docs/PROJECT_COMPLETION_REPORT.md) (status per phase, evidence, remaining blockers),
+[acceptance checklist](docs/ACCEPTANCE_CHECKLIST.md), [runbook](docs/PROJECT_RUNBOOK.md),
+[architecture and data flow](docs/ARCHITECTURE_AND_DATA_FLOW.md), [completion ledger](docs/PROJECT_LEDGER.md).
 
 ## Quick start
 

@@ -121,3 +121,35 @@ The 2022 study states the temperature-sensor limit as 0.3 + 0.005*T, while the d
   held-out campaign for testing. P3.2 is evaluation only. P3.3 fits only `f_evap_ref` and
   `f_evap_slope_per_c` on Exp2 rated-flow rows and tests on Exp3; the result is a candidate
   (`reports/p3/wct_psa_fevap_candidate_params.yaml`), not a change to P0.
+
+## Second independent measurement source (P3.4): blocked
+
+No second dataset has been acquired, so nothing from P3.4 is in `data/raw/external/` and no
+P3.4 result exists. Broad dataset searching is frozen by the project owner. Three candidates
+were screened on 2026-11-29 (screening reports are kept outside the repository):
+
+| Candidate | Outcome | Reason |
+|---|---|---|
+| Vanderbilt Engineering Science Building chiller and tower plant (GitHub mirror `hazrmard/EngineeringScienceBuilding`; data on vanderbilt.box.com) | **Blocked: permission pending** | No licence or redistribution terms on any public source (no LICENSE file, `CITATION.cff` has no licence field, the upstream GitLab needs sign-in). Nothing was downloaded. From its schematics: `TempCondIn`/`TempCondOut` are tower outlet/inlet measured at the chiller, `FlowEvap` is chilled-water flow (not tower flow), the condenser setpoint is wet bulb + 4 F, and there is no makeup, blowdown or evaporation measurement |
+| Mendeley "Cooling Tower Data" ([10.17632/ytwjtc2sr7.1](https://doi.org/10.17632/ytwjtc2sr7.1)) | **Rejected** | CC BY 4.0, but no humidity, wet bulb, evaporation, makeup or blowdown, so it cannot test the tower water relations |
+| AquaSPICE pilot water treatment ([10.17632/249yhxbcvj.1](https://doi.org/10.17632/249yhxbcvj.1)) | **Rejected** | Water-treatment process data only; no tower thermal or water-balance measurements |
+
+### What would unblock P3.4
+
+Any one of these, plus a go-ahead from the project owner:
+
+1. **Vanderbilt permission in writing** from the data owner (the `CITATION.cff` author and/or
+   Vanderbilt facilities as the BAS operator) stating the permitted use, whether the file may be
+   redistributed in this repository, the attribution required, and which preprocessing options
+   produced the shared file (zero-power rows kept or dropped, ambient fills applied or not).
+   Even then it can test approach and range only, not evaporation, and the approach is
+   setpoint-controlled.
+2. **Use without redistribution**: if use is permitted but redistribution is not, the file can
+   be fetched at run time into a git-ignored path with only checksums, provenance and aggregate
+   statistics committed (the P3.1 pattern: a manually dispatched, checksum-verified GitHub
+   Actions fetch, because the build sandbox cannot reach vanderbilt.box.com).
+3. **A different source named by the owner** that has, at minimum: an open licence, ambient dry
+   bulb and humidity (or wet bulb), tower inlet and outlet water temperature, circulation flow,
+   and a makeup or evaporation measurement, preferably from a data-centre or large chiller plant.
+
+Until then the external validation of P0 rests on the single PSA pilot tower above.
