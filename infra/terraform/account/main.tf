@@ -43,12 +43,25 @@ data "aws_iam_policy_document" "dms_trust" {
   }
 }
 
+# The trust policy this stack writes must pass the same semantic check that envs/dev
+# applies when it reads the roles back.
+module "dms_trust_check" {
+  source      = "../modules/iam_trust_check"
+  role_name   = "dms account roles"
+  policy_json = data.aws_iam_policy_document.dms_trust.json
+  account_id  = local.account_id
+}
+
 resource "aws_iam_role" "dms_vpc" {
   name               = "dms-vpc-role" # fixed name DMS looks up
   description        = local.dms_roles["dms-vpc-role"].description
   assume_role_policy = data.aws_iam_policy_document.dms_trust.json
   lifecycle {
     prevent_destroy = true
+    precondition {
+      condition     = module.dms_trust_check.valid
+      error_message = join("; ", module.dms_trust_check.errors)
+    }
   }
 }
 
@@ -66,6 +79,10 @@ resource "aws_iam_role" "dms_cloudwatch_logs" {
   assume_role_policy = data.aws_iam_policy_document.dms_trust.json
   lifecycle {
     prevent_destroy = true
+    precondition {
+      condition     = module.dms_trust_check.valid
+      error_message = join("; ", module.dms_trust_check.errors)
+    }
   }
 }
 

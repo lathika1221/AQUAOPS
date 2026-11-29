@@ -1,0 +1,19 @@
+# Remote state for the account-level stack. Copy to backend.tf (git-ignored) before the
+# FIRST `terraform init` of this stack, and fill in the bucket. Do not commit backend.tf.
+#
+# Prerequisites (see docs/p2/TERRAFORM_STATE.md):
+#   * an S3 bucket created outside Terraform, in the approved account, with versioning,
+#     default encryption and Block Public Access on;
+#   * credentials for that account from an AWS profile or SSO, never in this file.
+#
+# The key is distinct from every environment (envs/dev uses aquaops/dev/terraform.tfstate),
+# so an environment init, plan or destroy can never read or overwrite this state.
+terraform {
+  backend "s3" {
+    bucket       = "REPLACE-with-a-pre-created-state-bucket" # placeholder: no real bucket is committed
+    key          = "aquaops/account/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true # server-side encryption of the state object
+    use_lockfile = true # native S3 state locking (a .tflock object next to the state); no DynamoDB table
+  }
+}

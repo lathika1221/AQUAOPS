@@ -18,7 +18,7 @@ Glue tables created by the Iceberg jobs outside Terraform (deleted with their
 databases), and Cost Explorer two days later for any line item still accruing.
 
 The account-level DMS roles (`dms-vpc-role`, `dms-cloudwatch-logs-role`) are not part of
-this teardown. They live in `infra/terraform/account` (separate state), the environment
+this teardown. They live in `infra/terraform/account` (separate state and S3 key, see [TERRAFORM_STATE.md](TERRAFORM_STATE.md)), the environment
 only reads them, and the script never runs Terraform in that directory, so an environment
 teardown cannot delete them. They cost nothing and other DMS users in the account may rely
 on them; both carry `prevent_destroy`. See [CDC.md](CDC.md#account-level-dms-roles-terraform-infraterraformaccount).

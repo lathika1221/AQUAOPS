@@ -107,9 +107,14 @@ def test_environments_never_own_account_level_dms_roles():
             assert not re.search(rf'resource "aws_iam_role" "[^"]+" {{[^}}]*name\s*=\s*"{role}"', text), (p, role)
     dms = (TF / "modules/dms/main.tf").read_text()
     lookup = _blocks(dms, "data", "aws_iam_role")["account"]
-    assert all(f'"{r}"' in lookup for r in ACCOUNT_ROLES) and "postcondition" in lookup
+    assert all(f'"{r}"' in lookup for r in ACCOUNT_ROLES)
     assert "var.enabled ?" in lookup, "lookups must only run when DMS is enabled"
-    assert "data.aws_iam_role.account" in _blocks(dms, "resource", "aws_dms_replication_subnet_group")["this"]
+    assert "strcontains" not in dms, "trust policies are checked semantically, not by substring"
+    check = re.search(r'module "account_role_trust" {.*?\n}', dms, re.S).group(0)
+    assert '"../iam_trust_check"' in check and "data.aws_iam_role.account" in check
+    assert "data.aws_caller_identity.current[0].account_id" in check
+    subnet_group = _blocks(dms, "resource", "aws_dms_replication_subnet_group")["this"]
+    assert "data.aws_iam_role.account" in subnet_group and "module.account_role_trust" in subnet_group
     assert '"EnableLogging": true' in (TF / "modules/dms/templates/task_settings.json.tftpl").read_text()
 
 
@@ -130,6 +135,36 @@ def test_account_stack_defines_dms_roles_safely():
     assert "data.aws_caller_identity.current.account_id" in text
     assert "allowed_account_ids = var.allowed_account_ids" in text
     assert len(re.findall(r"^import {", text, re.M)) == 4 and "var.adopt_existing_roles" in text
+    assert text.count("condition     = module.dms_trust_check.valid") == 2, "both roles must pass the trust check"
+
+
+def test_account_and_env_state_keys_are_distinct():
+    """Each root has an S3 backend example with its own key; no real bucket is committed."""
+    keys = {}
+    for root in ("account", "envs/dev"):
+        text = (TF / root / "backend.tf.example").read_text()
+        keys[root] = re.search(r'key\s*=\s*"([^"]+)"', text).group(1)
+        assert re.search(r'bucket\s*=\s*"REPLACE-[^"]*"', text), root
+        assert re.search(r'region\s*=\s*"us-east-1"', text) and re.search(r"encrypt\s*=\s*true", text), root
+        assert re.search(r"use_lockfile\s*=\s*true", text), root
+        assert not re.search(r"(access_key|secret_key|profile|dynamodb_table)\s*=", text), root
+        assert not (TF / root / "backend.tf").exists() or "backend.tf" in (ROOT / ".gitignore").read_text()
+    assert keys == {"account": "aquaops/account/terraform.tfstate", "envs/dev": "aquaops/dev/terraform.tfstate"}
+    assert "infra/terraform/**/backend.tf" in (ROOT / ".gitignore").read_text()
+
+
+@pytest.mark.skipif(shutil.which("terraform") is None, reason="terraform not installed")
+def test_trust_policy_check_terraform_tests(tmp_path):
+    """Runs modules/iam_trust_check/tests (correct policy, wrong account, missing SourceAccount,
+    wrong principal, missing AssumeRole, malformed JSON, extra unrestricted Allow, ...). No provider."""
+    env = {**os.environ, "TF_DATA_DIR": str(tmp_path / ".tf"), "TF_IN_AUTOMATION": "1"}
+    d = TF / "modules" / "iam_trust_check"
+    subprocess.run(["terraform", f"-chdir={d}", "init", "-backend=false", "-input=false"], check=True, env=env,
+                   capture_output=True)
+    r = subprocess.run(["terraform", f"-chdir={d}", "test", "-no-color"], env=env, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    passed = re.search(r"(\d+) passed, 0 failed", r.stdout)
+    assert passed and int(passed.group(1)) >= 16, r.stdout
 
 
 def test_teardown_never_touches_account_stack():

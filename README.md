@@ -105,7 +105,7 @@ service, what ran locally and what exists only as Terraform.
 | `infra/terraform/` | modules per service, `envs/dev`, and `account` (account-wide DMS roles, separate state); hourly-billed services are off by default |
 | `infra/glue/`, `infra/redshift/` | generated catalog tables and DQDL; Spectrum external schemas |
 | `docker/lambda.Dockerfile`, `docker/emr.Dockerfile`, `docker/airflow.Dockerfile`, `compose.p2.yaml` | images and the local Airflow stack |
-| `docs/p2/` | STATUS, ARCHITECTURE, SPARK, CDC, ORCHESTRATION, COST, TEARDOWN, TESTING |
+| `docs/p2/` | STATUS, ARCHITECTURE, SPARK, CDC, ORCHESTRATION, COST, TEARDOWN, TESTING, TERRAFORM_STATE |
 | `reports/p2/` | local run reports, Terraform plan summaries, cost estimate |
 
 ```bash

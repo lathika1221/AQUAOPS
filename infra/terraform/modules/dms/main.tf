@@ -7,17 +7,25 @@
 
 # Account-level roles DMS looks up by fixed name (dms-vpc-role, dms-cloudwatch-logs-role)
 # are owned by infra/terraform/account, never by an environment, so an environment
-# teardown cannot delete them. Here they are only read: if one is missing, or does not
-# trust the DMS service, the plan fails before any DMS resource is created.
+# teardown cannot delete them. Here they are only read, and their trust policies are
+# checked semantically (modules/iam_trust_check): valid JSON, every Allow statement limited
+# to Service dms.amazonaws.com, sts:AssumeRole and StringEquals aws:SourceAccount = this
+# account. A missing role or a failing check stops the plan before any DMS resource.
+data "aws_caller_identity" "current" {
+  count = var.enabled ? 1 : 0
+}
+
 data "aws_iam_role" "account" {
   for_each = var.enabled ? toset(["dms-vpc-role", "dms-cloudwatch-logs-role"]) : toset([])
   name     = each.key
-  lifecycle {
-    postcondition {
-      condition     = strcontains(self.assume_role_policy, "dms.amazonaws.com")
-      error_message = "${each.key} exists but does not trust dms.amazonaws.com. Fix it in infra/terraform/account (see docs/p2/CDC.md)."
-    }
-  }
+}
+
+module "account_role_trust" {
+  source      = "../iam_trust_check"
+  for_each    = data.aws_iam_role.account
+  role_name   = each.key
+  policy_json = each.value.assume_role_policy
+  account_id  = data.aws_caller_identity.current[0].account_id
 }
 
 resource "aws_dms_replication_subnet_group" "this" {
@@ -27,6 +35,12 @@ resource "aws_dms_replication_subnet_group" "this" {
   subnet_ids                           = var.subnet_ids
   tags                                 = var.tags
   depends_on                           = [data.aws_iam_role.account] # dms-vpc-role must exist first
+  lifecycle {
+    precondition {
+      condition     = alltrue([for m in module.account_role_trust : m.valid])
+      error_message = "Account-level DMS role trust policy rejected (fix it in infra/terraform/account, see docs/p2/CDC.md): ${join("; ", flatten([for m in module.account_role_trust : m.errors]))}"
+    }
+  }
 }
 
 resource "aws_dms_replication_instance" "this" {

@@ -5,7 +5,8 @@
 #   P2_TF_STACK=account scripts/p2_tf_plan_offline.sh   # infra/terraform/account
 # DMS_ACCOUNT_ROLES=present (default) creates dms-vpc-role and dms-cloudwatch-logs-role in
 # Moto first (what infra/terraform/account provides on AWS); =absent deletes them from Moto,
-# so a dev plan with enable_dms=true must fail. Only the local Moto server is touched; start
+# so a dev plan with enable_dms=true must fail; =unrestricted-trust recreates them with a
+# trust policy lacking aws:SourceAccount, which the dev plan must also reject. Only the local Moto server is touched; start
 # it with MOTO_IAM_LOAD_MANAGED_POLICIES=true so the AWS managed policies exist there.
 # A plan against Moto is NOT evidence that AWS would accept the resources: the AWS API
 # validates many arguments only at apply time. Nothing is applied.
@@ -29,30 +30,35 @@ trust = json.dumps({"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "
         "Principal": {"Service": "dms.amazonaws.com"}, "Condition": {"StringEquals": {"aws:SourceAccount": "123456789012"}}}]})
 policies = {"dms-vpc-role": "arn:aws:iam::aws:policy/service-role/AmazonDMSVPCManagementRole",
             "dms-cloudwatch-logs-role": "arn:aws:iam::aws:policy/service-role/AmazonDMSCloudWatchLogsRole"}
+if want == "unrestricted-trust":
+    trust = json.dumps({"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": "sts:AssumeRole",
+            "Principal": {"Service": "dms.amazonaws.com"}}]})
 existing = {r["RoleName"] for r in iam.list_roles()["Roles"]}
 for name, arn in policies.items():
-    if want == "present" and name not in existing:
+    if name in existing:  # always start from a clean role, so a previous mode leaves nothing behind
+        for a in iam.list_attached_role_policies(RoleName=name)["AttachedPolicies"]:
+            iam.detach_role_policy(RoleName=name, PolicyArn=a["PolicyArn"])
+        iam.delete_role(RoleName=name)
+        existing.discard(name)
+    if want in ("present", "unrestricted-trust") and name not in existing:
         iam.create_role(RoleName=name, AssumeRolePolicyDocument=trust)
-    if want == "present" and arn not in {a["PolicyArn"] for a in iam.list_attached_role_policies(RoleName=name)["AttachedPolicies"]}:
+    if want in ("present", "unrestricted-trust"):
         try:
             iam.attach_role_policy(RoleName=name, PolicyArn=arn)
         except iam.exceptions.NoSuchEntityException:
             sys.exit("Moto has no AWS managed policies: start it with MOTO_IAM_LOAD_MANAGED_POLICIES=true")
-    elif want == "absent" and name in existing:
-        for a in iam.list_attached_role_policies(RoleName=name)["AttachedPolicies"]:
-            iam.detach_role_policy(RoleName=name, PolicyArn=a["PolicyArn"])
-        iam.delete_role(RoleName=name)
 print(f"moto: DMS account roles {want}")
 SEED
 
 mkdir -p "$WORK/infra/terraform"
+cp -r "$ROOT/infra/terraform/modules" "$WORK/infra/terraform/"
+find "$WORK/infra/terraform/modules" -name .terraform -type d -prune -exec rm -rf {} +
 if [[ "$STACK" == account ]]; then
   cp -r "$ROOT/infra/terraform/account" "$WORK/infra/terraform/account"
   rm -rf "$WORK/infra/terraform/account/.terraform" "$WORK/infra/terraform/account/terraform.tfstate"*
   cd "$WORK/infra/terraform/account"
   VARS=(-var 'allowed_account_ids=["123456789012"]' "$@")
 else
-  cp -r "$ROOT/infra/terraform/modules" "$WORK/infra/terraform/"
   mkdir -p "$WORK/infra/terraform/envs"
   cp -r "$ROOT/infra/terraform/envs/dev" "$WORK/infra/terraform/envs/dev"
   rm -rf "$WORK/infra/terraform/envs/dev/.terraform" "$WORK/infra/terraform/envs/dev/terraform.tfstate"*
