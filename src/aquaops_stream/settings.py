@@ -22,7 +22,13 @@ VARIANTS = ("clean", "eval")          # P0 dataset prefixes: clean_* and eval_* 
 
 
 def env(name: str, default: str | None = None) -> str:
-    v = os.environ.get(name, default)
+    """Environment variable ``name``; if unset, the contents of the file named by ``<name>_FILE``
+    (Docker secrets in the public deployment), else ``default``."""
+    v = os.environ.get(name)
+    if v is None and os.environ.get(f"{name}_FILE"):
+        v = Path(os.environ[f"{name}_FILE"]).read_text().strip()
+    if v is None:
+        v = default
     if v is None:
         raise RuntimeError(f"environment variable {name} is required (see .env.example)")
     return v
@@ -55,8 +61,10 @@ class DbSettings:
 
     @classmethod
     def from_env(cls, role: str = "app") -> "DbSettings":
-        """role: 'app' (consumer/producer, DML only), 'reader' (dashboard), 'owner' (migrations)."""
-        prefix = {"app": "AQUAOPS_DB_APP", "reader": "AQUAOPS_DB_READER", "owner": "AQUAOPS_DB_OWNER"}[role]
+        """role: 'app' (consumer/producer, DML only), 'reader' (dashboard), 'owner' (migrations),
+        'public' (public read-only demo dashboard: SELECT on aquaops_public views only)."""
+        prefix = {"app": "AQUAOPS_DB_APP", "reader": "AQUAOPS_DB_READER", "owner": "AQUAOPS_DB_OWNER",
+                  "public": "AQUAOPS_DB_PUBLIC"}[role]
         return cls(env("AQUAOPS_DB_HOST", "localhost"), int(env("AQUAOPS_DB_PORT", "55432")), env("AQUAOPS_DB_NAME", "aquaops"),
                    env(f"{prefix}_USER"), env(f"{prefix}_PASSWORD"))
 
@@ -70,6 +78,11 @@ class DbSettings:
 
     def redacted(self) -> str:
         return f"postgresql://{self.user}:***@{self.host}:{self.port}/{self.dbname}"
+
+
+def public_readonly() -> bool:
+    """True in the public demonstration deployment (deploy/p1): read-only dashboard, no review controls."""
+    return os.environ.get("AQUAOPS_PUBLIC_READONLY", "") == "1"
 
 
 def p0_config_path() -> Path:

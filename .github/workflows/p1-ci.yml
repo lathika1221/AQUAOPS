@@ -128,3 +128,9 @@ jobs:
         run: scripts/demo.sh --smoke
       - if: always()
         run: docker compose logs --tail 80
+      - name: Public read-only deployment smoke test (deploy/p1; no Cloudflare account, no published ports)
+        run: deploy/p1/scripts/smoke-local.sh --keep
+        env:
+          AQUAOPS_P1_SMOKE_BASE: ${{ runner.temp }}/p1-public-smoke
+      - if: always()
+        run: docker compose -p aquaops-public-smoke --project-directory deploy/p1 -f deploy/p1/compose.public.yaml --env-file "${{ runner.temp }}/p1-public-smoke/env.public" logs --tail 80 || true

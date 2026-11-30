@@ -4,6 +4,10 @@
 
 Every view shows that the facility data are SIMULATED. The dashboard can record a
 human acknowledgement on an incident; it has no way to control equipment.
+
+Public demonstration mode (AQUAOPS_PUBLIC_READONLY=1, deploy/p1): the dashboard connects as
+the public read-only database user (SELECT on aquaops_public views only), shows a read-only
+indicator and renders no write controls. The database refuses writes regardless of the UI.
 """
 from __future__ import annotations
 
@@ -13,13 +17,14 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.graph_objects as go
+import psycopg
 import streamlit as st
 from plotly.subplots import make_subplots
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from aquaops_stream.app import queries as Q  # noqa: E402
-from aquaops_stream.settings import DbSettings, MODES, SITES  # noqa: E402
+from aquaops_stream.settings import DbSettings, MODES, SITES, public_readonly  # noqa: E402
 from aquaops_stream.storage.db import connect  # noqa: E402
 
 st.set_page_config(page_title="AQUAOPS operations (simulated)", page_icon="💧", layout="wide")
@@ -27,13 +32,16 @@ st.set_page_config(page_title="AQUAOPS operations (simulated)", page_icon="💧"
 INK = "#1f2937"
 SERIES = {"a": "#2563eb", "b": "#0d9488", "c": "#d97706", "d": "#7c3aed", "alarm": "#dc2626", "muted": "#9ca3af"}
 SEV_COLOUR = {"high": "#dc2626", "medium": "#d97706", "low": "#2563eb"}
+PUBLIC = public_readonly()
+READONLY_LABEL = ("READ-ONLY PUBLIC DEMONSTRATION: this dashboard cannot change any data. Incident review and every other "
+                  "write action are disabled, and the database account behind it has read-only access.")
 VIEWS = ["Global overview", "Site monitoring", "Cooling intelligence", "Incident centre", "Research and evaluation",
          "Pipeline monitoring"]
 
 
 @st.cache_resource(show_spinner=False)
 def _conn():
-    return connect(DbSettings.from_env("reader"))
+    return connect(DbSettings.from_env("public" if PUBLIC else "reader"))
 
 
 def conn():
@@ -45,6 +53,11 @@ def conn():
 
 
 def banner() -> None:
+    if PUBLIC:
+        st.markdown(
+            f"<div data-testid='aquaops-readonly' style='background:#e0f2fe;border:1px solid #0284c7;border-radius:6px;"
+            f"padding:8px 12px;margin-bottom:8px;color:#0c4a6e;font-size:0.9rem'>🔒 {READONLY_LABEL}</div>",
+            unsafe_allow_html=True)
     st.markdown(
         f"<div style='background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:8px 12px;margin-bottom:8px;"
         f"color:#78350f;font-size:0.9rem'>{Q.SIM_LABEL}</div>", unsafe_allow_html=True)
@@ -68,7 +81,8 @@ def fmt(v, digits: int = 1, unit: str = "") -> str:
 def stream_picker(key: str) -> tuple[str, str, str, datetime, datetime] | None:
     s = Q.streams(conn())
     if s.empty:
-        st.info("No telemetry yet. Start a replay: `python -m aquaops_stream.replay --site chennai --mode chiller_tower --speed 3600`")
+        st.info("No telemetry loaded yet." if PUBLIC else
+                "No telemetry yet. Start a replay: `python -m aquaops_stream.replay --site chennai --mode chiller_tower --speed 3600`")
         return None
     sites = [x for x in SITES if s.facility_id.str.contains(f"-{x}-").any()]
     c1, c2, c3, c4 = st.columns([1, 1, 1, 2])
@@ -262,6 +276,12 @@ def view_incidents() -> None:
     with r:
         st.markdown("**Detector evidence**")
         st.json(d["evidence"], expanded=False)
+        if PUBLIC:
+            st.info("Human review is disabled in this read-only public demonstration. In a local deployment an operator "
+                    "records reviews here; no review ever triggers equipment action.")
+            if d.get("acknowledged_at") is not None and not pd.isna(d.get("acknowledged_at")):
+                st.caption(f"Reviewed at {d['acknowledged_at']} (reviewer details are not public).")
+            return
         with st.form(f"ack-{pick}"):
             st.markdown("**Human review**")
             who = st.text_input("Operator name")
@@ -360,7 +380,7 @@ def view_pipeline() -> None:
 
 def main() -> None:
     st.sidebar.markdown("## 💧 AQUAOPS")
-    st.sidebar.caption("Cooling-water operations · P1")
+    st.sidebar.caption("Cooling-water operations · P1" + (" · read-only public demo" if PUBLIC else ""))
     view = st.sidebar.radio("View", VIEWS, label_visibility="collapsed")
     auto = st.sidebar.toggle("Auto-refresh every 10 s", value=False)
     st.sidebar.markdown("---")
@@ -373,6 +393,14 @@ def main() -> None:
             st.fragment(run_every=10)(fn)()
         else:
             fn()
+        st.session_state["_db_retry"] = False
+    except psycopg.OperationalError:
+        # the cached connection died (database restart, network blip): reconnect once on a fresh run
+        _conn.clear()
+        if not st.session_state.get("_db_retry"):
+            st.session_state["_db_retry"] = True
+            st.rerun()
+        st.error("Database unavailable. The dashboard reconnects automatically; reload in a moment.")
     except Exception as e:  # noqa: BLE001  - show a readable message, never credentials
         st.error(f"Database query failed ({type(e).__name__}). Is the stack running? See docs/p1/OPERATIONS.md.")
 

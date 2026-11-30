@@ -1,0 +1,261 @@
+# AQUAOPS P1 PUBLIC READ-ONLY DEMONSTRATION (separate from the local compose.yaml, which is unchanged).
+#
+#   Internet -> Cloudflare edge -> cloudflared (outbound-only tunnel) -> dashboard (Streamlit, read-only)
+#                                                                         |  private "internal" network
+#                                         Redpanda <- replay (one-off)    v
+#                                            '-------> consumer -> TimescaleDB
+#
+# No service publishes a host port. The only way in from the internet is the outbound tunnel
+# that cloudflared opens to Cloudflare, which forwards to http://dashboard:8501 on the "edge"
+# network. TimescaleDB, the Redpanda Kafka and admin APIs and the consumer are only on the
+# "internal" network, which has no route to or from the outside (internal: true).
+#
+# All data shown are SIMULATED (synthetic = true). The stack monitors only; nothing in it can
+# control facility equipment. Passwords and the tunnel token are Docker secrets read from files
+# in AQUAOPS_P1_SECRETS_DIR (never environment values, never committed).
+#
+# Use it through the scripts in deploy/p1/scripts (they pass --env-file and the project directory):
+#   deploy/p1/scripts/init.sh        first start + one-time synthetic replay + validation report
+#   deploy/p1/scripts/p1.sh up       start / restart (never replays)
+# See deploy/p1/README.md and docs/P1_PUBLIC_DEPLOYMENT.md.
+
+name: aquaops-public
+
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "5"}
+
+x-app: &app
+  image: aquaops-app:${AQUAOPS_P1_IMAGE_TAG:-p1-public}
+  build:
+    context: ../..
+    dockerfile: docker/Dockerfile
+  security_opt: ["no-new-privileges:true"]
+  logging: *logging
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: ["/tmp:size=64m"]
+
+x-db-env: &db-env
+  AQUAOPS_DB_HOST: timescaledb
+  AQUAOPS_DB_PORT: "5432"
+  AQUAOPS_DB_NAME: ${AQUAOPS_DB_NAME:-aquaops}
+  HOME: /tmp
+  MPLCONFIGDIR: /tmp/matplotlib
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:2.30.2-pg17
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${AQUAOPS_DB_NAME:-aquaops}
+      POSTGRES_USER: ${AQUAOPS_DB_OWNER_USER:?set in .env.public}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner_password
+      TIMESCALEDB_TELEMETRY: "off"
+    secrets: [db_owner_password]
+    volumes:
+      - timescale-data:/var/lib/postgresql/data
+    networks: [internal]
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: {memory: 2g}
+
+  redpanda:
+    image: redpandadata/redpanda:v25.3.18
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=1G
+      - --kafka-addr=internal://0.0.0.0:9092
+      - --advertise-kafka-addr=internal://redpanda:9092
+      - --rpc-addr=redpanda:33145
+      - --advertise-rpc-addr=redpanda:33145
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: {memory: 1536m}
+
+  migrate:
+    <<: *app
+    command: ["migrate"]
+    environment:
+      <<: *db-env
+      AQUAOPS_DB_OWNER_USER: ${AQUAOPS_DB_OWNER_USER:?set in .env.public}
+      AQUAOPS_DB_OWNER_PASSWORD_FILE: /run/secrets/db_owner_password
+      AQUAOPS_DB_APP_USER: ${AQUAOPS_DB_APP_USER:?set in .env.public}
+      AQUAOPS_DB_APP_PASSWORD_FILE: /run/secrets/db_app_password
+      AQUAOPS_DB_PUBLIC_USER: ${AQUAOPS_DB_PUBLIC_USER:?set in .env.public}
+      AQUAOPS_DB_PUBLIC_PASSWORD_FILE: /run/secrets/db_public_password
+      # No AQUAOPS_DB_READER_USER: the incident-acknowledgement login is not created in the public deployment.
+    secrets: [db_owner_password, db_app_password, db_public_password]
+    networks: [internal]
+    depends_on:
+      timescaledb: {condition: service_healthy}
+    restart: "no"
+
+  prepare:
+    <<: *app
+    command: ["prepare"]
+    # writes data/processed into the checkout, so it runs as the user that owns the checkout
+    user: "${AQUAOPS_UID:-10001}:${AQUAOPS_GID:-10001}"
+    environment:
+      HOME: /tmp
+      MPLCONFIGDIR: /tmp/matplotlib
+      AQUAOPS_PROCESSED_DIR: /app/data/processed
+    volumes:
+      - ../../data:/app/data
+    network_mode: none
+    profiles: ["init"]
+    restart: "no"
+
+  consumer:
+    <<: *app
+    command: ["consumer"]
+    hostname: consumer
+    environment:
+      <<: *db-env
+      AQUAOPS_KAFKA_BOOTSTRAP: redpanda:9092
+      AQUAOPS_DB_APP_USER: ${AQUAOPS_DB_APP_USER:?set in .env.public}
+      AQUAOPS_DB_APP_PASSWORD_FILE: /run/secrets/db_app_password
+    secrets: [db_app_password]
+    networks: [internal]
+    depends_on:
+      redpanda: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import os,sys,time; sys.exit(0 if time.time()-os.path.getmtime('/tmp/aquaops_consumer_heartbeat')<30 else 1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: {memory: 1g}
+
+  dashboard:
+    <<: *app
+    command:
+      - dashboard
+      - --server.enableXsrfProtection=true
+      - --server.maxUploadSize=1
+      - --server.fileWatcherType=none
+      - --server.runOnSave=false
+      - --client.showErrorDetails=none
+      - --client.toolbarMode=viewer
+      - --global.developmentMode=false
+    hostname: dashboard
+    environment:
+      <<: *db-env
+      AQUAOPS_PUBLIC_READONLY: "1"
+      AQUAOPS_DB_PUBLIC_USER: ${AQUAOPS_DB_PUBLIC_USER:?set in .env.public}
+      AQUAOPS_DB_PUBLIC_PASSWORD_FILE: /run/secrets/db_public_password
+    secrets: [db_public_password]
+    # internal: reaches TimescaleDB; edge: reachable by cloudflared. No host port.
+    networks: [internal, edge]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health', timeout=3)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: {memory: 1g}
+
+  # One-off synthetic replay, started only by deploy/p1/scripts/init.sh (profile "init").
+  replay:
+    <<: *app
+    command: ["replay", "--site", "all", "--mode", "all", "--dataset", "both", "--speed", "0"]
+    environment:
+      <<: *db-env
+      AQUAOPS_KAFKA_BOOTSTRAP: redpanda:9092
+      AQUAOPS_PROCESSED_DIR: /app/data/processed
+      AQUAOPS_DB_APP_USER: ${AQUAOPS_DB_APP_USER:?set in .env.public}
+      AQUAOPS_DB_APP_PASSWORD_FILE: /run/secrets/db_app_password
+    secrets: [db_app_password]
+    volumes:
+      - ../../data:/app/data:ro
+    networks: [internal]
+    depends_on:
+      redpanda: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    profiles: ["init"]
+    restart: "no"
+
+  # Outbound-only Cloudflare Tunnel (profile "tunnel"). The public hostname -> http://dashboard:8501
+  # route is configured on the Cloudflare side; this container needs only the tunnel token.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.1
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    command: ["tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:20241", "run"]
+    environment:
+      TUNNEL_TOKEN_FILE: /run/secrets/cloudflare_tunnel_token
+    secrets: [cloudflare_tunnel_token]
+    networks: [edge]
+    cap_drop: [ALL]
+    read_only: true
+    depends_on:
+      dashboard: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:20241", "ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: {memory: 256m}
+
+networks:
+  internal:
+    internal: true          # no external connectivity; ports cannot be published from it
+  edge: {}                  # dashboard <-> cloudflared, and cloudflared's outbound connection
+
+volumes:
+  # Bind-backed named volumes: the data live in directories that host-setup creates with explicit
+  # owners (TimescaleDB uid 70, Redpanda uid 101) and mode 0700.
+  timescale-data:
+    driver: local
+    driver_opts: {type: none, o: bind, device: "${AQUAOPS_P1_DATA_ROOT:?set in .env.public}/timescaledb"}
+  redpanda-data:
+    driver: local
+    driver_opts: {type: none, o: bind, device: "${AQUAOPS_P1_DATA_ROOT:?set in .env.public}/redpanda"}
+
+secrets:
+  db_owner_password:
+    file: ${AQUAOPS_P1_SECRETS_DIR:?set in .env.public}/db_owner_password
+  db_app_password:
+    file: ${AQUAOPS_P1_SECRETS_DIR:?set in .env.public}/db_app_password
+  db_public_password:
+    file: ${AQUAOPS_P1_SECRETS_DIR:?set in .env.public}/db_public_password
+  cloudflare_tunnel_token:
+    file: ${AQUAOPS_P1_SECRETS_DIR:?set in .env.public}/cloudflare_tunnel_token

@@ -1,0 +1,10 @@
+[Unit]
+Description=AQUAOPS P1 database backup (pg_dump, local retention)
+After=docker.service aquaops-p1.service
+
+[Service]
+Type=oneshot
+User=@ADMIN_USER@
+Group=docker
+Environment=AQUAOPS_P1_ENV_FILE=@REPO_DIR@/deploy/p1/.env.public
+ExecStart=@REPO_DIR@/deploy/p1/scripts/backup.sh

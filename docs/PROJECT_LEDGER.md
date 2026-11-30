@@ -14,6 +14,10 @@ decisions. Newest entries last. Times are UTC.
 * P3.5 = integration and acceptance only, until the owner defines it.
 * Synthetic data are never described as real-world validation.
 * Figures are not re-rendered without an owner decision.
+* Deployment work is preparation only. No VM, domain, DNS, tunnel, AWS resource, `terraform apply` or
+  ECR push without the owner's explicit approval. Status labels: PREPARED AND TESTED LOCALLY, READY FOR
+  OWNER CONFIGURATION, BLOCKED BY OWNER INPUT, NOT DEPLOYED, LIVE AND VERIFIED (only after a real,
+  owner-verified deployment).
 
 ## Entries
 
@@ -28,6 +32,7 @@ decisions. Newest entries last. Times are UTC.
 | 2026-11-29 18:25 | P3 regeneration (audit, benchmark, calibration) | no diff | completion report |
 | 2026-11-29 18:45 | PR #11: P0 input integrity and boundary tests | merged as `696cc86` after 8/8 checks passed | https://github.com/lathika1221/AQUAOPS/pull/11 |
 | 2026-11-29 | PR #12: completion docs, runbook, architecture, checklist, ledger, P3.4 record | opened | https://github.com/lathika1221/AQUAOPS/pull/12 |
+| 2026-11-30 | P1 public read-only demo readiness (PR A): V005 public role, read-only dashboard mode, `deploy/p1` compose/scripts/host setup, CI smoke | PREPARED AND TESTED LOCALLY; NOT DEPLOYED | [docs/P1_PUBLIC_DEPLOYMENT.md](P1_PUBLIC_DEPLOYMENT.md) |
 
 ## Resume here
 

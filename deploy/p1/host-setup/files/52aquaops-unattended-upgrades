@@ -1,0 +1,7 @@
+// AQUAOPS P1 host: security pocket only (Ubuntu default origins), remove unused kernels.
+// Automatic reboot is OFF by default; the owner may enable it (the stack restarts on boot via
+// aquaops-p1.service). Set the reboot time in the owner's maintenance window if enabled.
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Automatic-Reboot-Time "03:30";

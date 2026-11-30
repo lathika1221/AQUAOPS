@@ -1,0 +1,20 @@
+[Unit]
+Description=AQUAOPS P1 public read-only demonstration (Docker Compose; never replays on start)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=@ADMIN_USER@
+Group=docker
+WorkingDirectory=@REPO_DIR@
+Environment=AQUAOPS_P1_ENV_FILE=@REPO_DIR@/deploy/p1/.env.public
+ExecStart=@REPO_DIR@/deploy/p1/scripts/p1.sh up
+ExecStop=@REPO_DIR@/deploy/p1/scripts/p1.sh stop
+TimeoutStartSec=600
+TimeoutStopSec=180
+
+[Install]
+WantedBy=multi-user.target

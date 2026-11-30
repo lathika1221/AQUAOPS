@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily AQUAOPS P1 database backup
+
+[Timer]
+OnCalendar=*-*-* 02:15:00
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

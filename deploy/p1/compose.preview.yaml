@@ -1,0 +1,10 @@
+# OPTIONAL override for the owner's private preview and for the local smoke test: publishes the
+# read-only dashboard on the host LOOPBACK interface only (127.0.0.1:8502). It is never reachable
+# from the internet; on a VM, view it through an SSH tunnel:
+#   ssh -L 8502:127.0.0.1:8502 <admin>@<vm-address>    then open http://localhost:8502
+# Enable with AQUAOPS_P1_EXTRA_COMPOSE=deploy/p1/compose.preview.yaml (absolute path recommended).
+# Do not change the address to 0.0.0.0: Docker-published ports bypass the host firewall (UFW).
+services:
+  dashboard:
+    ports:
+      - "127.0.0.1:8502:8501"

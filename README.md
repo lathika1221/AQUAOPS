@@ -25,6 +25,7 @@ EMR Serverless, Aurora PostgreSQL, DMS, Redshift Serverless with dbt, Airflow, T
 |---|---|---|
 | P0 simulator and evaluation | Completed and verified | PR #1; `reports/RESULTS.md`; PR #10 gate; `experiment` run 46292961766 on merged main: PASS, 18/18 tables byte-identical |
 | P1 real-time operations platform | Completed and verified | PRs #2 and #3; integration tests against Redpanda and TimescaleDB in CI |
+| P1 public read-only demo deployment | PREPARED AND TESTED LOCALLY · READY FOR OWNER CONFIGURATION · **NOT DEPLOYED** (no VM, domain or tunnel exists) | [`docs/P1_PUBLIC_DEPLOYMENT.md`](docs/P1_PUBLIC_DEPLOYMENT.md), [`deploy/p1/`](deploy/p1/) |
 | P2 AWS data platform | Implemented and tested locally; **not deployed to AWS** | PR #4; [`docs/p2/STATUS.md`](docs/p2/STATUS.md). No AWS account was available. Deployment needs the owner's approval of account, region, resources, cost and teardown |
 | P3.1 PSA dataset acquisition and audit | Completed and verified | PR #5 |
 | P3.2 benchmark of unchanged P0 tower physics | Completed and verified | PR #6 |
@@ -113,6 +114,7 @@ scripts/demo.sh        # one command: Redpanda + TimescaleDB + consumer + dashbo
 | Benchmark | [docs/p1/BENCHMARK.md](docs/p1/BENCHMARK.md) |
 | Known limitations | [docs/p1/LIMITATIONS.md](docs/p1/LIMITATIONS.md) |
 | Dashboard screenshots | [docs/p1/screenshots/](docs/p1/screenshots/) |
+| Public read-only demo deployment (prepared, not deployed) | [docs/P1_PUBLIC_DEPLOYMENT.md](docs/P1_PUBLIC_DEPLOYMENT.md), [deploy/p1/README.md](deploy/p1/README.md) |
 
 ```bash
 python -m aquaops_stream.replay --site chennai --mode chiller_tower --speed 60   # replay one stream
