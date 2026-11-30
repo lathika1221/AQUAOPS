@@ -79,3 +79,8 @@ output "alert_recipients" {
   description = "Empty means NO ONE receives budget or alarm notifications"
   value       = var.alert_emails
 }
+
+output "glue_role_arn" {
+  description = "Role for Glue jobs and Data Quality evaluation runs (docs/P2_AWS_DEPLOYMENT_STAGES.md, stage 3)"
+  value       = module.iam.glue_role_arn
+}

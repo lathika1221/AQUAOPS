@@ -33,6 +33,8 @@ decisions. Newest entries last. Times are UTC.
 | 2026-11-29 18:45 | PR #11: P0 input integrity and boundary tests | merged as `696cc86` after 8/8 checks passed | https://github.com/lathika1221/AQUAOPS/pull/11 |
 | 2026-11-29 | PR #12: completion docs, runbook, architecture, checklist, ledger, P3.4 record | opened | https://github.com/lathika1221/AQUAOPS/pull/12 |
 | 2026-11-30 | P1 public read-only demo readiness (PR A): V005 public role, read-only dashboard mode, `deploy/p1` compose/scripts/host setup, CI smoke | PREPARED AND TESTED LOCALLY; NOT DEPLOYED | [docs/P1_PUBLIC_DEPLOYMENT.md](P1_PUBLIC_DEPLOYMENT.md) |
+| 2026-11-30 | PR #13 (P1 public demo readiness) merged as `61b1e94` after 8/8 PR checks passed | merged; nothing deployed | https://github.com/lathika1221/AQUAOPS/pull/13 |
+| 2026-11-30 | P2 staged AWS readiness (PR B): stage tfvars and offline plans (81/87/87/104), reviewed two-step teardown with destroy-plan checker, image build script, per-stage cloud tests, price list refresh (totals unchanged), deployment master plan, cost model, acceptance checklist | PREPARED AND TESTED LOCALLY; BLOCKED BY OWNER INPUT (no AWS account); NOT DEPLOYED. EMR image not built (sandbox proxy refuses `public.ecr.aws`) | [docs/P2_AWS_DEPLOYMENT_STAGES.md](P2_AWS_DEPLOYMENT_STAGES.md), [docs/DEPLOYMENT_MASTER_PLAN.md](DEPLOYMENT_MASTER_PLAN.md) |
 
 ## Resume here
 

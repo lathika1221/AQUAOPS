@@ -10,6 +10,8 @@
 # it with MOTO_IAM_LOAD_MANAGED_POLICIES=true so the AWS managed policies exist there.
 # A plan against Moto is NOT evidence that AWS would accept the resources: the AWS API
 # validates many arguments only at apply time. Nothing is applied.
+# P2_TF_SUMMARY_NAME=plan_summary_stage1.json writes the summary under that name instead
+# (used for the staged plans in docs/P2_AWS_DEPLOYMENT_STAGES.md).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 MOTO=${MOTO_URL:-http://127.0.0.1:5055}
@@ -87,10 +89,10 @@ HCL
 terraform init -backend=false -input=false -no-color >/dev/null
 terraform plan -input=false -no-color -lock=false -refresh=false "${VARS[@]}" -out=plan.bin > plan.txt
 terraform show -json plan.bin > plan.json
-"$PY" - "$ROOT/reports/p2/terraform" "$*" "$STACK" <<'PY'
-import collections, json, sys, pathlib
+"$PY" - "$ROOT/reports/p2/terraform" "$*" "$STACK" "${P2_TF_SUMMARY_NAME:-}" <<'PY'
+import collections, json, re, sys, pathlib
 out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
-flags, stack = sys.argv[2], sys.argv[3]
+flags, stack, override = sys.argv[2], sys.argv[3], sys.argv[4]
 p = json.load(open("plan.json"))
 rc = [r for r in p["resource_changes"] if r["mode"] == "managed" and r["change"]["actions"] != ["no-op"]]
 imports = [r["address"] for r in p["resource_changes"] if r["mode"] == "managed" and r["change"].get("importing")]
@@ -100,6 +102,10 @@ if stack == "account":
     name = "plan_summary_account_adopt.json" if "adopt_existing_roles" in flags else "plan_summary_account.json"
 else:
     name = "plan_summary_all_flags.json" if "enable_dms" in flags else "plan_summary_default.json"
+if override:
+    if not re.fullmatch(r"plan_summary_[a-z0-9_]+\.json", override):
+        sys.exit(f"P2_TF_SUMMARY_NAME must look like plan_summary_<name>.json, got {override!r}")
+    name = override
 summary = {"note": "terraform plan against a Moto server (no AWS account); validates wiring only, not AWS acceptance",
            "terraform_version": p["terraform_version"], "stack": stack, "flags": flags or "(defaults)",
            "resources_to_create": sum(r["change"]["actions"] == ["create"] for r in rc), "resources_to_change": len(rc), "actions": dict(collections.Counter(a for r in rc for a in r["change"]["actions"])),

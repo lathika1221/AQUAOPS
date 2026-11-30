@@ -136,10 +136,11 @@ Nothing below may start until the project owner approves each item in writing.
 6. **State**: create the S3 state bucket and copy `backend.tf.example` (in `envs/dev` and `account`) to `backend.tf` per
    [`docs/p2/TERRAFORM_STATE.md`](p2/TERRAFORM_STATE.md). Apply `infra/terraform/account` first
    (or adopt existing DMS roles), then `envs/dev`.
-7. **Images**: build and push the Lambda and EMR images to ECR (`scripts/p2_build_lambda_image.sh`);
+7. **Images**: build and push the Lambda and EMR images to ECR (`scripts/p2_build_image.sh lambda|emr --push <repo>`);
    the EMR image has never been built.
 8. **Test window**: run `AQUAOPS_CLOUD_TESTS=1 AQUAOPS_CLOUD_ACCOUNT=<id> python -m pytest tests/p2/cloud`.
-9. **Teardown boundary**: `scripts/p2_teardown.sh --account <id>` dry run reviewed, then `--yes`;
+9. **Teardown boundary**: `scripts/p2_teardown.sh --account <id> --region <region>` review read,
+   then `--apply-reviewed <dir> --yes` (staged plan: [P2_AWS_DEPLOYMENT_STAGES.md](P2_AWS_DEPLOYMENT_STAGES.md));
    check the leftover listing and Cost Explorer two days later ([`docs/p2/TEARDOWN.md`](p2/TEARDOWN.md)).
    The account-level DMS roles are outside the environment teardown by design.
 

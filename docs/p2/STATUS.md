@@ -30,6 +30,10 @@ Legend: **Local** = the code ran end to end against a local stand-in;
 
 ## Before anything is deployed
 
+The deployment is split into approved stages 0–5 with per-stage plans and costs:
+[../P2_AWS_DEPLOYMENT_STAGES.md](../P2_AWS_DEPLOYMENT_STAGES.md). Status on 2026-11-30:
+PREPARED AND TESTED LOCALLY, BLOCKED BY OWNER INPUT (no AWS account), NOT DEPLOYED.
+
 The order requires approval of the account, region, resource list, cost and teardown
 plan. Those are prepared in [COST.md](COST.md) and [TEARDOWN.md](TEARDOWN.md); the
 resource list is `reports/p2/terraform/plan_summary_*.json`. The cloud integration suite

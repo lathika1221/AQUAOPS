@@ -106,6 +106,14 @@ jobs:
           # dev with the roles present (defaults, then every flag)
           scripts/p2_tf_plan_offline.sh
           scripts/p2_tf_plan_offline.sh "${ALL[@]}"
+          # staged deployment plans (docs/P2_AWS_DEPLOYMENT_STAGES.md); placeholder image URIs, nothing applied
+          L='lambda_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-lambda:ci'
+          E='emr_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-emr:ci'
+          P2_TF_SUMMARY_NAME=plan_summary_stage1.json scripts/p2_tf_plan_offline.sh -var-file=stages/stage1-foundation.tfvars
+          P2_TF_SUMMARY_NAME=plan_summary_stage2.json scripts/p2_tf_plan_offline.sh -var-file=stages/stage2-lambda.tfvars -var "$L"
+          P2_TF_SUMMARY_NAME=plan_summary_stage3.json scripts/p2_tf_plan_offline.sh -var-file=stages/stage3-batch.tfvars -var "$L" -var "$E"
+          P2_TF_SUMMARY_NAME=plan_summary_stage4.json scripts/p2_tf_plan_offline.sh -var-file=stages/stage4-optional.tfvars -var "$L" -var "$E"
+          git diff --exit-code -- reports/p2/terraform/ || { echo "committed plan summaries are out of date"; exit 1; }
 
   pipeline:
     name: Local end-to-end pipeline (all 11 steps)

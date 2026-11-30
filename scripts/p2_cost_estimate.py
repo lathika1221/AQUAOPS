@@ -108,6 +108,21 @@ IDLE = {                             # resources left in place for a month with 
     "aurora_storage_gb": 1.0, "redshift_storage_gb": 0.2, "dms_storage_gb": 20, "az_count": 3,
 }
 
+# Staged deployment (docs/P2_AWS_DEPLOYMENT_STAGES.md). Alarm counts come from the offline plans
+# reports/p2/terraform/plan_summary_stage<n>.json (a test keeps them in step); the all-flags idle total
+# above keeps its older, more conservative assumption of 10 alarms.
+STAGES = {
+    1: {"name": "foundation", "alarms": 3, "ecr_gb": 0.0, "flags": False,
+        "window": ["kinesis (1 shard, window)"]},
+    2: {"name": "lambda", "alarms": 5, "ecr_gb": 0.9, "flags": False,
+        "window": ["kinesis (1 shard, window)", "lambda (2 consumers)", "dynamodb (on-demand requests)", "s3 requests",
+                   "cloudwatch logs ingest"]},
+    3: {"name": "batch", "alarms": 5, "ecr_gb": 0.9 + 1.5, "flags": False,
+        "window": ["kinesis (1 shard, window)", "lambda (2 consumers)", "dynamodb (on-demand requests)", "s3 requests",
+                   "cloudwatch logs ingest", "glue (ETL and crawler, no CDC apply)", "emr serverless (backfill)"]},
+    4: {"name": "optional", "alarms": 6, "ecr_gb": 0.9 + 1.5, "flags": True, "window": "all"},
+}
+
 
 def estimate(snap: dict) -> dict:
     p = {k: v["usd"] for k, v in snap["prices"].items()}
@@ -148,6 +163,25 @@ def estimate(snap: dict) -> dict:
         "secrets (aurora + redshift admin)": IDLE["secrets_if_aurora_and_redshift"] * p["secret_month"],
     }
     rnd = lambda d: {k: round(v, 4) for k, v in d.items()}          # noqa: E731
+    run_extra = {"glue (ETL and crawler, no CDC apply)": sum(
+        dpu * hrs * (p["glue_crawler_dpu_hour"] if j == "crawler" else p["glue_dpu_hour"])
+        for j, dpu, hrs in r["glue_runs"] if j != "cdc-apply")}
+    stages = {}
+    for n, st in STAGES.items():
+        idle = {"kinesis stream (1 provisioned shard)": idle_hourly["kinesis stream (1 provisioned shard)"],
+                "s3 + dynamodb storage": idle_storage["s3 lake/artifacts/logs"] + idle_storage["dynamodb storage"],
+                "ecr images": st["ecr_gb"] * p["ecr_storage_gb_month"],
+                "cloudwatch alarms": st["alarms"] * p["cloudwatch_alarm_month"]}
+        if st["flags"]:
+            idle.update({k: v for k, v in idle_hourly.items() if not k.startswith("kinesis")})
+            idle.update({k: idle_storage[k] for k in ("aurora storage (paused cluster)", "redshift managed storage",
+                                                       "secrets (aurora + redshift admin)")})
+        window = run if st["window"] == "all" else {k: {**run, **run_extra}[k] for k in st["window"]}
+        stages[f"stage{n}_{st['name']}"] = {
+            "idle_month_usd": round(sum(idle.values()), 2), "idle_month_lines_usd": rnd(idle),
+            "hourly_while_idle_usd": round(sum(v for k, v in idle.items()
+                                               if k.startswith(("kinesis", "dms", "secrets manager"))) / HOURS_PER_MONTH, 4),
+            "test_window_4h_usd": round(sum(window.values()), 2), "alarms": st["alarms"]}
     return {
         "note": "ESTIMATE from public on-demand prices and assumed usage; Free Tier not applied; not measured on AWS",
         "price_publication_dates": snap["publication_dates"],
@@ -157,6 +191,7 @@ def estimate(snap: dict) -> dict:
         "idle_month_total_usd_all_flags_on": round(sum(idle_hourly.values()) + sum(idle_storage.values()), 2),
         "idle_month_total_usd_defaults": round(idle_hourly["kinesis stream (1 provisioned shard)"]
                                                + sum(v for k, v in idle_storage.items() if not k.startswith(("aurora", "redshift", "secrets"))), 2),
+        "stages": stages,
         "not_billed_when_idle": ["Lambda", "Glue jobs and crawlers", "EMR Serverless (no pre-initialized capacity, auto-stop 5 min)",
                                  "Redshift Serverless compute (storage still bills)", "DynamoDB on-demand requests",
                                  "S3 gateway endpoint", "Aurora compute while auto-paused (storage still bills)"],
