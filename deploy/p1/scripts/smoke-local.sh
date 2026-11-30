@@ -17,9 +17,9 @@ for a in "$@"; do case "$a" in --full) SCOPE=() ;; --keep) KEEP=1 ;; *) sed -n '
 BASE="${AQUAOPS_P1_SMOKE_BASE:-$(mktemp -d "${TMPDIR:-/tmp}/aquaops-p1-smoke.XXXXXX")}"
 ENVF="$BASE/env.public"
 SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo"
+mkdir -p "$BASE/data" "$BASE/state"      # owned by the caller; only the two data dirs get container owners
 $SUDO install -d -m 0700 -o 70 -g 70 "$BASE/data/timescaledb"
 $SUDO install -d -m 0700 -o 101 -g 101 "$BASE/data/redpanda"
-mkdir -p "$BASE/state"
 sed -e "s#^AQUAOPS_P1_DATA_ROOT=.*#AQUAOPS_P1_DATA_ROOT=$BASE/data#" \
     -e "s#^AQUAOPS_P1_SECRETS_DIR=.*#AQUAOPS_P1_SECRETS_DIR=$BASE/secrets#" \
     -e "s#^AQUAOPS_P1_STATE_DIR=.*#AQUAOPS_P1_STATE_DIR=$BASE/state#" \
