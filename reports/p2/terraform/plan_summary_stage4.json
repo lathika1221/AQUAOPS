@@ -2,7 +2,7 @@
   "note": "terraform plan against a Moto server (no AWS account); validates wiring only, not AWS acceptance",
   "terraform_version": "1.17.2",
   "stack": "dev",
-  "flags": "-var-file=stages/stage4-optional.tfvars -var lambda_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-lambda:ci -var emr_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-emr:ci",
+  "flags": "-var-file=stages/stage4-optional.tfvars.example -var lambda_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-lambda:ci -var emr_image_uri=123456789012.dkr.ecr.us-east-1.amazonaws.com/aquaops-dev-emr:ci",
   "resources_to_create": 104,
   "resources_to_change": 104,
   "actions": {

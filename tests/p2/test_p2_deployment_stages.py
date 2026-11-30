@@ -13,7 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 DEV = ROOT / "infra/terraform/envs/dev"
-STAGES = sorted((DEV / "stages").glob("stage*.tfvars"))
+STAGES = sorted((DEV / "stages").glob("stage*.tfvars.example"))
 TF_REPORTS = ROOT / "reports/p2/terraform"
 
 
@@ -32,8 +32,8 @@ def declared_variables() -> set[str]:
 
 
 def test_four_stage_files_exist():
-    assert [p.name for p in STAGES] == ["stage1-foundation.tfvars", "stage2-lambda.tfvars",
-                                        "stage3-batch.tfvars", "stage4-optional.tfvars"]
+    assert [p.name for p in STAGES] == ["stage1-foundation.tfvars.example", "stage2-lambda.tfvars.example",
+                                        "stage3-batch.tfvars.example", "stage4-optional.tfvars.example"]
 
 
 @pytest.mark.parametrize("path", STAGES, ids=lambda p: p.name)

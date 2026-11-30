@@ -16,6 +16,10 @@ validates many arguments only at apply time. Every cost is an estimate from the 
 list, not a bill ([DEPLOYMENT_COST_MODEL.md](DEPLOYMENT_COST_MODEL.md)). Local PySpark runs
 do **not** validate AWS Glue or EMR Serverless execution.
 
+The stage files in `infra/terraform/envs/dev/stages/` end in `.example` only because the
+repository forbids tracking any `*.tfvars`; they hold flags, no owner data, and are passed
+directly with `-var-file` (no copy needed).
+
 Each stage is a separate, owner-approved step. Before each one the owner approves the account
 id, the region, the saved plan's resource list, the cost line for that stage and the teardown
 procedure. Nothing here applies Terraform automatically: CI only runs `fmt`, `validate` and the
@@ -61,7 +65,7 @@ Bills while idle: the Kinesis shard, $0.015 per hour (≈ $10.95 per month). Sta
 export AWS_PROFILE=<approved profile> AWS_REGION=<approved region>
 cd infra/terraform/envs/dev
 terraform init                                   # with the owner's backend.tf
-terraform plan -var-file=terraform.tfvars -var-file=stages/stage1-foundation.tfvars -out=stage1.tfplan
+terraform plan -var-file=terraform.tfvars -var-file=stages/stage1-foundation.tfvars.example -out=stage1.tfplan
 terraform show stage1.tfplan | less              # owner reviews: 81 to add, 0 to change, 0 to destroy
 terraform apply stage1.tfplan                    # ONLY after written approval of this plan
 cd ../../../.. && eval "$(scripts/p2_env_from_terraform.sh)"
@@ -90,7 +94,7 @@ REPO=$(terraform -chdir=infra/terraform/envs/dev output -raw ecr_repository_url)
 aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO%%/*}"
 scripts/p2_build_image.sh lambda --push "$REPO"          # prints  image digest URI: $REPO@sha256:...
 cd infra/terraform/envs/dev
-terraform plan -var-file=terraform.tfvars -var-file=stages/stage2-lambda.tfvars \
+terraform plan -var-file=terraform.tfvars -var-file=stages/stage2-lambda.tfvars.example \
   -var "lambda_image_uri=$REPO@sha256:<digest>" -out=stage2.tfplan   # review: 6 to add
 terraform apply stage2.tfplan
 cd ../../../.. && eval "$(scripts/p2_env_from_terraform.sh)"
@@ -121,7 +125,7 @@ scripts/p2_package_artifacts.sh --upload "$AQUAOPS_ARTIFACTS_URI"
 EMR_REPO=$(terraform -chdir=infra/terraform/envs/dev output -raw emr_ecr_repository_url)
 scripts/p2_build_image.sh emr --push "$EMR_REPO"         # on a machine that can pull public.ecr.aws
 cd infra/terraform/envs/dev
-terraform plan -var-file=terraform.tfvars -var-file=stages/stage3-batch.tfvars \
+terraform plan -var-file=terraform.tfvars -var-file=stages/stage3-batch.tfvars.example \
   -var "lambda_image_uri=<stage 2 digest URI>" -var "emr_image_uri=$EMR_REPO@sha256:<digest>" -out=stage3.tfplan  # 1 to change
 terraform apply stage3.tfplan
 cd ../../../.. && eval "$(scripts/p2_env_from_terraform.sh)"
@@ -171,7 +175,7 @@ in place. A 4-hour window with every flag on ≈ **$2.11**.
 cd infra/terraform/account && terraform init && terraform plan -out=account.tfplan   # review; separate approval
 terraform apply account.tfplan
 cd ../envs/dev
-terraform plan -var-file=terraform.tfvars -var-file=stages/stage4-optional.tfvars \
+terraform plan -var-file=terraform.tfvars -var-file=stages/stage4-optional.tfvars.example \
   -var "lambda_image_uri=<digest URI>" -var "emr_image_uri=<digest URI>" -out=stage4.tfplan   # review: 17 to add
 terraform apply stage4.tfplan
 cd ../../../.. && eval "$(scripts/p2_env_from_terraform.sh)"
@@ -221,8 +225,8 @@ stack is torn down only by hand, after its own review, if the account is being c
 
 ```bash
 MOTO_IAM_LOAD_MANAGED_POLICIES=true moto_server -H 127.0.0.1 -p 5055 &
-P2_TF_SUMMARY_NAME=plan_summary_stage1.json scripts/p2_tf_plan_offline.sh -var-file=stages/stage1-foundation.tfvars
-P2_TF_SUMMARY_NAME=plan_summary_stage2.json scripts/p2_tf_plan_offline.sh -var-file=stages/stage2-lambda.tfvars -var lambda_image_uri=<placeholder>
+P2_TF_SUMMARY_NAME=plan_summary_stage1.json scripts/p2_tf_plan_offline.sh -var-file=stages/stage1-foundation.tfvars.example
+P2_TF_SUMMARY_NAME=plan_summary_stage2.json scripts/p2_tf_plan_offline.sh -var-file=stages/stage2-lambda.tfvars.example -var lambda_image_uri=<placeholder>
 # stage 3 and 4: see .github/workflows/p2-ci.yml, which regenerates all four and fails if they differ
 ```
 

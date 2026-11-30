@@ -2,7 +2,7 @@
   "note": "terraform plan against a Moto server (no AWS account); validates wiring only, not AWS acceptance",
   "terraform_version": "1.17.2",
   "stack": "dev",
-  "flags": "-var-file=stages/stage1-foundation.tfvars",
+  "flags": "-var-file=stages/stage1-foundation.tfvars.example",
   "resources_to_create": 81,
   "resources_to_change": 81,
   "actions": {
