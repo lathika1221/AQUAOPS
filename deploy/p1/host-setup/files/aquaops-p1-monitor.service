@@ -1,0 +1,10 @@
+[Unit]
+Description=AQUAOPS P1 host and container health check (disk, memory, container health, exposure)
+After=docker.service
+
+[Service]
+Type=oneshot
+User=@ADMIN_USER@
+Group=docker
+Environment=AQUAOPS_P1_ENV_FILE=@REPO_DIR@/deploy/p1/.env.public
+ExecStart=@REPO_DIR@/deploy/p1/host-setup/monitor.sh
