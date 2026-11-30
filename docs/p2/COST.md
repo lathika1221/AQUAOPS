@@ -1,7 +1,7 @@
 # Cost: per test run, idle month, and what bills while idle
 
 **Estimate, not measurement.** Prices are the AWS public on-demand price list for
-us-east-1 (files published 2026-11-25, snapshot in
+us-east-1 (files published 2026-11-25 to 2026-11-29, snapshot in
 `reports/p2/cost/pricing_snapshot_us-east-1.json`). Usage quantities are assumptions
 written in `scripts/p2_cost_estimate.py`. **The Free Tier is not applied**: which services
 an account still gets free usage for depends on the account. No AWS run happened, so
@@ -9,6 +9,9 @@ these numbers must be replaced by Cost Explorer figures after the first approved
 Excludes tax, data transfer out of AWS, Support plans and KMS request charges.
 
 Regenerate: `python scripts/p2_cost_estimate.py --refresh` (downloads the price list).
+Re-downloaded on 2026-11-30: some files carry newer publication dates, but no unit price used
+here changed, so the totals are unchanged. Per-stage figures and the P1 VM costs:
+[../DEPLOYMENT_COST_MODEL.md](../DEPLOYMENT_COST_MODEL.md).
 
 ## One test run (every flag on, 4-hour window)
 

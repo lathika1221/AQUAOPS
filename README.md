@@ -19,7 +19,7 @@ EMR Serverless, Aurora PostgreSQL, DMS, Redshift Serverless with dbt, Airflow, T
 **It has not been deployed to AWS**: everything ran against local stand-ins. See
 [P2: AWS data platform](#p2-aws-data-platform).
 
-## Project status (29 November 2026)
+## Project status (30 November 2026)
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -27,6 +27,7 @@ EMR Serverless, Aurora PostgreSQL, DMS, Redshift Serverless with dbt, Airflow, T
 | P1 real-time operations platform | Completed and verified | PRs #2 and #3; integration tests against Redpanda and TimescaleDB in CI |
 | P1 public read-only demo deployment | PREPARED AND TESTED LOCALLY · READY FOR OWNER CONFIGURATION · **NOT DEPLOYED** (no VM, domain or tunnel exists) | [`docs/P1_PUBLIC_DEPLOYMENT.md`](docs/P1_PUBLIC_DEPLOYMENT.md), [`deploy/p1/`](deploy/p1/) |
 | P2 AWS data platform | Implemented and tested locally; **not deployed to AWS** | PR #4; [`docs/p2/STATUS.md`](docs/p2/STATUS.md). No AWS account was available. Deployment needs the owner's approval of account, region, resources, cost and teardown |
+| P2 staged AWS deployment | PREPARED AND TESTED LOCALLY · BLOCKED BY OWNER INPUT (no AWS account) · **NOT DEPLOYED** | [`docs/P2_AWS_DEPLOYMENT_STAGES.md`](docs/P2_AWS_DEPLOYMENT_STAGES.md) (stages 0–5, per-stage plans and costs); overview: [`docs/DEPLOYMENT_MASTER_PLAN.md`](docs/DEPLOYMENT_MASTER_PLAN.md), [`docs/DEPLOYMENT_COST_MODEL.md`](docs/DEPLOYMENT_COST_MODEL.md), [`docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md`](docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md) |
 | P3.1 PSA dataset acquisition and audit | Completed and verified | PR #5 |
 | P3.2 benchmark of unchanged P0 tower physics | Completed and verified | PR #6 |
 | P3.3 evaporative-fraction calibration | Completed; **candidate only, not adopted** | PR #7; `reports/p3/wct_psa_fevap_candidate_params.yaml` (`status: candidate_not_adopted`); `experiments/p0.yaml` unchanged |

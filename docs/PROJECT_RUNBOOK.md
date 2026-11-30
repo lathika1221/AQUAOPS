@@ -82,8 +82,10 @@ then `AIRFLOW_HOME=/tmp/afhome python -m pytest -q tests/p2/airflow`.
 
 ### AWS deployment: not authorised
 
-Do not run `terraform apply`, `scripts/p2_teardown.sh --yes` or the cloud tests until the
-project owner has approved, in writing, every item of the
+Do not run `terraform apply`, `scripts/p2_teardown.sh --apply-reviewed ... --yes`, an image push
+or the cloud tests until the project owner has approved, in writing, the stage in question
+([P2_AWS_DEPLOYMENT_STAGES.md](P2_AWS_DEPLOYMENT_STAGES.md): account, region, saved plan, cost
+line, teardown) and every item of the
 [AWS deployment checklist in the completion report](PROJECT_COMPLETION_REPORT.md#aws-deployment-checklist-p2).
 
 ## 4. P3 external measurements

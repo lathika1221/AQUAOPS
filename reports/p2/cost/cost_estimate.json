@@ -4,14 +4,14 @@
     "AmazonKinesis": "2026-11-25T15:02:23Z",
     "AWSLambda": "2026-11-25T20:57:55Z",
     "AmazonDynamoDB": "2026-11-25T15:02:09Z",
-    "AmazonS3": "2026-11-27T22:33:27Z",
-    "AWSGlue": "2026-11-25T15:01:50Z",
+    "AmazonS3": "2026-11-29T21:33:00Z",
+    "AWSGlue": "2026-11-29T21:09:21Z",
     "ElasticMapReduce": "2026-11-25T21:44:11Z",
     "AmazonRDS": "2026-11-27T00:38:42Z",
     "AWSDatabaseMigrationSvc": "2026-11-25T15:02:25Z",
     "AmazonRedshift": "2026-11-25T15:01:52Z",
     "AWSSecretsManager": "2026-11-25T15:01:45Z",
-    "AmazonVPC": "2026-11-25T05:52:56Z",
+    "AmazonVPC": "2026-11-29T20:47:58Z",
     "AmazonCloudWatch": "2026-11-25T15:02:40Z",
     "AmazonECR": "2026-11-27T15:28:12Z"
   },
@@ -104,6 +104,61 @@
   },
   "idle_month_total_usd_all_flags_on": 50.9,
   "idle_month_total_usd_defaults": 12.21,
+  "stages": {
+    "stage1_foundation": {
+      "idle_month_usd": 11.27,
+      "idle_month_lines_usd": {
+        "kinesis stream (1 provisioned shard)": 10.95,
+        "s3 + dynamodb storage": 0.024,
+        "ecr images": 0.0,
+        "cloudwatch alarms": 0.3
+      },
+      "hourly_while_idle_usd": 0.015,
+      "test_window_4h_usd": 0.06,
+      "alarms": 3
+    },
+    "stage2_lambda": {
+      "idle_month_usd": 11.56,
+      "idle_month_lines_usd": {
+        "kinesis stream (1 provisioned shard)": 10.95,
+        "s3 + dynamodb storage": 0.024,
+        "ecr images": 0.09,
+        "cloudwatch alarms": 0.5
+      },
+      "hourly_while_idle_usd": 0.015,
+      "test_window_4h_usd": 0.2,
+      "alarms": 5
+    },
+    "stage3_batch": {
+      "idle_month_usd": 11.71,
+      "idle_month_lines_usd": {
+        "kinesis stream (1 provisioned shard)": 10.95,
+        "s3 + dynamodb storage": 0.024,
+        "ecr images": 0.24,
+        "cloudwatch alarms": 0.5
+      },
+      "hourly_while_idle_usd": 0.015,
+      "test_window_4h_usd": 0.79,
+      "alarms": 5
+    },
+    "stage4_optional": {
+      "idle_month_usd": 50.5,
+      "idle_month_lines_usd": {
+        "kinesis stream (1 provisioned shard)": 10.95,
+        "s3 + dynamodb storage": 0.024,
+        "ecr images": 0.24,
+        "cloudwatch alarms": 0.6,
+        "dms replication instance (t3.micro) + 20 GB": 15.878,
+        "secrets manager interface endpoint (3 AZ)": 21.9,
+        "aurora storage (paused cluster)": 0.1,
+        "redshift managed storage": 0.0048,
+        "secrets (aurora + redshift admin)": 0.8
+      },
+      "hourly_while_idle_usd": 0.0668,
+      "test_window_4h_usd": 2.11,
+      "alarms": 6
+    }
+  },
   "not_billed_when_idle": [
     "Lambda",
     "Glue jobs and crawlers",
