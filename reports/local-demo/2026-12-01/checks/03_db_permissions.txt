@@ -1,0 +1,36 @@
+# 03 database roles and privileges (from the PostgreSQL catalogue)
+# LOCAL VALIDATION / SYNTHETIC DATA. Local Docker on one machine; not a cloud deployment.
+# generated 2026-12-01T11:08:42Z, commit f560745, compose project aquaops-local-demo
+
+role|login|superuser|createdb|createrole|bypassrls|member_of
+aquaops_app|true|false|false|false|false|aquaops_writer
+aquaops_dashboard|false|false|false|false|false|-
+aquaops_owner|true|true|true|true|true|-
+aquaops_public_reader|false|false|false|false|false|-
+aquaops_public_web|true|false|false|false|false|aquaops_public_reader
+aquaops_writer|false|false|false|false|false|-
+
+Table privileges of the public read-only group role (aquaops_public_reader):
+schema.table|SELECT|INSERT|UPDATE|DELETE|TRUNCATE
+aquaops_public.anomaly_incidents|true|false|false|false|false
+aquaops_public.anomaly_scores|true|false|false|false|false
+aquaops_public.consumer_health|true|false|false|false|false
+aquaops_public.data_quality_events|true|false|false|false|false
+aquaops_public.pipeline_checkpoints|true|false|false|false|false
+aquaops_public.replay_runs|true|false|false|false|false
+aquaops_public.telemetry_daily|true|false|false|false|false
+aquaops_public.telemetry_events|true|false|false|false|false
+public.anomaly_incidents|false|false|false|false|false
+public.anomaly_scores|false|false|false|false|false
+public.consumer_health|false|false|false|false|false
+public.data_quality_events|false|false|false|false|false
+public.pipeline_checkpoints|false|false|false|false|false
+public.replay_runs|false|false|false|false|false
+public.schema_migrations|false|false|false|false|false
+public.telemetry_daily|false|false|false|false|false
+public.telemetry_events|false|false|false|false|false
+
+Login user settings:
+aquaops_app: (none)
+aquaops_owner: (none)
+aquaops_public_web: search_path=aquaops_public, public, default_transaction_read_only=on, statement_timeout=20s, idle_in_transaction_session_timeout=60s

@@ -1,0 +1,27 @@
+# 04 read-only behaviour: live write attempts with the public dashboard's own database login
+# LOCAL VALIDATION / SYNTHETIC DATA. Local Docker on one machine; not a cloud deployment.
+# generated 2026-12-01T11:08:44Z, commit f560745, compose project aquaops-local-demo
+
+Each statement runs in its own transaction and is always rolled back. The session-level
+default_transaction_read_only guard is switched off first, so the result shows what the
+database GRANTs alone allow.
+
+{
+  "connected_as": "aquaops_public_web",
+  "default_transaction_read_only": "on",
+  "insert telemetry_events": "refused (InsufficientPrivilege)",
+  "insert replay_runs": "refused (InsufficientPrivilege)",
+  "update anomaly_incidents (acknowledge)": "refused (InsufficientPrivilege)",
+  "delete telemetry_events": "refused (InsufficientPrivilege)",
+  "truncate anomaly_scores": "refused (WrongObjectType)",
+  "create table": "refused (InsufficientPrivilege)",
+  "create table in aquaops_public": "refused (InsufficientPrivilege)",
+  "read base table public.anomaly_incidents": "refused (InsufficientPrivilege)",
+  "create role": "refused (InsufficientPrivilege)",
+  "select view telemetry_events (rows visible)": 105408
+}
+
+Dashboard container settings relevant to read-only mode:
+AQUAOPS_PUBLIC_READONLY=1
+AQUAOPS_DB_PUBLIC_USER=aquaops_public_web
+reader/acknowledgement user configured: no

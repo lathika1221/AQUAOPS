@@ -1,0 +1,37 @@
+ssssssssssssssssss......................s.........s.sss................. [ 16%]
+........................................................................ [ 32%]
+........................................................................ [ 48%]
+........................................................................ [ 64%]
+........................................................................ [ 80%]
+........................................................................ [ 97%]
+.............                                                            [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/integration/conftest.py:20: integration tests need Redpanda + TimescaleDB; set AQUAOPS_INTEGRATION=1
+SKIPPED [1] tests/p2/airflow/test_p2_dags.py:16: could not import 'airflow.sdk': No module named 'airflow.sdk'
+SKIPPED [1] tests/p2/test_p2_emr_backfill.py:11: could not import 'pyspark': No module named 'pyspark'
+SKIPPED [1] tests/p2/test_p2_glue_etl.py:13: could not import 'pyspark': No module named 'pyspark'
+SKIPPED [1] tests/p2/test_p2_ingest_lambda.py:9: could not import 'boto3': No module named 'boto3'
+SKIPPED [1] tests/p2/cloud/test_cloud_integration.py:32: cloud tests are opt-in (AQUAOPS_CLOUD_TESTS=1, approved account)
+SKIPPED [1] tests/p2/cloud/test_cloud_integration.py:41: cloud tests are opt-in (AQUAOPS_CLOUD_TESTS=1, approved account)
+SKIPPED [1] tests/p2/cloud/test_cloud_integration.py:66: cloud tests are opt-in (AQUAOPS_CLOUD_TESTS=1, approved account)
+SKIPPED [1] tests/p2/cloud/test_cloud_integration.py:81: cloud tests are opt-in (AQUAOPS_CLOUD_TESTS=1, approved account)
+SKIPPED [1] tests/p2/cloud/test_cloud_stages.py:39: needs AQUAOPS_CLOUD_STAGE >= 1
+SKIPPED [1] tests/p2/cloud/test_cloud_stages.py:52: needs AQUAOPS_CLOUD_STAGE >= 1
+SKIPPED [1] tests/p2/cloud/test_cloud_stages.py:64: needs AQUAOPS_CLOUD_STAGE >= 1
+SKIPPED [1] tests/p2/cloud/test_cloud_stages.py:73: needs AQUAOPS_CLOUD_STAGE >= 1
+SKIPPED [1] tests/p2/cloud/test_cloud_stages.py:81: needs AQUAOPS_CLOUD_STAGE >= 2
+SKIPPED [1] tests/p2/cloud/test_cloud_stages.py:92: needs AQUAOPS_CLOUD_STAGE >= 2
+SKIPPED [1] tests/p2/cloud/test_cloud_stages.py:105: needs AQUAOPS_CLOUD_STAGE >= 2
+SKIPPED [1] tests/p2/cloud/test_cloud_stages.py:115: needs AQUAOPS_CLOUD_STAGE >= 3
+SKIPPED [1] tests/p2/cloud/test_cloud_stages.py:129: needs AQUAOPS_CLOUD_STAGE >= 4
+SKIPPED [1] tests/p2/cloud/test_cloud_stages.py:141: needs AQUAOPS_CLOUD_STAGE >= 4
+SKIPPED [1] tests/p2/cloud/test_cloud_stages.py:154: needs AQUAOPS_CLOUD_STAGE >= 1
+SKIPPED [1] tests/p2/test_p2_aurora_cdc.py:67: needs PostgreSQL with wal_level=logical (AQUAOPS_TEST_PG_DSN)
+SKIPPED [1] tests/p2/test_p2_aurora_cdc.py:74: needs PostgreSQL with wal_level=logical (AQUAOPS_TEST_PG_DSN)
+SKIPPED [1] tests/p2/test_p2_aurora_cdc.py:112: needs PostgreSQL with wal_level=logical (AQUAOPS_TEST_PG_DSN)
+SKIPPED [1] tests/p2/test_p2_infra.py:28: could not import 'pyspark': No module named 'pyspark'
+SKIPPED [1] tests/p2/test_p2_infra.py:157: terraform not installed
+SKIPPED [2] tests/p2/test_p2_infra.py:177: terraform not installed
+SKIPPED [1] tests/p2/test_p2_infra.py:190: could not import 'moto': No module named 'moto'
+422 passed, 28 skipped in 90.42s (0:01:30)
+rc=0

@@ -1,0 +1,116 @@
+==> 1/6 building the application image and starting Redpanda + TimescaleDB
+ Network aquaops_default Creating 
+ Volume aquaops_timescale-data Creating 
+ Volume aquaops_redpanda-data Creating 
+ Volume aquaops_redpanda-data Created 
+ Volume aquaops_timescale-data Created 
+ Network aquaops_default Created 
+ Container aquaops-timescaledb-1 Creating 
+ Container aquaops-redpanda-1 Creating 
+ Container aquaops-redpanda-1 Created 
+ Container aquaops-timescaledb-1 Created 
+ Container aquaops-redpanda-1 Starting 
+ Container aquaops-timescaledb-1 Starting 
+ Container aquaops-redpanda-1 Started 
+ Container aquaops-timescaledb-1 Started 
+ Container aquaops-timescaledb-1 Waiting 
+ Container aquaops-redpanda-1 Waiting 
+ Container aquaops-redpanda-1 Healthy 
+ Container aquaops-timescaledb-1 Healthy 
+==> 2/6 database migrations and least-privilege roles
+ Container aquaops-timescaledb-1 Running 
+ Container aquaops-timescaledb-1 Waiting 
+ Container aquaops-timescaledb-1 Healthy 
+ Container aquaops-migrate-run-7a93cc639bdd Creating 
+ Container aquaops-migrate-run-7a93cc639bdd Created 
+applied: V001__core_schema.sql, V002__roles_and_dashboard_views.sql, V003__consumer_health_db_latency.sql, V004__checkpoint_revision_and_advisory_check.sql, V005__public_readonly_demo_role.sql
+roles: login users present
+==> 3/6 P0 processed datasets (regenerated from the committed ERA5 cache if missing)
+ Container aquaops-prepare-run-ab13b910b485 Creating 
+ Container aquaops-prepare-run-ab13b910b485 Created 
+ok      /app/data/processed/eval_chennai_chiller_tower.csv.gz
+ok      /app/data/processed/clean_chennai_warm_water.csv.gz
+ok      /app/data/processed/eval_chennai_warm_water.csv.gz
+==> 4/6 detector models (fit 2022, calibrate 2023; committed in models/, re-fit with: make models)
+    models/physics_residual_chennai_chiller_tower.json
+    models/physics_residual_chennai_warm_water.json
+    models/physics_residual_dublin_chiller_tower.json
+    models/physics_residual_dublin_warm_water.json
+    models/physics_residual_phoenix_chiller_tower.json
+    models/physics_residual_phoenix_warm_water.json
+==> 5/6 starting the streaming consumer and the dashboard
+ Container aquaops-redpanda-1 Running 
+ Container aquaops-timescaledb-1 Running 
+ Container aquaops-migrate-1 Creating 
+ Container aquaops-migrate-1 Created 
+ Container aquaops-dashboard-1 Creating 
+ Container aquaops-consumer-1 Creating 
+ Container aquaops-dashboard-1 Created 
+ Container aquaops-consumer-1 Created 
+ Container aquaops-redpanda-1 Waiting 
+ Container aquaops-timescaledb-1 Waiting 
+ Container aquaops-timescaledb-1 Healthy 
+ Container aquaops-migrate-1 Starting 
+ Container aquaops-redpanda-1 Healthy 
+ Container aquaops-migrate-1 Started 
+ Container aquaops-migrate-1 Waiting 
+ Container aquaops-migrate-1 Exited 
+ Container aquaops-dashboard-1 Starting 
+ Container aquaops-consumer-1 Starting 
+ Container aquaops-dashboard-1 Started 
+ Container aquaops-consumer-1 Started 
+ Container aquaops-redpanda-1 Waiting 
+ Container aquaops-timescaledb-1 Waiting 
+ Container aquaops-migrate-1 Waiting 
+ Container aquaops-consumer-1 Waiting 
+ Container aquaops-dashboard-1 Waiting 
+ Container aquaops-migrate-1 Exited 
+ Container aquaops-redpanda-1 Healthy 
+ Container aquaops-timescaledb-1 Healthy 
+ Container aquaops-consumer-1 Healthy 
+ Container aquaops-dashboard-1 Healthy 
+==> 6/6 replaying simulated telemetry into Redpanda
+ Container aquaops-redpanda-1 Running 
+ Container aquaops-timescaledb-1 Running 
+ Container aquaops-timescaledb-1 Waiting 
+ Container aquaops-timescaledb-1 Healthy 
+ Container aquaops-migrate-1 Starting 
+ Container aquaops-migrate-1 Started 
+ Container aquaops-migrate-1 Waiting 
+ Container aquaops-redpanda-1 Waiting 
+ Container aquaops-redpanda-1 Healthy 
+ Container aquaops-migrate-1 Exited 
+ Container aquaops-replay-run-16aeee27a9a9 Creating 
+ Container aquaops-replay-run-16aeee27a9a9 Created 
+{
+  "replay_id": "smoke",
+  "status": "completed",
+  "events_read": 744,
+  "messages_sent": 744,
+  "delivered": 744,
+  "delivery_failures": 0,
+  "duration_s": 0.056,
+  "producer_throughput_eps": 13375.7,
+  "first_event_time": "2024-01-01T00:00:00Z",
+  "last_event_time": "2024-01-31T23:00:00Z",
+  "injected": {}
+}
+scores stored: 744 (expected 744)
+ok dashboard healthy
+ Container aquaops-redpanda-1 Running 
+ Container aquaops-timescaledb-1 Running 
+ Container aquaops-timescaledb-1 Waiting 
+ Container aquaops-timescaledb-1 Healthy 
+ Container aquaops-migrate-1 Starting 
+ Container aquaops-migrate-1 Started 
+ Container aquaops-migrate-1 Waiting 
+ Container aquaops-redpanda-1 Waiting 
+ Container aquaops-redpanda-1 Healthy 
+ Container aquaops-migrate-1 Exited 
+ Container aquaops-replay-run-d58b8809595c Creating 
+ Container aquaops-replay-run-d58b8809595c Created 
+telemetry rows after replaying the same month twice: 744 (expected 744)
+
+Dashboard: http://localhost:8501   (simulated data; monitoring only)
+Logs:      docker compose logs -f consumer
+rc=0

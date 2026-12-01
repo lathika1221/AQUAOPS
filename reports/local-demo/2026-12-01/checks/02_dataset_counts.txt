@@ -1,0 +1,26 @@
+# 02 synthetic dataset record counts (expected 105408 events = 3 sites x 2 modes x 2 datasets x 8,784 h)
+# LOCAL VALIDATION / SYNTHETIC DATA. Local Docker on one machine; not a cloud deployment.
+# generated 2026-12-01T11:08:41Z, commit f560745, compose project aquaops-local-demo
+
+facility_id|cooling_mode|telemetry|scores|first_event|last_event
+sim-chennai-clean|chiller_tower|8784|8784|2024-01-01|2024-12-31
+sim-chennai-clean|warm_water|8784|8784|2024-01-01|2024-12-31
+sim-chennai-fault_injected|chiller_tower|8784|8784|2024-01-01|2024-12-31
+sim-chennai-fault_injected|warm_water|8784|8784|2024-01-01|2024-12-31
+sim-dublin-clean|chiller_tower|8784|8784|2024-01-01|2024-12-31
+sim-dublin-clean|warm_water|8784|8784|2024-01-01|2024-12-31
+sim-dublin-fault_injected|chiller_tower|8784|8784|2024-01-01|2024-12-31
+sim-dublin-fault_injected|warm_water|8784|8784|2024-01-01|2024-12-31
+sim-phoenix-clean|chiller_tower|8784|8784|2024-01-01|2024-12-31
+sim-phoenix-clean|warm_water|8784|8784|2024-01-01|2024-12-31
+sim-phoenix-fault_injected|chiller_tower|8784|8784|2024-01-01|2024-12-31
+sim-phoenix-fault_injected|warm_water|8784|8784|2024-01-01|2024-12-31
+
+total telemetry_events: 105408
+total anomaly_scores:   105408
+alarm scores:           9934
+non-synthetic rows (must be 0): 0
+incidents cleared_pending_review: 464
+incidents open: 1
+replay run public-full-20261201T110632Z: completed, published 105408
+schema migrations: 1, 2, 3, 4, 5

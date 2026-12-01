@@ -1,0 +1,161 @@
+2026-12-01T10:50:05Z  created db_owner_password
+2026-12-01T10:50:05Z  created db_app_password
+2026-12-01T10:50:05Z  created db_public_password
+2026-12-01T10:50:05Z  created empty cloudflare_tunnel_token placeholder: paste the tunnel token into it before enabling the tunnel
+2026-12-01T10:50:05Z  secrets directory: /home/user/aquaops-local-demo/secrets (never commit or copy these files off the host)
+2026-12-01T10:50:05Z  smoke: compose configuration
+compose: no published ports; databases, broker and consumer on the internal network only
+2026-12-01T10:50:05Z  smoke: build
+2026-12-01T10:50:05Z  built aquaops-app:p1-public from 241b9c8
+2026-12-01T10:50:05Z  smoke: first initialization
+2026-12-01T10:50:05Z  ==> 1/8 dependencies: TimescaleDB and Redpanda
+ Volume aquaops-local-demo_timescale-data Creating 
+ Volume aquaops-local-demo_redpanda-data Creating 
+ Network aquaops-local-demo_internal Creating 
+ Volume aquaops-local-demo_timescale-data Created 
+ Volume aquaops-local-demo_redpanda-data Created 
+ Network aquaops-local-demo_internal Created 
+ Container aquaops-local-demo-timescaledb-1 Creating 
+ Container aquaops-local-demo-redpanda-1 Creating 
+ Container aquaops-local-demo-redpanda-1 Created 
+ Container aquaops-local-demo-timescaledb-1 Created 
+ Container aquaops-local-demo-timescaledb-1 Starting 
+ Container aquaops-local-demo-redpanda-1 Starting 
+ Container aquaops-local-demo-timescaledb-1 Started 
+ Container aquaops-local-demo-redpanda-1 Started 
+ Container aquaops-local-demo-redpanda-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-redpanda-1 Healthy 
+2026-12-01T10:50:12Z  ==> 2/8 migrations and least-privilege roles (public read-only user, no acknowledgement user)
+ Container aquaops-local-demo-timescaledb-1 Running 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-migrate-run-c94759402de4 Creating 
+ Container aquaops-local-demo-migrate-run-c94759402de4 Created 
+applied: V001__core_schema.sql, V002__roles_and_dashboard_views.sql, V003__consumer_health_db_latency.sql, V004__checkpoint_revision_and_advisory_check.sql, V005__public_readonly_demo_role.sql
+roles: login users present (including the public read-only user)
+2026-12-01T10:50:13Z  ==> 3/8 P0-derived datasets from the committed ERA5 cache (regenerated only if missing)
+ Container aquaops-local-demo-prepare-run-258d1e5b242f Creating 
+ Container aquaops-local-demo-prepare-run-258d1e5b242f Created 
+ok      /app/data/processed/eval_chennai_chiller_tower.csv.gz
+ok      /app/data/processed/clean_chennai_warm_water.csv.gz
+ok      /app/data/processed/eval_chennai_warm_water.csv.gz
+2026-12-01T10:50:16Z  ==> 4/8 committed P1 detector models
+ Container aquaops-local-demo-consumer-run-deff790d2dc4 Creating 
+ Container aquaops-local-demo-consumer-run-deff790d2dc4 Created 
+2026-12-01T10:50:19Z      {"physics_residual_phoenix_chiller_tower.json": "c324cfa473bc21c7", "physics_residual_phoenix_warm_water.json": "621343222404c962", "physics_residual_dublin_chiller_tower.json": "6cb5f0a90c4a874c", "physics_residual_dublin_warm_water.json": "d304b20a8669921c", "physics_residual_chennai_chiller_tower.json": "bc360ea265370fca", "physics_residual_chennai_warm_water.json": "28c16a273c3306d4"}
+2026-12-01T10:50:19Z  ==> 5/8 long-running services (consumer, dashboard)
+ Container aquaops-local-demo-redpanda-1 Running 
+ Container aquaops-local-demo-timescaledb-1 Running 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-redpanda-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-redpanda-1 Healthy 
+ Container aquaops-local-demo-timescaledb-1 Running 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-migrate-run-c83be70516cc Creating 
+ Container aquaops-local-demo-migrate-run-c83be70516cc Created 
+applied: nothing (schema up to date)
+roles: login users present (including the public read-only user)
+ Container aquaops-local-demo-consumer-1 Creating 
+ Network aquaops-local-demo_edge Creating 
+ Container aquaops-local-demo-consumer-1 Created 
+ Network aquaops-local-demo_edge Created 
+ Container aquaops-local-demo-dashboard-1 Creating 
+ Container aquaops-local-demo-dashboard-1 Created 
+ Container aquaops-local-demo-dashboard-1 Starting 
+ Container aquaops-local-demo-consumer-1 Starting 
+ Container aquaops-local-demo-dashboard-1 Started 
+ Container aquaops-local-demo-consumer-1 Started 
+ Container aquaops-local-demo-dashboard-1 Waiting 
+ Container aquaops-local-demo-consumer-1 Waiting 
+ Container aquaops-local-demo-consumer-1 Healthy 
+ Container aquaops-local-demo-dashboard-1 Healthy 
+2026-12-01T10:50:27Z  ==> 5/8 initial synthetic replay: replay --site all --mode all --dataset both --speed 0 (database had 0,0)
+ Container aquaops-local-demo-timescaledb-1 Running 
+ Container aquaops-local-demo-redpanda-1 Running 
+ Container aquaops-local-demo-migrate-1 Creating 
+ Container aquaops-local-demo-migrate-1 Created 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-migrate-1 Starting 
+ Container aquaops-local-demo-migrate-1 Started 
+ Container aquaops-local-demo-redpanda-1 Waiting 
+ Container aquaops-local-demo-migrate-1 Waiting 
+ Container aquaops-local-demo-redpanda-1 Healthy 
+ Container aquaops-local-demo-migrate-1 Exited 
+ Container aquaops-local-demo-replay-run-b24eac858565 Creating 
+ Container aquaops-local-demo-replay-run-b24eac858565 Created 
+2026-12-01 10:50:33,143 aquaops.replay INFO replay public-full-20261201T105005Z: 10000/105408 events queued
+2026-12-01 10:50:33,942 aquaops.replay INFO replay public-full-20261201T105005Z: 20000/105408 events queued
+2026-12-01 10:50:34,740 aquaops.replay INFO replay public-full-20261201T105005Z: 30000/105408 events queued
+2026-12-01 10:50:35,432 aquaops.replay INFO replay public-full-20261201T105005Z: 40000/105408 events queued
+2026-12-01 10:50:36,029 aquaops.replay INFO replay public-full-20261201T105005Z: 50000/105408 events queued
+2026-12-01 10:50:36,759 aquaops.replay INFO replay public-full-20261201T105005Z: 60000/105408 events queued
+2026-12-01 10:50:37,431 aquaops.replay INFO replay public-full-20261201T105005Z: 70000/105408 events queued
+2026-12-01 10:50:38,231 aquaops.replay INFO replay public-full-20261201T105005Z: 80000/105408 events queued
+2026-12-01 10:50:38,785 aquaops.replay INFO replay public-full-20261201T105005Z: 90000/105408 events queued
+2026-12-01 10:50:39,505 aquaops.replay INFO replay public-full-20261201T105005Z: 100000/105408 events queued
+{
+  "replay_id": "public-full-20261201T105005Z",
+  "status": "completed",
+  "events_read": 105408,
+  "messages_sent": 105408,
+  "delivered": 105408,
+  "delivery_failures": 0,
+  "duration_s": 7.716,
+  "producer_throughput_eps": 13660.2,
+  "first_event_time": "2024-01-01T00:00:00Z",
+  "last_event_time": "2024-12-31T23:00:00Z",
+  "injected": {}
+}
+2026-12-01T10:50:40Z  ==> 6/8 waiting until telemetry and scores are persisted (expected 105408)
+2026-12-01T10:52:03Z      telemetry,scores = 105408,105408
+2026-12-01T10:52:03Z  ==> 7/8 dashboard health
+2026-12-01T10:52:05Z      public role: {"insert": "refused", "update": "refused", "delete": "refused", "ddl": "refused", "base_table_read": "refused", "select_view": 105408}
+2026-12-01T10:52:05Z  ==> 8/8 validation report
+2026-12-01T10:52:05Z  report: /home/user/aquaops-local-demo/state/reports/p1-validation-20261201T105005Z.md
+2026-12-01T10:52:05Z  done. The replay will not run again on restart; use --reset --confirm aquaops-local-demo to reseed.
+2026-12-01T10:52:05Z  smoke: second initialization must skip the replay
+2026-12-01T10:52:19Z  smoke: restart without replay
+ Container aquaops-local-demo-consumer-1 Stopping 
+ Container aquaops-local-demo-dashboard-1 Stopping 
+ Container aquaops-local-demo-dashboard-1 Stopped 
+ Container aquaops-local-demo-consumer-1 Stopped 
+ Container aquaops-local-demo-migrate-1 Stopping 
+ Container aquaops-local-demo-redpanda-1 Stopping 
+ Container aquaops-local-demo-migrate-1 Stopped 
+ Container aquaops-local-demo-timescaledb-1 Stopping 
+ Container aquaops-local-demo-redpanda-1 Stopped 
+ Container aquaops-local-demo-timescaledb-1 Stopped 
+ Container aquaops-local-demo-timescaledb-1 Starting 
+ Container aquaops-local-demo-redpanda-1 Starting 
+ Container aquaops-local-demo-timescaledb-1 Started 
+ Container aquaops-local-demo-redpanda-1 Started 
+ Container aquaops-local-demo-redpanda-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-redpanda-1 Healthy 
+ Container aquaops-local-demo-timescaledb-1 Running 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-migrate-run-292643ecc147 Creating 
+ Container aquaops-local-demo-migrate-run-292643ecc147 Created 
+applied: nothing (schema up to date)
+roles: login users present (including the public read-only user)
+ Container aquaops-local-demo-dashboard-1 Starting 
+ Container aquaops-local-demo-consumer-1 Starting 
+ Container aquaops-local-demo-dashboard-1 Started 
+ Container aquaops-local-demo-consumer-1 Started 
+ Container aquaops-local-demo-consumer-1 Waiting 
+ Container aquaops-local-demo-dashboard-1 Waiting 
+ Container aquaops-local-demo-dashboard-1 Healthy 
+ Container aquaops-local-demo-consumer-1 Healthy 
+2026-12-01T10:52:38Z  stack up; dashboard health: ok
+2026-12-01T10:52:39Z  no host ports published
+2026-12-01T10:52:39Z  smoke: internal services unreachable from the edge network
+edge network: only the dashboard (8501) is reachable
+2026-12-01T10:52:39Z  smoke: PASSED (report: /home/user/aquaops-local-demo/state/reports/p1-validation-20261201T105205Z.md)
+rc=0

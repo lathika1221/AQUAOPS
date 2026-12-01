@@ -1,0 +1,176 @@
+2026-12-01T11:16:19Z  created db_owner_password
+2026-12-01T11:16:19Z  created db_app_password
+2026-12-01T11:16:19Z  created db_public_password
+2026-12-01T11:16:19Z  created empty cloudflare_tunnel_token placeholder: paste the tunnel token into it before enabling the tunnel
+2026-12-01T11:16:19Z  secrets directory: /tmp/tmp.NR4pWHeMFq/secrets (never commit or copy these files off the host)
+2026-12-01T11:16:19Z  smoke: compose configuration
+compose: no published ports; databases, broker and consumer on the internal network only
+2026-12-01T11:16:19Z  smoke: build
+2026-12-01T11:16:19Z  built aquaops-app:p1-public from f560745
+2026-12-01T11:16:19Z  smoke: first initialization
+2026-12-01T11:16:19Z  ==> 1/8 dependencies: TimescaleDB and Redpanda
+ Network aquaops-public-smoke_internal Creating 
+ Volume aquaops-public-smoke_redpanda-data Creating 
+ Volume aquaops-public-smoke_timescale-data Creating 
+ Volume aquaops-public-smoke_redpanda-data Created 
+ Volume aquaops-public-smoke_timescale-data Created 
+ Network aquaops-public-smoke_internal Created 
+ Container aquaops-public-smoke-timescaledb-1 Creating 
+ Container aquaops-public-smoke-redpanda-1 Creating 
+ Container aquaops-public-smoke-redpanda-1 Created 
+ Container aquaops-public-smoke-timescaledb-1 Created 
+ Container aquaops-public-smoke-timescaledb-1 Starting 
+ Container aquaops-public-smoke-redpanda-1 Starting 
+ Container aquaops-public-smoke-timescaledb-1 Started 
+ Container aquaops-public-smoke-redpanda-1 Started 
+ Container aquaops-public-smoke-timescaledb-1 Waiting 
+ Container aquaops-public-smoke-redpanda-1 Waiting 
+ Container aquaops-public-smoke-timescaledb-1 Healthy 
+ Container aquaops-public-smoke-redpanda-1 Healthy 
+2026-12-01T11:16:25Z  ==> 2/8 migrations and least-privilege roles (public read-only user, no acknowledgement user)
+ Container aquaops-public-smoke-timescaledb-1 Running 
+ Container aquaops-public-smoke-timescaledb-1 Waiting 
+ Container aquaops-public-smoke-timescaledb-1 Healthy 
+ Container aquaops-public-smoke-migrate-run-e435ce4d851a Creating 
+ Container aquaops-public-smoke-migrate-run-e435ce4d851a Created 
+applied: V001__core_schema.sql, V002__roles_and_dashboard_views.sql, V003__consumer_health_db_latency.sql, V004__checkpoint_revision_and_advisory_check.sql, V005__public_readonly_demo_role.sql
+roles: login users present (including the public read-only user)
+2026-12-01T11:16:26Z  ==> 3/8 P0-derived datasets from the committed ERA5 cache (regenerated only if missing)
+ Container aquaops-public-smoke-prepare-run-e24332faed63 Creating 
+ Container aquaops-public-smoke-prepare-run-e24332faed63 Created 
+ok      /app/data/processed/eval_chennai_chiller_tower.csv.gz
+ok      /app/data/processed/clean_chennai_warm_water.csv.gz
+ok      /app/data/processed/eval_chennai_warm_water.csv.gz
+2026-12-01T11:16:29Z  ==> 4/8 committed P1 detector models
+ Container aquaops-public-smoke-consumer-run-0812dd6f4d4b Creating 
+ Container aquaops-public-smoke-consumer-run-0812dd6f4d4b Created 
+2026-12-01T11:16:31Z      {"physics_residual_phoenix_chiller_tower.json": "c324cfa473bc21c7", "physics_residual_phoenix_warm_water.json": "621343222404c962", "physics_residual_dublin_chiller_tower.json": "6cb5f0a90c4a874c", "physics_residual_dublin_warm_water.json": "d304b20a8669921c", "physics_residual_chennai_chiller_tower.json": "bc360ea265370fca", "physics_residual_chennai_warm_water.json": "28c16a273c3306d4"}
+2026-12-01T11:16:31Z  ==> 5/8 long-running services (consumer, dashboard)
+ Container aquaops-public-smoke-redpanda-1 Running 
+ Container aquaops-public-smoke-timescaledb-1 Running 
+ Container aquaops-public-smoke-timescaledb-1 Waiting 
+ Container aquaops-public-smoke-redpanda-1 Waiting 
+ Container aquaops-public-smoke-redpanda-1 Healthy 
+ Container aquaops-public-smoke-timescaledb-1 Healthy 
+ Container aquaops-public-smoke-timescaledb-1 Running 
+ Container aquaops-public-smoke-timescaledb-1 Waiting 
+ Container aquaops-public-smoke-timescaledb-1 Healthy 
+ Container aquaops-public-smoke-migrate-run-8105dd25fce7 Creating 
+ Container aquaops-public-smoke-migrate-run-8105dd25fce7 Created 
+applied: nothing (schema up to date)
+roles: login users present (including the public read-only user)
+ Network aquaops-public-smoke_edge Creating 
+ Container aquaops-public-smoke-consumer-1 Creating 
+ Network aquaops-public-smoke_edge Created 
+ Container aquaops-public-smoke-dashboard-1 Creating 
+ Container aquaops-public-smoke-consumer-1 Created 
+ Container aquaops-public-smoke-dashboard-1 Created 
+ Container aquaops-public-smoke-dashboard-1 Starting 
+ Container aquaops-public-smoke-consumer-1 Starting 
+ Container aquaops-public-smoke-dashboard-1 Started 
+ Container aquaops-public-smoke-consumer-1 Started 
+ Container aquaops-public-smoke-consumer-1 Waiting 
+ Container aquaops-public-smoke-dashboard-1 Waiting 
+ Container aquaops-public-smoke-dashboard-1 Healthy 
+ Container aquaops-public-smoke-consumer-1 Healthy 
+2026-12-01T11:16:39Z  ==> 5/8 initial synthetic replay: replay --site dublin --mode warm_water --dataset fault-injected --speed 0 --start 2024-01-01 --end 2024-01-31 (database had 0,0)
+ Container aquaops-public-smoke-timescaledb-1 Running 
+ Container aquaops-public-smoke-redpanda-1 Running 
+ Container aquaops-public-smoke-migrate-1 Creating 
+ Container aquaops-public-smoke-migrate-1 Created 
+ Container aquaops-public-smoke-timescaledb-1 Waiting 
+ Container aquaops-public-smoke-timescaledb-1 Healthy 
+ Container aquaops-public-smoke-migrate-1 Starting 
+ Container aquaops-public-smoke-migrate-1 Started 
+ Container aquaops-public-smoke-redpanda-1 Waiting 
+ Container aquaops-public-smoke-migrate-1 Waiting 
+ Container aquaops-public-smoke-redpanda-1 Healthy 
+ Container aquaops-public-smoke-migrate-1 Exited 
+ Container aquaops-public-smoke-replay-run-4a460f2669a3 Creating 
+ Container aquaops-public-smoke-replay-run-4a460f2669a3 Created 
+{
+  "replay_id": "public-smoke-20261201T111619Z",
+  "status": "completed",
+  "events_read": 744,
+  "messages_sent": 744,
+  "delivered": 744,
+  "delivery_failures": 0,
+  "duration_s": 0.055,
+  "producer_throughput_eps": 13524.6,
+  "first_event_time": "2024-01-01T00:00:00Z",
+  "last_event_time": "2024-01-31T23:00:00Z",
+  "injected": {}
+}
+2026-12-01T11:16:42Z  ==> 6/8 waiting until telemetry and scores are persisted (expected 744)
+2026-12-01T11:16:44Z      telemetry,scores = 744,744
+2026-12-01T11:16:44Z  ==> 7/8 dashboard health
+2026-12-01T11:16:46Z      public role: {"insert": "refused", "update": "refused", "delete": "refused", "ddl": "refused", "base_table_read": "refused", "select_view": 744}
+2026-12-01T11:16:46Z  ==> 8/8 validation report
+2026-12-01T11:16:46Z  report: /tmp/tmp.NR4pWHeMFq/state/reports/p1-validation-20261201T111619Z.md
+2026-12-01T11:16:46Z  done. The replay will not run again on restart; use --reset --confirm aquaops-public-smoke to reseed.
+2026-12-01T11:16:46Z  smoke: second initialization must skip the replay
+2026-12-01T11:16:59Z  smoke: restart without replay
+ Container aquaops-public-smoke-consumer-1 Stopping 
+ Container aquaops-public-smoke-dashboard-1 Stopping 
+ Container aquaops-public-smoke-dashboard-1 Stopped 
+ Container aquaops-public-smoke-consumer-1 Stopped 
+ Container aquaops-public-smoke-migrate-1 Stopping 
+ Container aquaops-public-smoke-redpanda-1 Stopping 
+ Container aquaops-public-smoke-migrate-1 Stopped 
+ Container aquaops-public-smoke-timescaledb-1 Stopping 
+ Container aquaops-public-smoke-timescaledb-1 Stopped 
+ Container aquaops-public-smoke-redpanda-1 Stopped 
+ Container aquaops-public-smoke-timescaledb-1 Starting 
+ Container aquaops-public-smoke-redpanda-1 Starting 
+ Container aquaops-public-smoke-timescaledb-1 Started 
+ Container aquaops-public-smoke-redpanda-1 Started 
+ Container aquaops-public-smoke-timescaledb-1 Waiting 
+ Container aquaops-public-smoke-redpanda-1 Waiting 
+ Container aquaops-public-smoke-timescaledb-1 Healthy 
+ Container aquaops-public-smoke-redpanda-1 Healthy 
+ Container aquaops-public-smoke-timescaledb-1 Running 
+ Container aquaops-public-smoke-timescaledb-1 Waiting 
+ Container aquaops-public-smoke-timescaledb-1 Healthy 
+ Container aquaops-public-smoke-migrate-run-f5d2e1a0ebbe Creating 
+ Container aquaops-public-smoke-migrate-run-f5d2e1a0ebbe Created 
+applied: nothing (schema up to date)
+roles: login users present (including the public read-only user)
+ Container aquaops-public-smoke-consumer-1 Starting 
+ Container aquaops-public-smoke-dashboard-1 Starting 
+ Container aquaops-public-smoke-dashboard-1 Started 
+ Container aquaops-public-smoke-consumer-1 Started 
+ Container aquaops-public-smoke-dashboard-1 Waiting 
+ Container aquaops-public-smoke-consumer-1 Waiting 
+ Container aquaops-public-smoke-dashboard-1 Healthy 
+ Container aquaops-public-smoke-consumer-1 Healthy 
+2026-12-01T11:17:19Z  stack up; dashboard health: ok
+2026-12-01T11:17:19Z  no host ports published
+2026-12-01T11:17:19Z  smoke: internal services unreachable from the edge network
+edge network: only the dashboard (8501) is reachable
+2026-12-01T11:17:19Z  smoke: PASSED (report: /tmp/tmp.NR4pWHeMFq/state/reports/p1-validation-20261201T111646Z.md)
+ Container aquaops-public-smoke-consumer-1 Stopping 
+ Container aquaops-public-smoke-dashboard-1 Stopping 
+ Container aquaops-public-smoke-dashboard-1 Stopped 
+ Container aquaops-public-smoke-dashboard-1 Removing 
+ Container aquaops-public-smoke-dashboard-1 Removed 
+ Container aquaops-public-smoke-consumer-1 Stopped 
+ Container aquaops-public-smoke-consumer-1 Removing 
+ Container aquaops-public-smoke-consumer-1 Removed 
+ Container aquaops-public-smoke-redpanda-1 Stopping 
+ Container aquaops-public-smoke-migrate-1 Stopping 
+ Container aquaops-public-smoke-migrate-1 Stopped 
+ Container aquaops-public-smoke-migrate-1 Removing 
+ Container aquaops-public-smoke-migrate-1 Removed 
+ Container aquaops-public-smoke-timescaledb-1 Stopping 
+ Container aquaops-public-smoke-timescaledb-1 Stopped 
+ Container aquaops-public-smoke-timescaledb-1 Removing 
+ Container aquaops-public-smoke-timescaledb-1 Removed 
+ Container aquaops-public-smoke-redpanda-1 Stopped 
+ Container aquaops-public-smoke-redpanda-1 Removing 
+ Container aquaops-public-smoke-redpanda-1 Removed 
+ Network aquaops-public-smoke_edge Removing 
+ Network aquaops-public-smoke_internal Removing 
+ Network aquaops-public-smoke_edge Removed 
+ Network aquaops-public-smoke_internal Removed 
+2026-12-01T11:17:24Z  stopped; data kept in /tmp/tmp.NR4pWHeMFq/data
+rc=0

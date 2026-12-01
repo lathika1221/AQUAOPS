@@ -18,6 +18,8 @@ decisions. Newest entries last. Times are UTC.
   ECR push without the owner's explicit approval. Status labels: PREPARED AND TESTED LOCALLY, READY FOR
   OWNER CONFIGURATION, BLOCKED BY OWNER INPUT, NOT DEPLOYED, LIVE AND VERIFIED (only after a real,
   owner-verified deployment).
+* Cloud deployment is PAUSED (2026-12-01) until the owner approves an affordable recurring hosting budget
+  and the deployment itself. The E2E runbook stays as written for that day.
 
 ## Entries
 
@@ -35,6 +37,7 @@ decisions. Newest entries last. Times are UTC.
 | 2026-11-30 | P1 public read-only demo readiness (PR A): V005 public role, read-only dashboard mode, `deploy/p1` compose/scripts/host setup, CI smoke | PREPARED AND TESTED LOCALLY; NOT DEPLOYED | [docs/P1_PUBLIC_DEPLOYMENT.md](P1_PUBLIC_DEPLOYMENT.md) |
 | 2026-11-30 | PR #13 (P1 public demo readiness) merged as `61b1e94` after 8/8 PR checks passed | merged; nothing deployed | https://github.com/lathika1221/AQUAOPS/pull/13 |
 | 2026-11-30 | P2 staged AWS readiness (PR B): stage tfvars and offline plans (81/87/87/104), reviewed two-step teardown with destroy-plan checker, image build script, per-stage cloud tests, price list refresh (totals unchanged), deployment master plan, cost model, acceptance checklist | PREPARED AND TESTED LOCALLY; BLOCKED BY OWNER INPUT (no AWS account); NOT DEPLOYED. EMR image not built (sandbox proxy refuses `public.ecr.aws`) | [docs/P2_AWS_DEPLOYMENT_STAGES.md](P2_AWS_DEPLOYMENT_STAGES.md), [docs/DEPLOYMENT_MASTER_PLAN.md](DEPLOYMENT_MASTER_PLAN.md) |
+| 2026-12-01 | Cloud deployment PAUSED by the owner (no recurring hosting budget). Local demo: `docs/LOCAL_DEMO_RUNBOOK.md`, `deploy/p1/scripts/demo-evidence.sh`, dashboard KPI layout fix; runbook executed from a clean state | LOCAL VALIDATION / SYNTHETIC DATA: 7/7 evidence checks PASS; unit 422 passed / 28 skipped; integration 54 passed; both smoke tests and failure injection passed. NOT DEPLOYED; cloud spend ₹0 | [reports/local-demo/](../reports/local-demo/README.md) |
 
 ## Resume here
 

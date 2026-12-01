@@ -1,0 +1,325 @@
++ cd /home/user/AQUAOPS
++ git log -1 '--format=%H %cd'
+f560745c13125bb544bf752fe1a11ac7f965105a Tue Dec 1 11:06:28 2026 +0000
++ docker version --format 'engine {{.Server.Version}}'
+engine 29.9.3
++ docker compose version
+Docker Compose version v5.7.1
++ export BASE=/root/aquaops-local-demo
++ BASE=/root/aquaops-local-demo
++ export AQUAOPS_P1_PROJECT=aquaops-local-demo
++ AQUAOPS_P1_PROJECT=aquaops-local-demo
++ export AQUAOPS_P1_ENV_FILE=/root/aquaops-local-demo/env.public
++ AQUAOPS_P1_ENV_FILE=/root/aquaops-local-demo/env.public
++ mkdir -p /root/aquaops-local-demo/data /root/aquaops-local-demo/state
++ sudo install -d -m 0700 -o 70 -g 70 /root/aquaops-local-demo/data/timescaledb
++ sudo install -d -m 0700 -o 101 -g 101 /root/aquaops-local-demo/data/redpanda
+++ id -u
+++ id -g
++ sed -e 's#^AQUAOPS_P1_DATA_ROOT=.*#AQUAOPS_P1_DATA_ROOT=/root/aquaops-local-demo/data#' -e 's#^AQUAOPS_P1_SECRETS_DIR=.*#AQUAOPS_P1_SECRETS_DIR=/root/aquaops-local-demo/secrets#' -e 's#^AQUAOPS_P1_STATE_DIR=.*#AQUAOPS_P1_STATE_DIR=/root/aquaops-local-demo/state#' -e 's#^AQUAOPS_UID=.*#AQUAOPS_UID=0#' -e 's#^AQUAOPS_GID=.*#AQUAOPS_GID=0#' deploy/p1/.env.public.example
++ export AQUAOPS_P1_EXTRA_COMPOSE=/home/user/AQUAOPS/deploy/p1/compose.preview.yaml
++ AQUAOPS_P1_EXTRA_COMPOSE=/home/user/AQUAOPS/deploy/p1/compose.preview.yaml
++ export AQUAOPS_EXTRA_CA=/root/.ccr/ca-bundle.crt
++ AQUAOPS_EXTRA_CA=/root/.ccr/ca-bundle.crt
++ deploy/p1/scripts/gen-secrets.sh
+2026-12-01T11:06:31Z  created db_owner_password
+2026-12-01T11:06:31Z  created db_app_password
+2026-12-01T11:06:31Z  created db_public_password
+2026-12-01T11:06:31Z  created empty cloudflare_tunnel_token placeholder: paste the tunnel token into it before enabling the tunnel
+2026-12-01T11:06:31Z  secrets directory: /root/aquaops-local-demo/secrets (never commit or copy these files off the host)
++ ls -l /root/aquaops-local-demo/secrets
++ awk '{print $1, $5, $NF}'
+total  12
+-r--r--r-- 0 cloudflare_tunnel_token
+-r--r--r-- 49 db_app_password
+-r--r--r-- 49 db_owner_password
+-r--r--r-- 49 db_public_password
++ deploy/p1/scripts/p1.sh build
+2026-12-01T11:06:32Z  built aquaops-app:p1-public from f560745
+
+real	0m0.881s
+user	0m0.142s
+sys	0m0.080s
++ deploy/p1/scripts/init.sh
+2026-12-01T11:06:32Z  ==> 1/8 dependencies: TimescaleDB and Redpanda
+ Network aquaops-local-demo_internal Creating 
+ Volume aquaops-local-demo_timescale-data Creating 
+ Volume aquaops-local-demo_redpanda-data Creating 
+ Volume aquaops-local-demo_timescale-data Created 
+ Volume aquaops-local-demo_redpanda-data Created 
+ Network aquaops-local-demo_internal Created 
+ Container aquaops-local-demo-timescaledb-1 Creating 
+ Container aquaops-local-demo-redpanda-1 Creating 
+ Container aquaops-local-demo-redpanda-1 Created 
+ Container aquaops-local-demo-timescaledb-1 Created 
+ Container aquaops-local-demo-timescaledb-1 Starting 
+ Container aquaops-local-demo-redpanda-1 Starting 
+ Container aquaops-local-demo-timescaledb-1 Started 
+ Container aquaops-local-demo-redpanda-1 Started 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-redpanda-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-redpanda-1 Healthy 
+2026-12-01T11:06:38Z  ==> 2/8 migrations and least-privilege roles (public read-only user, no acknowledgement user)
+ Container aquaops-local-demo-timescaledb-1 Running 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-migrate-run-c7bacc6522cc Creating 
+ Container aquaops-local-demo-migrate-run-c7bacc6522cc Created 
+applied: V001__core_schema.sql, V002__roles_and_dashboard_views.sql, V003__consumer_health_db_latency.sql, V004__checkpoint_revision_and_advisory_check.sql, V005__public_readonly_demo_role.sql
+roles: login users present (including the public read-only user)
+2026-12-01T11:06:39Z  ==> 3/8 P0-derived datasets from the committed ERA5 cache (regenerated only if missing)
+ Container aquaops-local-demo-prepare-run-08e34aac3d75 Creating 
+ Container aquaops-local-demo-prepare-run-08e34aac3d75 Created 
+ok      /app/data/processed/eval_chennai_chiller_tower.csv.gz
+ok      /app/data/processed/clean_chennai_warm_water.csv.gz
+ok      /app/data/processed/eval_chennai_warm_water.csv.gz
+2026-12-01T11:06:42Z  ==> 4/8 committed P1 detector models
+ Container aquaops-local-demo-consumer-run-08fde0d9362b Creating 
+ Container aquaops-local-demo-consumer-run-08fde0d9362b Created 
+2026-12-01T11:06:44Z      {"physics_residual_phoenix_chiller_tower.json": "c324cfa473bc21c7", "physics_residual_phoenix_warm_water.json": "621343222404c962", "physics_residual_dublin_chiller_tower.json": "6cb5f0a90c4a874c", "physics_residual_dublin_warm_water.json": "d304b20a8669921c", "physics_residual_chennai_chiller_tower.json": "bc360ea265370fca", "physics_residual_chennai_warm_water.json": "28c16a273c3306d4"}
+2026-12-01T11:06:44Z  ==> 5/8 long-running services (consumer, dashboard)
+ Container aquaops-local-demo-timescaledb-1 Running 
+ Container aquaops-local-demo-redpanda-1 Running 
+ Container aquaops-local-demo-redpanda-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-redpanda-1 Healthy 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-timescaledb-1 Running 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-migrate-run-6d2698fcca2e Creating 
+ Container aquaops-local-demo-migrate-run-6d2698fcca2e Created 
+applied: nothing (schema up to date)
+roles: login users present (including the public read-only user)
+ Network aquaops-local-demo_edge Creating 
+ Container aquaops-local-demo-consumer-1 Creating 
+ Network aquaops-local-demo_edge Created 
+ Container aquaops-local-demo-dashboard-1 Creating 
+ Container aquaops-local-demo-consumer-1 Created 
+ Container aquaops-local-demo-dashboard-1 Created 
+ Container aquaops-local-demo-dashboard-1 Starting 
+ Container aquaops-local-demo-consumer-1 Starting 
+ Container aquaops-local-demo-dashboard-1 Started 
+ Container aquaops-local-demo-consumer-1 Started 
+ Container aquaops-local-demo-consumer-1 Waiting 
+ Container aquaops-local-demo-dashboard-1 Waiting 
+ Container aquaops-local-demo-consumer-1 Healthy 
+ Container aquaops-local-demo-dashboard-1 Healthy 
+2026-12-01T11:06:53Z  ==> 5/8 initial synthetic replay: replay --site all --mode all --dataset both --speed 0 (database had 0,0)
+ Container aquaops-local-demo-timescaledb-1 Running 
+ Container aquaops-local-demo-redpanda-1 Running 
+ Container aquaops-local-demo-migrate-1 Creating 
+ Container aquaops-local-demo-migrate-1 Created 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-migrate-1 Starting 
+ Container aquaops-local-demo-migrate-1 Started 
+ Container aquaops-local-demo-redpanda-1 Waiting 
+ Container aquaops-local-demo-migrate-1 Waiting 
+ Container aquaops-local-demo-redpanda-1 Healthy 
+ Container aquaops-local-demo-migrate-1 Exited 
+ Container aquaops-local-demo-replay-run-3f75279608bd Creating 
+ Container aquaops-local-demo-replay-run-3f75279608bd Created 
+2026-12-01 11:06:58,366 aquaops.replay INFO replay public-full-20261201T110632Z: 10000/105408 events queued
+2026-12-01 11:06:59,033 aquaops.replay INFO replay public-full-20261201T110632Z: 20000/105408 events queued
+2026-12-01 11:06:59,675 aquaops.replay INFO replay public-full-20261201T110632Z: 30000/105408 events queued
+2026-12-01 11:07:00,398 aquaops.replay INFO replay public-full-20261201T110632Z: 40000/105408 events queued
+2026-12-01 11:07:01,041 aquaops.replay INFO replay public-full-20261201T110632Z: 50000/105408 events queued
+2026-12-01 11:07:01,766 aquaops.replay INFO replay public-full-20261201T110632Z: 60000/105408 events queued
+2026-12-01 11:07:02,427 aquaops.replay INFO replay public-full-20261201T110632Z: 70000/105408 events queued
+2026-12-01 11:07:03,029 aquaops.replay INFO replay public-full-20261201T110632Z: 80000/105408 events queued
+2026-12-01 11:07:03,675 aquaops.replay INFO replay public-full-20261201T110632Z: 90000/105408 events queued
+2026-12-01 11:07:04,263 aquaops.replay INFO replay public-full-20261201T110632Z: 100000/105408 events queued
+{
+  "replay_id": "public-full-20261201T110632Z",
+  "status": "completed",
+  "events_read": 105408,
+  "messages_sent": 105408,
+  "delivered": 105408,
+  "delivery_failures": 0,
+  "duration_s": 6.88,
+  "producer_throughput_eps": 15320.9,
+  "first_event_time": "2024-01-01T00:00:00Z",
+  "last_event_time": "2024-12-31T23:00:00Z",
+  "injected": {}
+}
+2026-12-01T11:07:04Z  ==> 6/8 waiting until telemetry and scores are persisted (expected 105408)
+2026-12-01T11:08:19Z      telemetry,scores = 105408,105408
+2026-12-01T11:08:19Z  ==> 7/8 dashboard health
+2026-12-01T11:08:20Z      public role: {"insert": "refused", "update": "refused", "delete": "refused", "ddl": "refused", "base_table_read": "refused", "select_view": 105408}
+2026-12-01T11:08:20Z  ==> 8/8 validation report
+2026-12-01T11:08:21Z  report: /root/aquaops-local-demo/state/reports/p1-validation-20261201T110632Z.md
+2026-12-01T11:08:21Z  done. The replay will not run again on restart; use --reset --confirm aquaops-local-demo to reseed.
+
+real	1m49.028s
+user	0m3.322s
+sys	0m1.668s
++ deploy/p1/scripts/init.sh
++ grep -E 'SKIPPED|report:'
+2026-12-01T11:08:31Z  ==> 5/8 initial replay SKIPPED: database already holds 105408,105408 (telemetry,scores) >= 105408 events
+2026-12-01T11:08:35Z  report: /root/aquaops-local-demo/state/reports/p1-validation-20261201T110821Z.md
++ deploy/p1/scripts/p1.sh up
+ Container aquaops-local-demo-timescaledb-1 Running 
+ Container aquaops-local-demo-redpanda-1 Running 
+ Container aquaops-local-demo-redpanda-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-redpanda-1 Healthy 
+ Container aquaops-local-demo-timescaledb-1 Running 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-migrate-run-e364de012dc5 Creating 
+ Container aquaops-local-demo-migrate-run-e364de012dc5 Created 
+applied: nothing (schema up to date)
+roles: login users present (including the public read-only user)
+ Container aquaops-local-demo-dashboard-1 Running 
+ Container aquaops-local-demo-consumer-1 Running 
+ Container aquaops-local-demo-dashboard-1 Waiting 
+ Container aquaops-local-demo-consumer-1 Waiting 
+ Container aquaops-local-demo-consumer-1 Healthy 
+ Container aquaops-local-demo-dashboard-1 Healthy 
+2026-12-01T11:08:38Z  stack up; dashboard health: ok
++ deploy/p1/scripts/p1.sh status
+NAME                               IMAGE                               COMMAND                  SERVICE       CREATED              STATUS                        PORTS
+aquaops-local-demo-consumer-1      aquaops-app:p1-public               "/app/scripts/contai…"   consumer      About a minute ago   Up About a minute (healthy)   
+aquaops-local-demo-dashboard-1     aquaops-app:p1-public               "/app/scripts/contai…"   dashboard     About a minute ago   Up About a minute (healthy)   127.0.0.1:8502->8501/tcp
+aquaops-local-demo-redpanda-1      redpandadata/redpanda:v25.3.18      "/entrypoint.sh redp…"   redpanda      2 minutes ago        Up 2 minutes (healthy)        8081-8082/tcp, 9092/tcp, 9644/tcp
+aquaops-local-demo-timescaledb-1   timescale/timescaledb:2.30.2-pg17   "docker-entrypoint.s…"   timescaledb   2 minutes ago        Up 2 minutes (healthy)        5432/tcp
+dashboard health: ok
+telemetry rows:   105408
+anomaly scores:   105408
+published host ports: aquaops-local-demo-dashboard-1 127.0.0.1:8502->8501/tcp
++ deploy/p1/scripts/p1.sh exposure
+2026-12-01T11:08:39Z  no host ports published except the explicit preview override: aquaops-local-demo-dashboard-1 127.0.0.1:8502->8501/tcp
++ curl -fsS http://127.0.0.1:8502/_stcore/health
+ok+ echo ' dashboard ok'
+ dashboard ok
++ docker ps --filter label=com.docker.compose.project=aquaops-local-demo --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+NAMES                              STATUS                        PORTS
+aquaops-local-demo-dashboard-1     Up About a minute (healthy)   127.0.0.1:8502->8501/tcp
+aquaops-local-demo-consumer-1      Up About a minute (healthy)   
+aquaops-local-demo-timescaledb-1   Up 2 minutes (healthy)        5432/tcp
+aquaops-local-demo-redpanda-1      Up 2 minutes (healthy)        8081-8082/tcp, 9092/tcp, 9644/tcp
++ sqlo 'SELECT c.relname, has_table_privilege('\''aquaops_public_reader'\'', c.oid, '\''SELECT'\'') AS sel,
+             has_table_privilege('\''aquaops_public_reader'\'', c.oid, '\''INSERT'\'') AS ins,
+             has_table_privilege('\''aquaops_public_reader'\'', c.oid, '\''DELETE'\'') AS del
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = '\''aquaops_public'\'' AND c.relkind = '\''v'\'''
++ dcp exec -T timescaledb psql -X -qtA -U aquaops_owner -d aquaops -c 'SELECT c.relname, has_table_privilege('\''aquaops_public_reader'\'', c.oid, '\''SELECT'\'') AS sel,
+             has_table_privilege('\''aquaops_public_reader'\'', c.oid, '\''INSERT'\'') AS ins,
+             has_table_privilege('\''aquaops_public_reader'\'', c.oid, '\''DELETE'\'') AS del
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = '\''aquaops_public'\'' AND c.relkind = '\''v'\'''
++ docker compose --project-name aquaops-local-demo --project-directory deploy/p1 --env-file /root/aquaops-local-demo/env.public -f deploy/p1/compose.public.yaml -f /home/user/AQUAOPS/deploy/p1/compose.preview.yaml exec -T timescaledb psql -X -qtA -U aquaops_owner -d aquaops -c 'SELECT c.relname, has_table_privilege('\''aquaops_public_reader'\'', c.oid, '\''SELECT'\'') AS sel,
+             has_table_privilege('\''aquaops_public_reader'\'', c.oid, '\''INSERT'\'') AS ins,
+             has_table_privilege('\''aquaops_public_reader'\'', c.oid, '\''DELETE'\'') AS del
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = '\''aquaops_public'\'' AND c.relkind = '\''v'\'''
+telemetry_events|t|f|f
+anomaly_scores|t|f|f
+anomaly_incidents|t|f|f
+pipeline_checkpoints|t|f|f
+replay_runs|t|f|f
+data_quality_events|t|f|f
+consumer_health|t|f|f
+telemetry_daily|t|f|f
++ sqlo 'SELECT rolname, rolconfig FROM pg_roles WHERE rolname = '\''aquaops_public_web'\'''
++ dcp exec -T timescaledb psql -X -qtA -U aquaops_owner -d aquaops -c 'SELECT rolname, rolconfig FROM pg_roles WHERE rolname = '\''aquaops_public_web'\'''
++ docker compose --project-name aquaops-local-demo --project-directory deploy/p1 --env-file /root/aquaops-local-demo/env.public -f deploy/p1/compose.public.yaml -f /home/user/AQUAOPS/deploy/p1/compose.preview.yaml exec -T timescaledb psql -X -qtA -U aquaops_owner -d aquaops -c 'SELECT rolname, rolconfig FROM pg_roles WHERE rolname = '\''aquaops_public_web'\'''
+aquaops_public_web|{"search_path=aquaops_public, public",default_transaction_read_only=on,statement_timeout=20s,idle_in_transaction_session_timeout=60s}
++ dcp exec -T timescaledb psql -X -U aquaops_public_web -d aquaops -c 'SELECT count(*) FROM telemetry_events'
++ docker compose --project-name aquaops-local-demo --project-directory deploy/p1 --env-file /root/aquaops-local-demo/env.public -f deploy/p1/compose.public.yaml -f /home/user/AQUAOPS/deploy/p1/compose.preview.yaml exec -T timescaledb psql -X -U aquaops_public_web -d aquaops -c 'SELECT count(*) FROM telemetry_events'
+ count  
+--------
+ 105408
+(1 row)
+
++ dcp exec -T timescaledb psql -X -U aquaops_public_web -d aquaops -c 'DELETE FROM telemetry_events'
++ docker compose --project-name aquaops-local-demo --project-directory deploy/p1 --env-file /root/aquaops-local-demo/env.public -f deploy/p1/compose.public.yaml -f /home/user/AQUAOPS/deploy/p1/compose.preview.yaml exec -T timescaledb psql -X -U aquaops_public_web -d aquaops -c 'DELETE FROM telemetry_events'
+ERROR:  permission denied for view telemetry_events
++ echo 'refused (exit 1)'
+refused (exit 1)
++ dcp exec -T timescaledb psql -X -U aquaops_public_web -d aquaops -c 'SET default_transaction_read_only = off; DELETE FROM telemetry_events'
++ docker compose --project-name aquaops-local-demo --project-directory deploy/p1 --env-file /root/aquaops-local-demo/env.public -f deploy/p1/compose.public.yaml -f /home/user/AQUAOPS/deploy/p1/compose.preview.yaml exec -T timescaledb psql -X -U aquaops_public_web -d aquaops -c 'SET default_transaction_read_only = off; DELETE FROM telemetry_events'
+ERROR:  permission denied for view telemetry_events
+SET
++ echo 'refused (exit 1)'
+refused (exit 1)
++ dcp exec -T timescaledb psql -X -U aquaops_public_web -d aquaops -c 'SELECT * FROM public.anomaly_incidents LIMIT 1'
++ docker compose --project-name aquaops-local-demo --project-directory deploy/p1 --env-file /root/aquaops-local-demo/env.public -f deploy/p1/compose.public.yaml -f /home/user/AQUAOPS/deploy/p1/compose.preview.yaml exec -T timescaledb psql -X -U aquaops_public_web -d aquaops -c 'SELECT * FROM public.anomaly_incidents LIMIT 1'
+ERROR:  permission denied for table anomaly_incidents
++ echo 'refused (exit 1)'
+refused (exit 1)
++ deploy/p1/scripts/demo-evidence.sh /root/aquaops-local-demo/evidence --confirm aquaops-local-demo
+2026-12-01T11:08:41Z  PASS 01 services: 4/4 long-running services healthy; only loopback preview published (127.0.0.1:8502->8501/tcp)
+2026-12-01T11:08:42Z  PASS 02 dataset: 105408 telemetry events and 105408 scores (expected 105408); 0 non-synthetic rows
+2026-12-01T11:08:43Z  PASS 03 permissions: public reader: no write privilege anywhere; SELECT only on aquaops_public views
+2026-12-01T11:08:44Z  PASS 04 read-only: 9/9 write or base-table attempts refused by the database; public views readable
+2026-12-01T11:09:23Z  PASS 05 replay idempotency: second full replay (105408 events re-published): row counts and content fingerprints unchanged
+2026-12-01T11:10:23Z  PASS 06 restart recovery: consumer SIGKILL, TimescaleDB restart and full stop/start: services healthy again, data unchanged, no replay started
+2026-12-01T11:11:24Z  PASS 07 backup and restore: pg_dump backup with checksum; restore into a recreated database; counts and fingerprints identical
+# AQUAOPS local demo evidence
+
+**LOCAL VALIDATION / SYNTHETIC DATA. Local Docker on one machine; not a cloud deployment.**
+
+- generated: 2026-12-01T11:11:24Z
+- commit: f560745c13125bb544bf752fe1a11ac7f965105a
+- compose project: aquaops-local-demo; expected events: 105408
+- host: Linux 6.18.44-fc-v1045, 4 CPUs, 15.7 GiB RAM; Docker 29.9.3
+
+| Check | Result | Detail |
+|---|---|---|
+| 01 services | PASS | 4/4 long-running services healthy; only loopback preview published (127.0.0.1:8502->8501/tcp) |
+| 02 dataset | PASS | 105408 telemetry events and 105408 scores (expected 105408); 0 non-synthetic rows |
+| 03 permissions | PASS | public reader: no write privilege anywhere; SELECT only on aquaops_public views |
+| 04 read-only | PASS | 9/9 write or base-table attempts refused by the database; public views readable |
+| 05 replay idempotency | PASS | second full replay (105408 events re-published): row counts and content fingerprints unchanged |
+| 06 restart recovery | PASS | consumer SIGKILL, TimescaleDB restart and full stop/start: services healthy again, data unchanged, no replay started |
+| 07 backup and restore | PASS | pg_dump backup with checksum; restore into a recreated database; counts and fingerprints identical |
+
+real	2m43.739s
+user	0m4.818s
+sys	0m2.849s
++ deploy/p1/scripts/p1.sh up
+ Container aquaops-local-demo-timescaledb-1 Running 
+ Container aquaops-local-demo-redpanda-1 Running 
+ Container aquaops-local-demo-redpanda-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-redpanda-1 Healthy 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-timescaledb-1 Running 
+ Container aquaops-local-demo-timescaledb-1 Waiting 
+ Container aquaops-local-demo-timescaledb-1 Healthy 
+ Container aquaops-local-demo-migrate-run-8f695f77792a Creating 
+ Container aquaops-local-demo-migrate-run-8f695f77792a Created 
+applied: nothing (schema up to date)
+roles: login users present (including the public read-only user)
+ Container aquaops-local-demo-consumer-1 Running 
+ Container aquaops-local-demo-dashboard-1 Running 
+ Container aquaops-local-demo-consumer-1 Waiting 
+ Container aquaops-local-demo-dashboard-1 Waiting 
+ Container aquaops-local-demo-consumer-1 Healthy 
+ Container aquaops-local-demo-dashboard-1 Healthy 
+2026-12-01T11:11:27Z  stack up; dashboard health: ok
++ AQUAOPS_DASHBOARD_URL=http://127.0.0.1:8502
+++ npm root -g
++ NODE_PATH=/opt/node22/lib/node_modules
++ node scripts/screenshots.js /root/aquaops-local-demo/screenshots 2
+Global overview ok
+Site monitoring ok
+Cooling intelligence ok
+Incident centre ok
+Research and evaluation ok
+Pipeline monitoring ok
++ deploy/p1/scripts/p1.sh status
+NAME                               IMAGE                               COMMAND                  SERVICE       CREATED         STATUS                        PORTS
+aquaops-local-demo-consumer-1      aquaops-app:p1-public               "/app/scripts/contai…"   consumer      5 minutes ago   Up About a minute (healthy)   
+aquaops-local-demo-dashboard-1     aquaops-app:p1-public               "/app/scripts/contai…"   dashboard     5 minutes ago   Up About a minute (healthy)   127.0.0.1:8502->8501/tcp
+aquaops-local-demo-redpanda-1      redpandadata/redpanda:v25.3.18      "/entrypoint.sh redp…"   redpanda      5 minutes ago   Up 2 minutes (healthy)        8081-8082/tcp, 9092/tcp, 9644/tcp
+aquaops-local-demo-timescaledb-1   timescale/timescaledb:2.30.2-pg17   "docker-entrypoint.s…"   timescaledb   5 minutes ago   Up 2 minutes (healthy)        5432/tcp
+dashboard health: ok
+telemetry rows:   105408
+anomaly scores:   105408
+published host ports: aquaops-local-demo-dashboard-1 127.0.0.1:8502->8501/tcp
+rc=0

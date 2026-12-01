@@ -1,0 +1,169 @@
+{
+  "run_at_utc": "2026-12-01T11:05:12.913769+00:00",
+  "duration_s": 358.7,
+  "total_events": 105408,
+  "timeline": [
+    {
+      "t": "10:59:14",
+      "step": "reset stack (docker compose down -v) and start services"
+    },
+    {
+      "t": "10:59:27",
+      "step": "start paced replay of all 12 streams",
+      "speed": 100000
+    },
+    {
+      "t": "11:00:00",
+      "step": "1. hard consumer crash (SIGKILL)",
+      "processed": 10104
+    },
+    {
+      "t": "11:00:35",
+      "step": "2. crash after DB commit before offset commit (repeating every 3rd batch)",
+      "processed": 21104
+    },
+    {
+      "t": "11:01:54",
+      "step": "   automatic restarts after injected crashes",
+      "restarts": 3,
+      "before": 0,
+      "processed": 26084
+    },
+    {
+      "t": "11:02:45",
+      "step": "3. producer interrupted (SIGTERM) and restarted from the beginning",
+      "processed": 31979
+    },
+    {
+      "t": "11:02:45",
+      "step": "   first producer run",
+      "status": "interrupted",
+      "delivered": 65113
+    },
+    {
+      "t": "11:02:52",
+      "step": "4. Redpanda restart",
+      "processed": 46104
+    },
+    {
+      "t": "11:03:01",
+      "step": "5. database outage: TimescaleDB stopped for 40 s",
+      "processed": 60604
+    },
+    {
+      "t": "11:03:42",
+      "step": "   consumer state during outage",
+      "ps": "consumer=running migrate=exited redpanda=running timescaledb=exited"
+    },
+    {
+      "t": "11:03:42",
+      "step": "   second producer run",
+      "status": "completed",
+      "delivered": 105408
+    },
+    {
+      "t": "11:04:32",
+      "step": "all events processed",
+      "processed": 105408
+    },
+    {
+      "t": "11:04:32",
+      "step": "6. re-replay everything with injected bad messages and duplicates"
+    },
+    {
+      "t": "11:04:40",
+      "step": "   injected",
+      "malformed": 218,
+      "missing": 208,
+      "bad_time": 196,
+      "duplicate": 1105,
+      "late": 0
+    },
+    {
+      "t": "11:05:08",
+      "step": "checks"
+    }
+  ],
+  "producer_runs": [
+    {
+      "replay_id": "failure-injection",
+      "status": "interrupted",
+      "events_read": 65113,
+      "messages_sent": 65113,
+      "delivered": 65113,
+      "delivery_failures": 0,
+      "duration_s": 195.337,
+      "producer_throughput_eps": 333.3,
+      "first_event_time": "2024-01-01T00:00:00Z",
+      "last_event_time": "2024-08-14T02:00:00Z",
+      "injected": {}
+    },
+    {
+      "replay_id": "failure-injection",
+      "status": "completed",
+      "events_read": 105408,
+      "messages_sent": 105408,
+      "delivered": 105408,
+      "delivery_failures": 0,
+      "duration_s": 6.952,
+      "producer_throughput_eps": 15162.1,
+      "first_event_time": "2024-01-01T00:00:00Z",
+      "last_event_time": "2024-12-31T23:00:00Z",
+      "injected": {}
+    },
+    {
+      "replay_id": "failure-injection-bad-traffic",
+      "status": "completed",
+      "events_read": 105408,
+      "messages_sent": 107135,
+      "delivered": 107135,
+      "delivery_failures": 0,
+      "duration_s": 5.87,
+      "producer_throughput_eps": 18250.2,
+      "first_event_time": "2024-01-01T00:00:00Z",
+      "last_event_time": "2024-12-31T23:00:00Z",
+      "injected": {
+        "malformed": 218,
+        "missing": 208,
+        "bad_time": 196,
+        "duplicate": 1105,
+        "late": 0
+      }
+    }
+  ],
+  "checks": {
+    "telemetry_rows": 105408,
+    "distinct_event_ids": 105408,
+    "score_rows": 105408,
+    "events_applied_total": 105408,
+    "streams_checkpointed": 12,
+    "late_or_gap_rows": 0,
+    "dlq_rows": 622,
+    "dlq_by_reason": {
+      "invalid_timestamp": 196,
+      "malformed_json": 218,
+      "missing_required_measurement": 208
+    },
+    "duplicate_redeliveries_recorded": 173126,
+    "duplicate_incident_ids": 0,
+    "consumer_starts": 8,
+    "db_write_failures_reported": "1",
+    "streams_equal_to_batch": 12,
+    "streams_compared": 12,
+    "max_abs_score_diff": 4.238387418808998e-12,
+    "expected_dlq_from_injection": 622,
+    "evaluation_exit_code": 0
+  },
+  "passed": {
+    "one row per event": true,
+    "one score per event": true,
+    "each event applied to detector state exactly once": true,
+    "stored scores equal P0 batch on all 12 streams": true,
+    "no late/gap artefacts from restarts": true,
+    "every injected bad message reached the DLQ": true,
+    "no duplicate incidents": true
+  },
+  "all_passed": true,
+  "synthetic_data": true,
+  "environment": "single-host docker compose in a cloud sandbox; see docs/p1/FAILURE_INJECTION.md"
+}

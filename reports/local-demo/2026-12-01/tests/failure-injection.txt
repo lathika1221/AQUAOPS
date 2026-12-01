@@ -1,0 +1,50 @@
+[10:59:14] reset stack (docker compose down -v) and start services 
+[10:59:27] start paced replay of all 12 streams {'speed': 100000}
+[11:00:00] 1. hard consumer crash (SIGKILL) {'processed': 10104}
+[11:00:35] 2. crash after DB commit before offset commit (repeating every 3rd batch) {'processed': 21104}
+[11:01:54]    automatic restarts after injected crashes {'restarts': 3, 'before': 0, 'processed': 26084}
+[11:02:45] 3. producer interrupted (SIGTERM) and restarted from the beginning {'processed': 31979}
+[11:02:45]    first producer run {'status': 'interrupted', 'delivered': 65113}
+[11:02:52] 4. Redpanda restart {'processed': 46104}
+[11:03:01] 5. database outage: TimescaleDB stopped for 40 s {'processed': 60604}
+[11:03:42]    consumer state during outage {'ps': 'consumer=running migrate=exited redpanda=running timescaledb=exited'}
+[11:03:42]    second producer run {'status': 'completed', 'delivered': 105408}
+[11:04:32] all events processed {'processed': 105408}
+[11:04:32] 6. re-replay everything with injected bad messages and duplicates 
+[11:04:40]    injected {'malformed': 218, 'missing': 208, 'bad_time': 196, 'duplicate': 1105, 'late': 0}
+[11:05:08] checks 
+{
+  "checks": {
+    "telemetry_rows": 105408,
+    "distinct_event_ids": 105408,
+    "score_rows": 105408,
+    "events_applied_total": 105408,
+    "streams_checkpointed": 12,
+    "late_or_gap_rows": 0,
+    "dlq_rows": 622,
+    "dlq_by_reason": {
+      "invalid_timestamp": 196,
+      "malformed_json": 218,
+      "missing_required_measurement": 208
+    },
+    "duplicate_redeliveries_recorded": 173126,
+    "duplicate_incident_ids": 0,
+    "consumer_starts": 8,
+    "db_write_failures_reported": "1",
+    "streams_equal_to_batch": 12,
+    "streams_compared": 12,
+    "max_abs_score_diff": 4.238387418808998e-12,
+    "expected_dlq_from_injection": 622,
+    "evaluation_exit_code": 0
+  },
+  "passed": {
+    "one row per event": true,
+    "one score per event": true,
+    "each event applied to detector state exactly once": true,
+    "stored scores equal P0 batch on all 12 streams": true,
+    "no late/gap artefacts from restarts": true,
+    "every injected bad message reached the DLQ": true,
+    "no duplicate incidents": true
+  }
+}
+rc=0

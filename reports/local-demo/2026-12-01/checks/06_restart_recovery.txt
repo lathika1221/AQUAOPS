@@ -1,0 +1,35 @@
+# 06 restart and recovery
+# LOCAL VALIDATION / SYNTHETIC DATA. Local Docker on one machine; not a cloud deployment.
+# generated 2026-12-01T11:09:23Z, commit f560745, compose project aquaops-local-demo
+
+state before:
+telemetry_events=105408 anomaly_scores=105408 anomaly_incidents=465
+telemetry_md5=a249a9652a2a889202d89cd3a1c781d6
+scores_md5=9f1afca6b0c0b6655d707395ddd1c993
+incidents_md5=93ef93d849d4cb3c5243a0932b62ea26
+replay_runs=2
+
+[a] consumer crash: SIGKILL to the consumer process from the host (restart policy unless-stopped)
+docker restarted the consumer: status=running started=2026-12-01T11:09:24.66277317Z
+consumer healthy again; restart count 0 -> 1
+
+[b] database restart: docker restart of TimescaleDB while consumer and dashboard keep running
+timescaledb healthy again
+consumer healthy after the database restart
+dashboard health: ok
+new public-user query from the dashboard container after the restart: 105408
+
+[c] full stack stop and start: deploy/p1/scripts/p1.sh stop; deploy/p1/scripts/p1.sh up (must not replay)
+stopped: 0 containers running
+2026-12-01T11:10:17Z  stack up; dashboard health: ok
+consumer lag: 0
+
+state after:
+telemetry_events=105408 anomaly_scores=105408 anomaly_incidents=465
+telemetry_md5=a249a9652a2a889202d89cd3a1c781d6
+scores_md5=9f1afca6b0c0b6655d707395ddd1c993
+incidents_md5=93ef93d849d4cb3c5243a0932b62ea26
+replay_runs=2
+BEFORE_STATE=105408 105408 465 a249a9652a2a889202d89cd3a1c781d6 9f1afca6b0c0b6655d707395ddd1c993 93ef93d849d4cb3c5243a0932b62ea26
+AFTER_STATE=105408 105408 465 a249a9652a2a889202d89cd3a1c781d6 9f1afca6b0c0b6655d707395ddd1c993 93ef93d849d4cb3c5243a0932b62ea26
+RUNS=2->2

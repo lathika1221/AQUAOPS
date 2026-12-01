@@ -1,0 +1,39 @@
+# 05 replay idempotency: replay the complete synthetic dataset a second time
+# LOCAL VALIDATION / SYNTHETIC DATA. Local Docker on one machine; not a cloud deployment.
+# generated 2026-12-01T11:08:44Z, commit f560745, compose project aquaops-local-demo
+
+BEFORE second replay:
+telemetry_events=105408 anomaly_scores=105408 anomaly_incidents=465
+telemetry_md5=a249a9652a2a889202d89cd3a1c781d6
+scores_md5=9f1afca6b0c0b6655d707395ddd1c993
+incidents_md5=93ef93d849d4cb3c5243a0932b62ea26
+
+$ docker compose run --rm replay replay --site all --mode all --dataset both --speed 0 --replay-id idempotency-<UTC>
+2026-12-01 11:09:01,654 aquaops.replay INFO replay idempotency-20261201T110850Z: 100000/105408 events queued
+{
+  "replay_id": "idempotency-20261201T110850Z",
+  "status": "completed",
+  "events_read": 105408,
+  "messages_sent": 105408,
+  "delivered": 105408,
+  "delivery_failures": 0,
+  "duration_s": 7.369,
+  "producer_throughput_eps": 14304.3,
+  "first_event_time": "2024-01-01T00:00:00Z",
+  "last_event_time": "2024-12-31T23:00:00Z",
+  "injected": {}
+}
+
+waiting until the consumer has processed every re-published message (consumer group lag 0)
+consumer lag: 0
+
+AFTER second replay:
+telemetry_events=105408 anomaly_scores=105408 anomaly_incidents=465
+telemetry_md5=a249a9652a2a889202d89cd3a1c781d6
+scores_md5=9f1afca6b0c0b6655d707395ddd1c993
+incidents_md5=93ef93d849d4cb3c5243a0932b62ea26
+
+duplicates recognised by the consumer (consumer_health, last row):
+{"consumer_id":"consumer-1","reported_at":"2026-12-01T11:09:17.965672+00:00","status":"running","events_consumed":210816,"events_processed":105408,"duplicates":105408,"events_dlq":0,"consumer_lag":0}
+BEFORE_STATE=105408 105408 465 a249a9652a2a889202d89cd3a1c781d6 9f1afca6b0c0b6655d707395ddd1c993 93ef93d849d4cb3c5243a0932b62ea26
+AFTER_STATE=105408 105408 465 a249a9652a2a889202d89cd3a1c781d6 9f1afca6b0c0b6655d707395ddd1c993 93ef93d849d4cb3c5243a0932b62ea26
