@@ -20,7 +20,7 @@ Owner inputs
 
 Host
 - [ ] `setup-host.sh --check` passes; then `setup-host.sh` completes
-- [ ] SSH: key-only, no root login, reachable only from the approved ranges (`sshd -T`, `ufw status`)
+- [ ] SSH: key-only, no root login, reachable only from the approved ranges (`sshd -T`; `ufw status` in `ufw` mode, or the provider security group as the node's only group in `provider-sg` mode)
 - [ ] Unattended security upgrades enabled; Docker log rotation and journald limits active
 
 Stack
