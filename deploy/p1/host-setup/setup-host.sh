@@ -10,9 +10,11 @@
 #   --check   print what would be changed and validate inputs; change nothing
 #
 # What it does (idempotent; safe to re-run):
-#   1 preflight: Ubuntu 24.04, admin user has a non-empty authorized_keys (prevents lock-out)
+#   1 preflight: Ubuntu 24.04, admin user has a non-empty authorized_keys (prevents lock-out),
+#     no firewalld beside ufw, sshd_config reads sshd_config.d (provider images differ)
 #   2 packages: ufw, unattended-upgrades, Docker Engine + compose plugin from Docker's apt repository
-#   3 SSH: key-only, no root login, no passwords, AllowUsers <admin>; validated with `sshd -t` before reload
+#   3 SSH: key-only, no root login, no passwords, AllowUsers <admin>; validated with `sshd -t` and the
+#     effective `sshd -T` values before reload
 #   4 firewall: deny all inbound by default, allow SSH only from AQUAOPS_SSH_ALLOW_CIDRS, allow outbound
 #   5 automatic security updates
 #   6 Docker daemon: log rotation, live-restore, no-new-privileges; journald size cap
@@ -50,7 +52,9 @@ render() {  # render <template> <destination> <mode>
 # ------------------------------------------------------------------ 1 preflight
 [ "$(id -u)" = 0 ] || die "run as root (sudo)"
 . /etc/os-release
-[ "${ID:-}" = ubuntu ] && [ "${VERSION_ID:-}" = "24.04" ] || die "tested on Ubuntu 24.04 LTS only (found ${PRETTY_NAME:-unknown})"
+if [ "${ID:-}" != ubuntu ] || [ "${VERSION_ID:-}" != "24.04" ]; then
+  die "tested on Ubuntu 24.04 LTS only (found ${PRETTY_NAME:-unknown})"
+fi
 [ -n "$ADMIN" ] || die "set AQUAOPS_ADMIN_USER to the existing non-root admin user"
 id "$ADMIN" >/dev/null 2>&1 || die "user $ADMIN does not exist"
 [ "$ADMIN" != root ] || die "AQUAOPS_ADMIN_USER must not be root (root login is disabled)"
@@ -66,6 +70,14 @@ for c in "${cidr_list[@]}"; do
   esac
 done
 [[ "$SSH_PORT" =~ ^[0-9]+$ ]] || die "AQUAOPS_SSH_PORT must be a number"
+# Provider images differ (E2E Networks, Hetzner, ...). Fail before changing anything if the image
+# would silently defeat the controls below: a second firewall manager, or an sshd_config that
+# never reads the drop-in directory.
+if systemctl is-active --quiet firewalld 2>/dev/null; then
+  die "firewalld is active and would conflict with ufw; disable it (systemctl disable --now firewalld) and re-run"
+fi
+grep -Eq '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config\.d/\*\.conf' /etc/ssh/sshd_config \
+  || die "/etc/ssh/sshd_config does not Include /etc/ssh/sshd_config.d/*.conf, so the SSH hardening would be ignored"
 log "admin=$ADMIN ssh_port=$SSH_PORT ssh_from=$CIDRS repo=$REPO_DIR base=$BASE check=$CHECK"
 
 # ------------------------------------------------------------------ 2 packages
@@ -93,8 +105,21 @@ render "$HERE/files/sshd-10-aquaops.conf" /etc/ssh/sshd_config.d/10-aquaops.conf
 if [ "$SSH_PORT" != 22 ]; then
   run sh -c "printf 'Port %s\n' '$SSH_PORT' >/etc/ssh/sshd_config.d/09-aquaops-port.conf"
 fi
+# The effective values must be the hardened ones for the admin user and for root, whatever the
+# provider's own sshd_config or later drop-ins say (sshd keeps the first value it reads).
+verify_sshd_effective() {
+  local who eff kv
+  for who in "$ADMIN" root; do
+    eff="$(sshd -T -C "user=$who,host=aquaops-check,addr=203.0.113.10")" || return 1
+    for kv in "passwordauthentication no" "kbdinteractiveauthentication no" "permitemptypasswords no" \
+              "pubkeyauthentication yes" "authenticationmethods publickey" "permitrootlogin no" "allowusers $ADMIN"; do
+      grep -qx "$kv" <<<"$eff" || { log "effective sshd value for user $who is not '$kv'"; return 1; }
+    done
+  done
+}
 if [ "$CHECK" = 0 ]; then
   sshd -t || die "sshd configuration test failed; NOT reloading (fix /etc/ssh/sshd_config.d/10-aquaops.conf)"
+  verify_sshd_effective || die "effective sshd settings are not hardened (another sshd_config entry wins); NOT reloading"
   systemctl reload ssh || systemctl reload sshd
 fi
 
