@@ -32,7 +32,7 @@ says nothing about real-world validity.
    runner.
 8. **Gate:** compare the real outputs with the snapshot. The summary goes to the job log, the
    job summary page, and `gate/summary.md` and `gate/summary.json`.
-9. Check that `reports/p1`, `reports/p2` and `reports/p3` are untouched.
+9. Check that `reports/p1`, `reports/p2`, `reports/p3` and `reports/local-demo` are untouched.
 10. Upload the `aquaops-p0-results` artifact, even when an earlier step failed. It contains
     every P0 output, including the gitignored `.csv.gz` files, plus `gate/`.
 
@@ -43,7 +43,7 @@ skipped and a notice says so.
 
 The gate walks `reports/` and `data/processed/` **recursively**. The only allowed
 sub-directory is `reports/figures/`. The P1 to P3 report directories `reports/p1`, `reports/p2`
-and `reports/p3` are explicitly excluded, because `run_p0.py` does not write them, and the
+and `reports/p3`, and the local demonstration evidence in `reports/local-demo`, are explicitly excluded, because `run_p0.py` does not write them, and the
 workflow checks separately that they are untouched. The exclusion matches those exact paths,
 so `reports/p1_extra/` is not excluded. Every file found below the roots must be listed in the
 contract, including files in new sub-directories, hidden files and symlinks. Any other

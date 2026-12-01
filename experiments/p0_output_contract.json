@@ -6,7 +6,8 @@
     "excluded_dirs": {
       "reports/p1": "P1 real-time platform reports (scripts/failure_injection.py, benchmarks); not written by run_p0.py. The workflow checks they are untouched.",
       "reports/p2": "P2 AWS data platform artefacts (terraform, cost, local run); not written by run_p0.py. The workflow checks they are untouched.",
-      "reports/p3": "P3 external-measurement reports (scripts/*wct_psa*.py); not written by run_p0.py. The workflow checks they are untouched."
+      "reports/p3": "P3 external-measurement reports (scripts/*wct_psa*.py); not written by run_p0.py. The workflow checks they are untouched.",
+      "reports/local-demo": "Local Docker demonstration evidence (deploy/p1/scripts/demo-evidence.sh, docs/LOCAL_DEMO_RUNBOOK.md); not written by run_p0.py. The workflow checks they are untouched."
     },
     "why": "Both roots are walked recursively. Any other directory, and any file anywhere below the roots that is not listed under outputs, fails the gate."
   },
