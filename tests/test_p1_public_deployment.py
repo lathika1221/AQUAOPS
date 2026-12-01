@@ -141,6 +141,12 @@ def test_sshd_and_docker_daemon_hardening_files():
     assert "ufw default deny incoming" in setup and "AQUAOPS_SSH_ALLOW_ANY" in setup
     assert re.search(r"ufw allow from \"\$c\" to any port \"\$SSH_PORT\" proto tcp", setup)
     assert not re.search(r"ufw allow (80|443|8501|5432|9092)", setup)
+    # provider images differ: refuse firewalld beside ufw and an sshd_config that skips the drop-in,
+    # and check the effective sshd values (sshd -T) before reloading
+    assert "firewalld" in setup and "sshd_config\\.d/\\*\\.conf" in setup
+    assert "verify_sshd_effective || die" in setup and "sshd -T -C" in setup
+    for kv in ("passwordauthentication no", "permitrootlogin no", "authenticationmethods publickey", "allowusers $ADMIN"):
+        assert kv in setup, kv
     unit = (P1 / "host-setup" / "files" / "aquaops-p1.service").read_text()
     assert "p1.sh up" in unit and "init.sh" not in unit       # boot never replays
 

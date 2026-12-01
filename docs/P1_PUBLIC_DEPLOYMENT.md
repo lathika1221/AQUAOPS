@@ -42,6 +42,8 @@ Internet
   everything to `127.0.0.1`, and its dashboard still records human incident acknowledgements.
 * Hosting is provider-neutral: any Ubuntu 24.04 VM with outbound internet works. Hetzner Cloud
   Singapore is a **candidate** priced below. It has not been approved or purchased.
+  The owner later selected E2E Networks Chennai (C3.8GB); its runbook, security group and costs are in
+  [P1_E2E_DEPLOYMENT.md](P1_E2E_DEPLOYMENT.md). Nothing has been created there either.
 
 ## 2. Read-only security model
 

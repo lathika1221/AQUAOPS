@@ -49,6 +49,9 @@ The CI job `docker compose stack smoke test` runs the short version on every pul
 
 ## First deployment (owner, on a fresh Ubuntu 24.04 VM)
 
+On E2E Networks, follow [docs/P1_E2E_DEPLOYMENT.md](../../docs/P1_E2E_DEPLOYMENT.md) instead: it adds the
+security group, the non-root admin user (E2E nodes start with `root` only) and an expected-output checklist.
+
 Each step needs owner input: the VM, the SSH source address, and the Cloudflare account, tunnel and
 hostname. See *Owner inputs* in the deployment document.
 
