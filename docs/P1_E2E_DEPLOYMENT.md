@@ -26,7 +26,7 @@ that is stated; check the console before you click **Create**.
 | Egress traffic | Not stated for compute nodes on the pricing pages | — |
 | VPC | Optional; not needed for P1 (single node) | [Create a node](https://docs.e2enetworks.com/docs/myaccount/node/getting-started/create-node/) |
 | SSH | Keys optional but recommended; "Disable password-based SSH login" becomes available after a key is selected. Examples log in as `root`. A password link is emailed and expires after 168 hours. | [Create a node](https://docs.e2enetworks.com/docs/myaccount/node/getting-started/create-node/), [Connect to a Linux node](https://docs.e2enetworks.com/docs/myaccount/node/connect-to-node/linux-node/) |
-| Emergency access | **Access Console** from the node page (not SSH, so sshd and ufw rules do not block it) | [Connect to a Linux node](https://docs.e2enetworks.com/docs/myaccount/node/connect-to-node/linux-node/) |
+| Emergency access | **Access Console** from the node page (not SSH, so sshd settings and the security group do not block it) | [Connect to a Linux node](https://docs.e2enetworks.com/docs/myaccount/node/connect-to-node/linux-node/) |
 | Optional add-ons to leave off | Backups (paid), BitNinja (₹760 per month), Reserve IP, Encryption (cannot be disabled later) | create-node page, [pricing](https://www.e2enetworks.com/pricing) |
 | Ubuntu 24.04 | The OS list is loaded from the portal, not the docs. `setup-host.sh` refuses any other release. | create-node page |
 
@@ -58,14 +58,40 @@ that is stated; check the console before you click **Create**.
 7. At node creation, under **Node Security**, pick `aquaops-p1-ssh` and remove `default`. After the node
    is up, open the node → **Security Group** tab and confirm `aquaops-p1-ssh` is the only group.
 
-Host firewall: `setup-host.sh` adds ufw with the same rule (22/tcp from the same /32, everything else
-inbound denied), so the node stays closed even if a group is attached by mistake.
+### Host firewall on E2E: security group only (`AQUAOPS_FIREWALL_MODE=provider-sg`)
+
+E2E's guidance is to filter with security groups alone: "E2E recommends security groups alone, because
+a firewall inside the node can conflict with their rules"
+([iptables how-to](https://docs.e2enetworks.com/myaccount/node/how-to/open-or-close-a-port-with-iptables/));
+"E2E recommends managing access with security groups alone"
+([Security Group FAQ](https://docs.e2enetworks.com/myaccount/security-group/faq/)); the same advice is on the
+[firewalld how-to](https://docs.e2enetworks.com/myaccount/node/how-to/open-or-close-a-port-with-firewalld/).
+The docs do not say to flush iptables, and they say nothing about Docker. Security groups are additive
+("traffic gets through if any one of them allows it"), which is why `aquaops-p1-ssh` must be the only group.
+
+So on E2E, `setup-host.sh` runs with `AQUAOPS_FIREWALL_MODE=provider-sg AQUAOPS_PROVIDER_SECURITY_GROUP=aquaops-p1-ssh`:
+
+* It does not configure ufw. If ufw is active it runs `ufw --force disable`, which removes only ufw's own
+  rules. It does not flush iptables or nftables and does not touch Docker's chains or `net.ipv4.ip_forward`
+  (checked in a privileged Ubuntu 24.04 container: Docker's `DOCKER-USER` and `nat DOCKER` rules and
+  `ip_forward=1` survive `ufw disable`). Docker is restarted later in the same script and re-applies its own
+  `FORWARD` policy.
+* firewalld must not be running (the script refuses).
+* Unchanged: key-only SSH, no root login, `AllowUsers aquaops`, the effective-`sshd -T` check, no
+  published host ports in the compose file, `p1.sh exposure` and the 5-minute monitor that fails on any
+  published port, internal-only Docker network for TimescaleDB and Redpanda, outbound-only tunnel.
+* At the end it lists every non-loopback listening socket. Only sshd on 22 is expected.
+
+The trade-off: the node has one inbound filter, not two. A wrong security group change (for example the
+`default` group attached again) exposes whatever listens on the host. With the compose file publishing
+nothing, that is sshd only, which still accepts only the admin user's key.
+
+Other providers keep the default `AQUAOPS_FIREWALL_MODE=ufw` (ufw denies inbound and allows 22 from
+`AQUAOPS_SSH_ALLOW_CIDRS`).
 
 **Dynamic IP warning.** Many Indian home and mobile connections change public IP. When yours changes,
-SSH stops working at both layers. Fix: edit the inbound rule to the new **My IP**, then log in through
-**Access Console** as the admin user and run
-`sudo ufw allow from <new IP>/32 to any port 22 proto tcp comment "aquaops ssh"` and
-`sudo ufw delete allow from <old IP>/32 to any port 22 proto tcp`.
+SSH stops working. Fix: edit the inbound rule of `aquaops-p1-ssh` to the new **My IP** and delete the old
+one. No change is needed on the node in `provider-sg` mode.
 
 ## 3. Node creation choices (owner; billable, needs explicit approval)
 
@@ -89,7 +115,8 @@ nproc; free -h | sed -n 2p; df -h /                        # expect 4; about 7.5
 ip -br -4 addr; ip -4 route get 1.1.1.1 | head -1          # note whether the public IPv4 is on the interface
 ip -o link | awk '{print $2, $4, $5}'                      # note the MTU (1500 expected; see 4.8 if lower)
 echo "SSH source seen by the node: ${SSH_CONNECTION%% *}"  # must equal the security group's /32
-systemctl is-active firewalld ufw 2>/dev/null              # firewalld must not be active
+systemctl is-active firewalld 2>/dev/null                 # firewalld must not be active
+ufw status                                                 # usually "inactive"; setup-host.sh switches it off if not
 grep -n '^Include' /etc/ssh/sshd_config                    # expect: Include /etc/ssh/sshd_config.d/*.conf
 
 # 4.3 admin user (setup-host.sh disables root SSH login and allows only this user)
@@ -114,9 +141,10 @@ cd /opt/aquaops/AQUAOPS && git checkout --detach <APPROVED_SHA>
 git rev-parse HEAD                                         # must print <APPROVED_SHA>
 
 # 4.5 host hardening: dry run, then for real
-MYIP="${SSH_CONNECTION%% *}/32"; echo "$MYIP"              # same address as the security group rule
-sudo AQUAOPS_ADMIN_USER="$USER" AQUAOPS_SSH_ALLOW_CIDRS="$MYIP" deploy/p1/host-setup/setup-host.sh --check
-sudo AQUAOPS_ADMIN_USER="$USER" AQUAOPS_SSH_ALLOW_CIDRS="$MYIP" deploy/p1/host-setup/setup-host.sh
+MYIP="${SSH_CONNECTION%% *}/32"; echo "$MYIP"              # same address as the security group rule (logged only)
+E2E=(AQUAOPS_ADMIN_USER="$USER" AQUAOPS_FIREWALL_MODE=provider-sg AQUAOPS_PROVIDER_SECURITY_GROUP=aquaops-p1-ssh AQUAOPS_SSH_ALLOW_CIDRS="$MYIP")
+sudo "${E2E[@]}" deploy/p1/host-setup/setup-host.sh --check
+sudo "${E2E[@]}" deploy/p1/host-setup/setup-host.sh
 ```
 
 From a **third** terminal, prove you can still get in before closing the others:
@@ -159,12 +187,12 @@ sudo systemctl start aquaops-p1.service
 | 2 | `df -h /` | size about 97–99G (100 GB plan) |
 | 3 | `echo ${SSH_CONNECTION%% *}` | equals the security group's /32 |
 | 4 | Node → Security Group tab | only `aquaops-p1-ssh`; inbound 22 from one /32; outbound ALL |
-| 5 | `setup-host.sh --check` | `[setup-host] admin=aquaops ssh_port=22 ssh_from=<ip>/32 ...`, `would ...` lines, exit 0, no `ERROR` |
-| 6 | `setup-host.sh` | ends with `done. Next: deploy/p1/README.md ...`; no `effective sshd value ... is not` line |
+| 5 | `setup-host.sh --check` | `[setup-host] admin=aquaops ssh_port=22 firewall=provider-sg security_group=aquaops-p1-ssh ssh_from=<ip>/32 ...`, `would ...` lines, no `ufw default`/`ufw allow` lines, exit 0, no `ERROR` |
+| 6 | `setup-host.sh` | `inbound filtering is the provider security group 'aquaops-p1-ssh' only ...`; the non-loopback listener list shows only sshd on 22 (and nothing else); ends with `done. Next: ...`; no `effective sshd value ... is not` line |
 | 7 | `sudo sshd -T \| grep -E '^(passwordauthentication\|permitrootlogin\|authenticationmethods\|allowusers)'` | `passwordauthentication no`, `permitrootlogin no`, `authenticationmethods publickey`, `allowusers aquaops` |
-| 8 | `sudo ufw status verbose` | `Status: active`, `Default: deny (incoming), allow (outgoing), deny (routed)`, one rule `22/tcp ALLOW IN <ip> # aquaops ssh` (ufw prints a /32 as the bare address) |
+| 8 | `sudo ufw status` and the node's **Security Group** tab | `Status: inactive`; the node has exactly one group, `aquaops-p1-ssh` (inbound TCP 22 from one /32, outbound ALL) |
 | 9 | `ssh root@<NODE_IP>` | `Permission denied (publickey)` |
-| 10 | `sudo ss -tlnp` | public listeners only sshd on `:22` (plus systemd-resolved on 127.0.0.53/54); anything else must be explained before going public |
+| 10 | `sudo ss -Hltnup \| grep -vE ' (127\.\|\[::1\])'` | only sshd on `:22`; with no host firewall, anything else must be stopped or explained before going public |
 | 11 | `init.sh` report in `/srv/aquaops-p1/state/reports/` | 105,408 events; public-role write checks `refused` |
 | 12 | `p1.sh status` | every service healthy; `published host ports: none` |
 | 13 | `p1.sh exposure` | `no host ports published` |
@@ -183,7 +211,9 @@ Only after rows 1–18 pass may P1 be labelled **LIVE AND VERIFIED** (see
 | Where it failed | Rollback |
 |---|---|
 | Before 4.5 | Nothing on the node matters yet. Delete the node to stop billing. |
-| 4.5 locks you out of SSH | E2E **Access Console** → log in as `aquaops` with its password → `sudo rm /etc/ssh/sshd_config.d/10-aquaops.conf && sudo systemctl reload ssh` and/or `sudo ufw disable`; fix, re-run `setup-host.sh`. |
+| 4.5 locks you out of SSH | First check the security group (rule source = your current **My IP**). Then E2E **Access Console** → log in as `aquaops` with its password → `sudo rm /etc/ssh/sshd_config.d/10-aquaops.conf && sudo systemctl reload ssh`; fix, re-run `setup-host.sh`. |
+| You want the host firewall back as a second layer | Re-run `setup-host.sh` without `AQUAOPS_FIREWALL_MODE` (default `ufw`) and with `AQUAOPS_SSH_ALLOW_CIDRS=<your IP>/32`. Keep the Access Console open in case your IP is not the one the node sees. |
+| Security group attached wrongly (for example `default` added) | Node → **Security Group** tab → detach every group except `aquaops-p1-ssh`; then re-run checklist rows 10, 14 and 15. |
 | Your public IP changed | Section 2, *Dynamic IP warning*. |
 | Build or `init.sh` fails | `deploy/p1/scripts/p1.sh stop`; read `p1.sh logs <service>`; reseed with `init.sh --reset --confirm aquaops-public`. |
 | Public site misbehaves | Take it dark: `docker stop aquaops-public-cloudflared-1` and set `AQUAOPS_P1_TUNNEL=0` in `.env.public` (data stay). |

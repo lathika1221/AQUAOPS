@@ -7,6 +7,15 @@
 #        AQUAOPS_REPO_DIR=/opt/aquaops/AQUAOPS \
 #        deploy/p1/host-setup/setup-host.sh [--check]
 #
+#   Firewall mode (AQUAOPS_FIREWALL_MODE):
+#     ufw          default, any provider: host firewall denies inbound, allows SSH from the CIDRs
+#     provider-sg  the provider's security group is the only inbound filter (E2E Networks recommends
+#                  security groups alone, because a firewall inside the node can conflict with them).
+#                  Needs AQUAOPS_PROVIDER_SECURITY_GROUP=<name of the group attached to the node>.
+#                  ufw's own rules are switched off with `ufw disable`; Docker's iptables chains,
+#                  kernel forwarding and every other firewall rule are left untouched (no flush).
+#                  AQUAOPS_SSH_ALLOW_CIDRS is then optional and only recorded in the log.
+#
 #   --check   print what would be changed and validate inputs; change nothing
 #
 # What it does (idempotent; safe to re-run):
@@ -15,7 +24,8 @@
 #   2 packages: ufw, unattended-upgrades, Docker Engine + compose plugin from Docker's apt repository
 #   3 SSH: key-only, no root login, no passwords, AllowUsers <admin>; validated with `sshd -t` and the
 #     effective `sshd -T` values before reload
-#   4 firewall: deny all inbound by default, allow SSH only from AQUAOPS_SSH_ALLOW_CIDRS, allow outbound
+#   4 firewall: ufw mode: deny all inbound by default, allow SSH only from AQUAOPS_SSH_ALLOW_CIDRS, allow
+#     outbound. provider-sg mode: no host firewall; the provider group must allow only SSH from the owner.
 #   5 automatic security updates
 #   6 Docker daemon: log rotation, live-restore, no-new-privileges; journald size cap
 #   7 directories with explicit owners: data (TimescaleDB uid 70, Redpanda uid 101, 0700),
@@ -29,6 +39,8 @@ CHECK=0; [ "${1:-}" = "--check" ] && CHECK=1
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ADMIN="${AQUAOPS_ADMIN_USER:-}"
 CIDRS="${AQUAOPS_SSH_ALLOW_CIDRS:-}"
+FW_MODE="${AQUAOPS_FIREWALL_MODE:-ufw}"
+PROVIDER_SG="${AQUAOPS_PROVIDER_SECURITY_GROUP:-}"
 SSH_PORT="${AQUAOPS_SSH_PORT:-22}"
 REPO_DIR="${AQUAOPS_REPO_DIR:-/opt/aquaops/AQUAOPS}"
 BASE="${AQUAOPS_P1_BASE_DIR:-/srv/aquaops-p1}"
@@ -60,9 +72,17 @@ id "$ADMIN" >/dev/null 2>&1 || die "user $ADMIN does not exist"
 [ "$ADMIN" != root ] || die "AQUAOPS_ADMIN_USER must not be root (root login is disabled)"
 home="$(getent passwd "$ADMIN" | cut -d: -f6)"
 [ -s "$home/.ssh/authorized_keys" ] || die "$home/.ssh/authorized_keys is empty: add the owner's SSH public key first or you will be locked out"
-[ -n "$CIDRS" ] || die "set AQUAOPS_SSH_ALLOW_CIDRS (owner-approved source addresses, e.g. 198.51.100.7/32)"
-IFS=, read -r -a cidr_list <<<"$CIDRS"
-for c in "${cidr_list[@]}"; do
+case "$FW_MODE" in
+  ufw)
+    [ -n "$CIDRS" ] || die "set AQUAOPS_SSH_ALLOW_CIDRS (owner-approved source addresses, e.g. 198.51.100.7/32)" ;;
+  provider-sg)
+    [ -n "$PROVIDER_SG" ] || die "AQUAOPS_FIREWALL_MODE=provider-sg needs AQUAOPS_PROVIDER_SECURITY_GROUP=<group attached to this node, allowing only TCP $SSH_PORT from the owner>"
+    [[ "$PROVIDER_SG" =~ ^[A-Za-z0-9_-]+$ ]] || die "AQUAOPS_PROVIDER_SECURITY_GROUP must be a plain group name" ;;
+  *) die "AQUAOPS_FIREWALL_MODE must be ufw (default) or provider-sg" ;;
+esac
+cidr_list=()
+[ -z "$CIDRS" ] || IFS=, read -r -a cidr_list <<<"$CIDRS"
+for c in ${cidr_list[@]+"${cidr_list[@]}"}; do
   case "$c" in
     0.0.0.0/0|::/0) [ "${AQUAOPS_SSH_ALLOW_ANY:-0}" = 1 ] || die "SSH from anywhere ($c) needs AQUAOPS_SSH_ALLOW_ANY=1 (not recommended)" ;;
     */*) ;;
@@ -74,16 +94,18 @@ done
 # would silently defeat the controls below: a second firewall manager, or an sshd_config that
 # never reads the drop-in directory.
 if systemctl is-active --quiet firewalld 2>/dev/null; then
-  die "firewalld is active and would conflict with ufw; disable it (systemctl disable --now firewalld) and re-run"
+  die "firewalld is active and would conflict with the ufw rules or the provider security group; disable it (systemctl disable --now firewalld) and re-run"
 fi
 grep -Eq '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config\.d/\*\.conf' /etc/ssh/sshd_config \
   || die "/etc/ssh/sshd_config does not Include /etc/ssh/sshd_config.d/*.conf, so the SSH hardening would be ignored"
-log "admin=$ADMIN ssh_port=$SSH_PORT ssh_from=$CIDRS repo=$REPO_DIR base=$BASE check=$CHECK"
+log "admin=$ADMIN ssh_port=$SSH_PORT firewall=$FW_MODE${PROVIDER_SG:+ security_group=$PROVIDER_SG} ssh_from=${CIDRS:-<provider security group>} repo=$REPO_DIR base=$BASE check=$CHECK"
 
 # ------------------------------------------------------------------ 2 packages
 export DEBIAN_FRONTEND=noninteractive
 run apt-get update -q
-run apt-get install -y -q ufw unattended-upgrades ca-certificates curl gnupg openssh-server
+pkgs=(unattended-upgrades ca-certificates curl gnupg openssh-server)
+[ "$FW_MODE" = ufw ] && pkgs+=(ufw)
+run apt-get install -y -q "${pkgs[@]}"
 if ! command -v docker >/dev/null 2>&1; then
   run install -m 0755 -d /etc/apt/keyrings
   if [ "$CHECK" = 0 ]; then
@@ -124,12 +146,24 @@ if [ "$CHECK" = 0 ]; then
 fi
 
 # ------------------------------------------------------------------ 4 firewall (inbound deny by default)
-run ufw default deny incoming
-run ufw default allow outgoing
-run ufw default deny routed
-for c in "${cidr_list[@]}"; do run ufw allow from "$c" to any port "$SSH_PORT" proto tcp comment "aquaops ssh"; done
-run ufw --force enable
-log "Docker-published ports bypass UFW: the P1 compose file publishes none, and the monitor fails if any appears"
+if [ "$FW_MODE" = ufw ]; then
+  run ufw default deny incoming
+  run ufw default allow outgoing
+  run ufw default deny routed
+  for c in "${cidr_list[@]}"; do run ufw allow from "$c" to any port "$SSH_PORT" proto tcp comment "aquaops ssh"; done
+  run ufw --force enable
+  log "Docker-published ports bypass UFW: the P1 compose file publishes none, and the monitor fails if any appears"
+else
+  # provider-sg: only ufw's own rule set is switched off. No iptables/nftables flush, no change to
+  # Docker's chains, net.ipv4.ip_forward or any other kernel setting.
+  if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then
+    run ufw --force disable
+  else
+    log "ufw is not active; nothing to switch off"
+  fi
+  log "inbound filtering is the provider security group '$PROVIDER_SG' only: it must allow TCP $SSH_PORT from the owner's /32 and nothing else, and be the only group on the node"
+  log "the P1 compose file publishes no host port, and the monitor fails if any appears"
+fi
 
 # ------------------------------------------------------------------ 5 automatic security updates
 render "$HERE/files/20auto-upgrades" /etc/apt/apt.conf.d/20auto-upgrades 0644
@@ -158,4 +192,11 @@ done
 run systemctl daemon-reload
 run systemctl enable aquaops-p1.service aquaops-p1-monitor.timer aquaops-p1-backup.timer
 log "units enabled; aquaops-p1.service starts the stack on boot once deploy/p1/.env.public and the secrets exist"
+# Without a host firewall, every non-loopback listener is reachable wherever the security group allows.
+# Print them so the owner can confirm that only sshd remains.
+if [ "$CHECK" = 0 ] && command -v ss >/dev/null 2>&1; then
+  ext="$(ss -Hltnup 2>/dev/null | awk '$5 !~ /^(127\.|\[::1\]|\[::ffff:127\.)/' || true)"
+  log "non-loopback listeners (expected: sshd on port $SSH_PORT only):"
+  printf '%s\n' "${ext:-  none}"
+fi
 log "done. Next: deploy/p1/README.md, section 'First deployment'."

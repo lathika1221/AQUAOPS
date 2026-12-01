@@ -147,6 +147,26 @@ def test_sshd_and_docker_daemon_hardening_files():
     assert "verify_sshd_effective || die" in setup and "sshd -T -C" in setup
     for kv in ("passwordauthentication no", "permitrootlogin no", "authenticationmethods publickey", "allowusers $ADMIN"):
         assert kv in setup, kv
+
+
+
+def test_firewall_modes_default_to_ufw_and_provider_mode_never_flushes():
+    setup = (P1 / "host-setup" / "setup-host.sh").read_text()
+    assert 'FW_MODE="${AQUAOPS_FIREWALL_MODE:-ufw}"' in setup                  # other providers keep ufw
+    assert "ufw|provider-sg" not in setup and "must be ufw (default) or provider-sg" in setup
+    assert "needs AQUAOPS_PROVIDER_SECURITY_GROUP" in setup                     # explicit opt-in with the group name
+    ufw_branch, _, sg_branch = setup.partition('if [ "$FW_MODE" = ufw ]; then')[2].partition("\nelse\n")
+    assert "ufw default deny incoming" in ufw_branch and "ufw --force enable" in ufw_branch
+    sg_branch = sg_branch.split("\nfi\n", 1)[0]
+    assert "ufw --force disable" in sg_branch and "ufw allow" not in sg_branch
+    # no indiscriminate rule flushes or kernel networking changes anywhere in host setup
+    code = "\n".join(l for l in setup.splitlines() if not l.lstrip().startswith("#"))
+    for forbidden in ("iptables -F", "iptables --flush", "iptables -X", "nft flush", "ip_forward", "sysctl -w",
+                      "ufw reset", "systemctl stop docker", '"iptables": false'):
+        assert forbidden not in code, forbidden
+    assert "0.0.0.0/0|::/0" in setup                                            # SSH-from-anywhere still refused
+    daemon = json.loads((P1 / "host-setup" / "files" / "daemon.json").read_text())
+    assert "iptables" not in daemon                                              # Docker keeps managing its rules
     unit = (P1 / "host-setup" / "files" / "aquaops-p1.service").read_text()
     assert "p1.sh up" in unit and "init.sh" not in unit       # boot never replays
 
