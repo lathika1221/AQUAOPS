@@ -4,8 +4,9 @@ import json
 from collections import defaultdict
 from datetime import datetime, timezone
 
-import boto3
 import pytest
+
+boto3 = pytest.importorskip("boto3")
 
 from aquaops_aws.lambdas.sqs_telemetry import handler
 from aquaops_aws.state.dynamo_telemetry import DynamoTelemetryStore, table_definition
