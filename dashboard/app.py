@@ -110,7 +110,8 @@ def view_overview() -> None:
     ps = Q.pipeline_summary(conn())
     h = ps["health"]
     lag = int(h.consumer_lag.fillna(0).sum()) if len(h) else None
-    c = st.columns(6)
+    # two rows of three: six columns cut the date and counts off at laptop widths ("2024-12...")
+    c = st.columns(3) + st.columns(3)
     c[0].metric("Sites monitored", ov.site.nunique(), help=f"{len(ov)} simulated streams")
     c[1].metric("Latest telemetry", pd.Timestamp(ov.latest_event_time.max()).strftime("%Y-%m-%d"),
                 help=f"simulated event time (UTC): {pd.Timestamp(ov.latest_event_time.max()):%Y-%m-%d %H:%M}")
@@ -342,7 +343,8 @@ def view_research() -> None:
 def view_pipeline() -> None:
     st.subheader("Pipeline monitoring")
     ps = Q.pipeline_summary(conn())
-    c = st.columns(8)
+    # two rows of four: eight columns cut the six-digit counts off at laptop widths ("210,8...")
+    c = st.columns(4) + st.columns(4)
     for col, (label, v) in zip(c, [("Published", ps["events_published"]), ("Processed", ps["telemetry_rows"]),
                                    ("Rejected", ps["rejected"]), ("DLQ", ps["dlq"]), ("Duplicates", ps["duplicates"]),
                                    ("Late", ps["late"]), ("Gaps", ps["gaps"]), ("Scores", ps["scores"])]):

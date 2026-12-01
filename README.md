@@ -19,13 +19,26 @@ EMR Serverless, Aurora PostgreSQL, DMS, Redshift Serverless with dbt, Airflow, T
 **It has not been deployed to AWS**: everything ran against local stand-ins. See
 [P2: AWS data platform](#p2-aws-data-platform).
 
+## Deployment and demonstration status (1 December 2026)
+
+**CLOUD DEPLOYMENT PAUSED.** The owner has no budget for recurring hosting, so no VM, domain, tunnel or
+AWS resource exists and none will be created until the owner approves an affordable budget.
+
+| Category | Status |
+|---|---|
+| Engineering implementation | **Completed** for P0, P1 and the P1 read-only public stack; P2 implemented against local stand-ins |
+| Local testing | **Completed** on 1 December 2026: unit, integration (local Redpanda + TimescaleDB), compose smoke, public-stack smoke, full 105,408-event initialization, failure injection |
+| Local demonstration | **Ready**: [`docs/LOCAL_DEMO_RUNBOOK.md`](docs/LOCAL_DEMO_RUNBOOK.md); evidence (LOCAL VALIDATION / SYNTHETIC DATA) in [`reports/local-demo/`](reports/local-demo/README.md) |
+| Cloud deployment | **Prepared but paused**: [`docs/P1_E2E_DEPLOYMENT.md`](docs/P1_E2E_DEPLOYMENT.md) (E2E Networks, Chennai), [`docs/P1_PUBLIC_DEPLOYMENT.md`](docs/P1_PUBLIC_DEPLOYMENT.md), [`docs/P2_AWS_DEPLOYMENT_STAGES.md`](docs/P2_AWS_DEPLOYMENT_STAGES.md) |
+| Cloud deployment performed | **No.** Nothing is hosted; cloud hosting spend is ₹0. No cloud acceptance criterion in [`docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md`](docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md) is ticked |
+
 ## Project status (30 November 2026)
 
 | Phase | Status | Evidence |
 |---|---|---|
 | P0 simulator and evaluation | Completed and verified | PR #1; `reports/RESULTS.md`; PR #10 gate; `experiment` run 46292961766 on merged main: PASS, 18/18 tables byte-identical |
 | P1 real-time operations platform | Completed and verified | PRs #2 and #3; integration tests against Redpanda and TimescaleDB in CI |
-| P1 public read-only demo deployment | PREPARED AND TESTED LOCALLY · READY FOR OWNER CONFIGURATION · **NOT DEPLOYED** (no VM, domain or tunnel exists) | [`docs/P1_PUBLIC_DEPLOYMENT.md`](docs/P1_PUBLIC_DEPLOYMENT.md), [`deploy/p1/`](deploy/p1/) |
+| P1 public read-only demo deployment | PREPARED AND TESTED LOCALLY · **CLOUD DEPLOYMENT PAUSED** (no hosting budget) · **NOT DEPLOYED** (no VM, domain or tunnel exists). Runs locally: [`docs/LOCAL_DEMO_RUNBOOK.md`](docs/LOCAL_DEMO_RUNBOOK.md) | [`docs/P1_PUBLIC_DEPLOYMENT.md`](docs/P1_PUBLIC_DEPLOYMENT.md), [`deploy/p1/`](deploy/p1/) |
 | P2 AWS data platform | Implemented and tested locally; **not deployed to AWS** | PR #4; [`docs/p2/STATUS.md`](docs/p2/STATUS.md). No AWS account was available. Deployment needs the owner's approval of account, region, resources, cost and teardown |
 | P2 staged AWS deployment | PREPARED AND TESTED LOCALLY · BLOCKED BY OWNER INPUT (no AWS account) · **NOT DEPLOYED** | [`docs/P2_AWS_DEPLOYMENT_STAGES.md`](docs/P2_AWS_DEPLOYMENT_STAGES.md) (stages 0–5, per-stage plans and costs); overview: [`docs/DEPLOYMENT_MASTER_PLAN.md`](docs/DEPLOYMENT_MASTER_PLAN.md), [`docs/DEPLOYMENT_COST_MODEL.md`](docs/DEPLOYMENT_COST_MODEL.md), [`docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md`](docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md) |
 | P3.1 PSA dataset acquisition and audit | Completed and verified | PR #5 |

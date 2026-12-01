@@ -20,6 +20,8 @@ Status categories used below: **COMPLETE AND VERIFIED**, **IMPLEMENTED BUT NOT D
 | P0 simulator and evaluation | COMPLETE AND VERIFIED | Merged-main `experiment` run [46292961766](https://github.com/lathika1221/AQUAOPS/actions/runs/46292961766): gate PASS, 18/18 CSV tables byte-identical; local run: PASS (strict) including figure pixels |
 | P0 reproducibility gate (PR #10) | COMPLETE AND VERIFIED | Merged at `5103f6d`; negative controls in the same run rejected altered tables |
 | P1 real-time platform (local) | COMPLETE AND VERIFIED (local, simulated data) | `p1-ci` [46292949305](https://github.com/lathika1221/AQUAOPS/actions/runs/46292949305); local smoke, 15 integration tests, full replay, failure injection |
+| P1 local demonstration (1 Dec 2026) | COMPLETE AND VERIFIED (local Docker, simulated data) | [`docs/LOCAL_DEMO_RUNBOOK.md`](LOCAL_DEMO_RUNBOOK.md); evidence in [`reports/local-demo/`](../reports/local-demo/README.md) |
+| P1 public cloud deployment (E2E Networks) | **CLOUD DEPLOYMENT PAUSED**; NOT DEPLOYED | No hosting budget; [`docs/P1_E2E_DEPLOYMENT.md`](P1_E2E_DEPLOYMENT.md) kept for later |
 | P2 AWS-native platform | IMPLEMENTED BUT NOT DEPLOYED | `p2-ci` [46292949259](https://github.com/lathika1221/AQUAOPS/actions/runs/46292949259); local 38 tests, Terraform validate/test/plan offline |
 | P2 deployment to AWS | BLOCKED BY EXTERNAL DEPENDENCY | No AWS account, credentials, budget or approval; see [checklist](#aws-deployment-checklist-p2) |
 | P3.1 PSA dataset acquisition and audit | COMPLETE AND VERIFIED | PR #5; outputs regenerate byte for byte |
