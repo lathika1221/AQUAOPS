@@ -1,0 +1,46 @@
+# 01 service status and container health
+# LOCAL VALIDATION / SYNTHETIC DATA. Local Docker on one machine; not a cloud deployment.
+# generated 2026-12-01T11:08:40Z, commit f560745, compose project aquaops-local-demo
+
+$ deploy/p1/scripts/p1.sh status
+NAME                               IMAGE                               COMMAND                  SERVICE       CREATED              STATUS                        PORTS
+aquaops-local-demo-consumer-1      aquaops-app:p1-public               "/app/scripts/contai…"   consumer      About a minute ago   Up About a minute (healthy)   
+aquaops-local-demo-dashboard-1     aquaops-app:p1-public               "/app/scripts/contai…"   dashboard     About a minute ago   Up About a minute (healthy)   127.0.0.1:8502->8501/tcp
+aquaops-local-demo-redpanda-1      redpandadata/redpanda:v25.3.18      "/entrypoint.sh redp…"   redpanda      2 minutes ago        Up 2 minutes (healthy)        8081-8082/tcp, 9092/tcp, 9644/tcp
+aquaops-local-demo-timescaledb-1   timescale/timescaledb:2.30.2-pg17   "docker-entrypoint.s…"   timescaledb   2 minutes ago        Up 2 minutes (healthy)        5432/tcp
+dashboard health: ok
+telemetry rows:   105408
+anomaly scores:   105408
+published host ports: aquaops-local-demo-dashboard-1 127.0.0.1:8502->8501/tcp
+
+$ docker ps (this compose project)
+NAMES                              IMAGE                               STATUS                          PORTS
+aquaops-local-demo-migrate-1       aquaops-app:p1-public               Exited (0) About a minute ago   
+aquaops-local-demo-dashboard-1     aquaops-app:p1-public               Up About a minute (healthy)     127.0.0.1:8502->8501/tcp
+aquaops-local-demo-consumer-1      aquaops-app:p1-public               Up About a minute (healthy)     
+aquaops-local-demo-timescaledb-1   timescale/timescaledb:2.30.2-pg17   Up 2 minutes (healthy)          5432/tcp
+aquaops-local-demo-redpanda-1      redpandadata/redpanda:v25.3.18      Up 2 minutes (healthy)          8081-8082/tcp, 9092/tcp, 9644/tcp
+
+$ docker inspect health
+timescaledb  running health=healthy restarts=0
+redpanda     running health=healthy restarts=0
+consumer     running health=healthy restarts=0
+dashboard    running health=healthy restarts=0
+
+$ redpanda cluster health
+CLUSTER HEALTH OVERVIEW
+=======================
+Healthy:                          true
+Unhealthy reasons:                []
+Controller ID:                    0
+All nodes:                        [0]
+Nodes down:                       []
+Nodes in recovery mode:           []
+Nodes with high disk usage:       []
+Leaderless partitions (0):        []
+Under-replicated partitions (0):  []
+Cluster UUID:                     59caf85f-a9c7-45bc-851c-8e52173f7bf0
+
+$ docker version / compose version
+engine 29.9.3 client 29.9.3
+Docker Compose version v5.7.1

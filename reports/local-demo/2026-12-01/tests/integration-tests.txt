@@ -1,0 +1,5 @@
+applied: V001__core_schema.sql, V002__roles_and_dashboard_views.sql, V003__consumer_health_db_latency.sql, V004__checkpoint_revision_and_advisory_check.sql, V005__public_readonly_demo_role.sql
+roles: login users present
+......................................................                   [100%]
+54 passed in 77.93s (0:01:17)
+rc=0

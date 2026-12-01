@@ -1,6 +1,8 @@
 # deploy/p1: public read-only demonstration of the P1 platform
 
-Status: **PREPARED AND TESTED LOCALLY · READY FOR OWNER CONFIGURATION · NOT DEPLOYED.**
+Status: **PREPARED AND TESTED LOCALLY · CLOUD DEPLOYMENT PAUSED · NOT DEPLOYED.**
+For a local demonstration on your own machine (no cloud account), follow
+[docs/LOCAL_DEMO_RUNBOOK.md](../../docs/LOCAL_DEMO_RUNBOOK.md).
 No VM, domain, DNS record or Cloudflare Tunnel has been created. Nothing here is live.
 
 Everything the dashboard shows is **simulated** (synthetic facilities driven by real ERA5 weather). It
@@ -36,6 +38,7 @@ Internet ─▶ Cloudflare edge ─▶ cloudflared (outbound tunnel, "edge" netw
 | `scripts/rotate-credentials.sh` | Rotates the `app`, `public` or `owner` password, or installs a new tunnel token. |
 | `scripts/teardown.sh` | `--plan` (the default), `--stop`, or `--purge --confirm aquaops-public`. |
 | `scripts/smoke-local.sh` | Local end-to-end check. Needs Docker only: no Cloudflare account and no VM. |
+| `scripts/demo-evidence.sh` | Local demo evidence: health, counts, role privileges, live read-only attempts, replay idempotency, restart recovery, backup and restore (`SUMMARY.md` with PASS/FAIL). |
 | `host-setup/` | Ubuntu 24.04 hardening (`setup-host.sh`), systemd units, and the health monitor. |
 
 ## Local smoke test (no Cloudflare account needed)

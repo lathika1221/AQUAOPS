@@ -6,6 +6,11 @@ evidence linked. Until then the labels stay PREPARED AND TESTED LOCALLY, READY F
 CONFIGURATION, BLOCKED BY OWNER INPUT or NOT DEPLOYED. Nothing below has been ticked: no
 environment exists yet.
 
+**Status on 1 December 2026: CLOUD DEPLOYMENT PAUSED** (no budget for recurring hosting). The local
+demonstration evidence in [`reports/local-demo/`](../reports/local-demo/README.md) covers the same
+stack on one local machine. It is **not** evidence for any box below, all of which need the real
+environment.
+
 ## Before any deployment (repository)
 
 - [ ] `main` is at the approved SHA and every applicable CI check on it passed

@@ -1,0 +1,45 @@
+# 07 backup and restore
+# LOCAL VALIDATION / SYNTHETIC DATA. Local Docker on one machine; not a cloud deployment.
+# generated 2026-12-01T11:10:23Z, commit f560745, compose project aquaops-local-demo
+
+state before backup:
+telemetry_events=105408 anomaly_scores=105408 anomaly_incidents=465
+telemetry_md5=a249a9652a2a889202d89cd3a1c781d6
+scores_md5=9f1afca6b0c0b6655d707395ddd1c993
+incidents_md5=93ef93d849d4cb3c5243a0932b62ea26
+
+$ deploy/p1/scripts/backup.sh
+2026-12-01T11:10:24Z  dumping aquaops (custom format)
+pg_dump: warning: there are circular foreign-key constraints on this table:
+pg_dump: detail: continuous_agg
+pg_dump: hint: You might not be able to restore the dump without using --disable-triggers or temporarily dropping the constraints.
+pg_dump: hint: Consider using a full dump instead of a --data-only dump to avoid this problem.
+2026-12-01T11:10:27Z  backup: /root/aquaops-local-demo/state/backups/aquaops-20261201T111024Z.dump (22M); counts {"telemetry_events" : 105408, "anomaly_scores" : 105408, "anomaly_incidents" : 465, "schema_migrations" : 5, "timescaledb" : "2.30.2"}
+
+backup file: aquaops-20261201T111024Z.dump (22M), sha256 8d9412e6f5c24dca725624264c9062ea523dbadf9d2ada2b610d2837011ec25d
+manifest: {"telemetry_events" : 105408, "anomaly_scores" : 105408, "anomaly_incidents" : 465, "schema_migrations" : 5, "timescaledb" : "2.30.2"}
+
+$ deploy/p1/scripts/restore.sh <dump> --confirm aquaops-local-demo
+aquaops-20261201T111024Z.dump: OK
+2026-12-01T11:10:27Z  stopping consumer, dashboard and tunnel
+2026-12-01T11:10:32Z  recreating database aquaops
+NOTICE:  extension "timescaledb" already exists, skipping
+t
+2026-12-01T11:10:33Z  pg_restore
+2026-12-01T11:10:36Z  restored counts match the backup: telemetry scores incidents = 105408 105408 465
+2026-12-01T11:10:36Z  migrations and login users
+applied: nothing (schema up to date)
+roles: login users present (including the public read-only user)
+applied: nothing (schema up to date)
+roles: login users present (including the public read-only user)
+2026-12-01T11:10:46Z  counts after the consumer restarted: 105408,105408
+2026-12-01T11:10:47Z  dashboard health: ok
+consumer lag: 0
+
+state after restore:
+telemetry_events=105408 anomaly_scores=105408 anomaly_incidents=465
+telemetry_md5=a249a9652a2a889202d89cd3a1c781d6
+scores_md5=9f1afca6b0c0b6655d707395ddd1c993
+incidents_md5=93ef93d849d4cb3c5243a0932b62ea26
+BEFORE_STATE=105408 105408 465 a249a9652a2a889202d89cd3a1c781d6 9f1afca6b0c0b6655d707395ddd1c993 93ef93d849d4cb3c5243a0932b62ea26
+AFTER_STATE=105408 105408 465 a249a9652a2a889202d89cd3a1c781d6 9f1afca6b0c0b6655d707395ddd1c993 93ef93d849d4cb3c5243a0932b62ea26

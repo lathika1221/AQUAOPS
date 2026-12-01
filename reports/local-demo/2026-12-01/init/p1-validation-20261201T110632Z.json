@@ -1,0 +1,200 @@
+{
+  "report": "AQUAOPS P1 public demonstration: deployment validation",
+  "data_label": "SIMULATED facilities (synthetic = true); not real data-centre measurements",
+  "status_label": "PREPARED AND TESTED LOCALLY",
+  "generated_utc": "2026-12-01T11:08:21+00:00",
+  "scope": "full",
+  "expected_events": 105408,
+  "replayed_now": true,
+  "counts_before_telemetry_scores": "0,0",
+  "counts_after_telemetry_scores": "105408,105408",
+  "git_commit": "f560745c13125bb544bf752fe1a11ac7f965105a",
+  "image_id": "sha256:7466f7662805316543fdbc5cd6e23f922efdfe76420c091efbf86093efc4269f",
+  "models_sha256_16": {
+    "physics_residual_phoenix_chiller_tower.json": "c324cfa473bc21c7",
+    "physics_residual_phoenix_warm_water.json": "621343222404c962",
+    "physics_residual_dublin_chiller_tower.json": "6cb5f0a90c4a874c",
+    "physics_residual_dublin_warm_water.json": "d304b20a8669921c",
+    "physics_residual_chennai_chiller_tower.json": "bc360ea265370fca",
+    "physics_residual_chennai_warm_water.json": "28c16a273c3306d4"
+  },
+  "dashboard_health": "ok",
+  "published_host_ports": "aquaops-local-demo-dashboard-1 127.0.0.1:8502->8501/tcp",
+  "public_role_checks": {
+    "insert": "refused",
+    "update": "refused",
+    "delete": "refused",
+    "ddl": "refused",
+    "base_table_read": "refused",
+    "select_view": 105408
+  },
+  "database": {
+    "per_stream": [
+      {
+        "facility_id": "sim-chennai-clean",
+        "cooling_mode": "chiller_tower",
+        "telemetry": 8784,
+        "first_event": "2024-01-01T00:00:00+00:00",
+        "last_event": "2024-12-31T23:00:00+00:00"
+      },
+      {
+        "facility_id": "sim-chennai-clean",
+        "cooling_mode": "warm_water",
+        "telemetry": 8784,
+        "first_event": "2024-01-01T00:00:00+00:00",
+        "last_event": "2024-12-31T23:00:00+00:00"
+      },
+      {
+        "facility_id": "sim-chennai-fault_injected",
+        "cooling_mode": "chiller_tower",
+        "telemetry": 8784,
+        "first_event": "2024-01-01T00:00:00+00:00",
+        "last_event": "2024-12-31T23:00:00+00:00"
+      },
+      {
+        "facility_id": "sim-chennai-fault_injected",
+        "cooling_mode": "warm_water",
+        "telemetry": 8784,
+        "first_event": "2024-01-01T00:00:00+00:00",
+        "last_event": "2024-12-31T23:00:00+00:00"
+      },
+      {
+        "facility_id": "sim-dublin-clean",
+        "cooling_mode": "chiller_tower",
+        "telemetry": 8784,
+        "first_event": "2024-01-01T00:00:00+00:00",
+        "last_event": "2024-12-31T23:00:00+00:00"
+      },
+      {
+        "facility_id": "sim-dublin-clean",
+        "cooling_mode": "warm_water",
+        "telemetry": 8784,
+        "first_event": "2024-01-01T00:00:00+00:00",
+        "last_event": "2024-12-31T23:00:00+00:00"
+      },
+      {
+        "facility_id": "sim-dublin-fault_injected",
+        "cooling_mode": "chiller_tower",
+        "telemetry": 8784,
+        "first_event": "2024-01-01T00:00:00+00:00",
+        "last_event": "2024-12-31T23:00:00+00:00"
+      },
+      {
+        "facility_id": "sim-dublin-fault_injected",
+        "cooling_mode": "warm_water",
+        "telemetry": 8784,
+        "first_event": "2024-01-01T00:00:00+00:00",
+        "last_event": "2024-12-31T23:00:00+00:00"
+      },
+      {
+        "facility_id": "sim-phoenix-clean",
+        "cooling_mode": "chiller_tower",
+        "telemetry": 8784,
+        "first_event": "2024-01-01T00:00:00+00:00",
+        "last_event": "2024-12-31T23:00:00+00:00"
+      },
+      {
+        "facility_id": "sim-phoenix-clean",
+        "cooling_mode": "warm_water",
+        "telemetry": 8784,
+        "first_event": "2024-01-01T00:00:00+00:00",
+        "last_event": "2024-12-31T23:00:00+00:00"
+      },
+      {
+        "facility_id": "sim-phoenix-fault_injected",
+        "cooling_mode": "chiller_tower",
+        "telemetry": 8784,
+        "first_event": "2024-01-01T00:00:00+00:00",
+        "last_event": "2024-12-31T23:00:00+00:00"
+      },
+      {
+        "facility_id": "sim-phoenix-fault_injected",
+        "cooling_mode": "warm_water",
+        "telemetry": 8784,
+        "first_event": "2024-01-01T00:00:00+00:00",
+        "last_event": "2024-12-31T23:00:00+00:00"
+      }
+    ],
+    "scores": 105408,
+    "alarms": 9934,
+    "incidents": {
+      "cleared_pending_review": 464,
+      "open": 1
+    },
+    "dq": null,
+    "replay_runs": [
+      {
+        "replay_id": "public-full-20261201T110632Z",
+        "status": "completed",
+        "started_at": "2026-12-01T11:06:57.660146+00:00",
+        "finished_at": "2026-12-01T11:07:04.577764+00:00",
+        "events_planned": 105408,
+        "events_published": 105408,
+        "publish_failures": 0,
+        "producer_throughput_eps": 15320.9
+      }
+    ],
+    "non_synthetic_rows": 0,
+    "migrations": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "container_stats_after_replay": [
+    "aquaops-local-demo-consumer-1\tpeak CPU 53%\tpeak memory 215 MiB of 1024 MiB limit\t11 samples",
+    "aquaops-local-demo-dashboard-1\tpeak CPU 0%\tpeak memory 67 MiB of 1024 MiB limit\t11 samples",
+    "aquaops-local-demo-redpanda-1\tpeak CPU 8%\tpeak memory 216 MiB of 1536 MiB limit\t11 samples",
+    "aquaops-local-demo-timescaledb-1\tpeak CPU 63%\tpeak memory 241 MiB of 2048 MiB limit\t11 samples"
+  ],
+  "data_dir_usage": "446M /root/aquaops-local-demo/data/timescaledb;529M /root/aquaops-local-demo/data/redpanda",
+  "steps": [
+    {
+      "utc": "2026-12-01T11:06:32+00:00",
+      "step": "1/8 dependencies: TimescaleDB and Redpanda",
+      "note": ""
+    },
+    {
+      "utc": "2026-12-01T11:06:38+00:00",
+      "step": "2/8 migrations and least-privilege roles (public read-only user, no acknowledgement user)",
+      "note": ""
+    },
+    {
+      "utc": "2026-12-01T11:06:39+00:00",
+      "step": "3/8 P0-derived datasets from the committed ERA5 cache (regenerated only if missing)",
+      "note": ""
+    },
+    {
+      "utc": "2026-12-01T11:06:42+00:00",
+      "step": "4/8 committed P1 detector models",
+      "note": ""
+    },
+    {
+      "utc": "2026-12-01T11:06:44+00:00",
+      "step": "5/8 long-running services (consumer, dashboard)",
+      "note": ""
+    },
+    {
+      "utc": "2026-12-01T11:06:53+00:00",
+      "step": "5/8 initial synthetic replay: replay --site all --mode all --dataset both --speed 0 (database had 0,0)",
+      "note": "replayed"
+    },
+    {
+      "utc": "2026-12-01T11:07:04+00:00",
+      "step": "6/8 waiting until telemetry and scores are persisted (expected 105408)",
+      "note": ""
+    },
+    {
+      "utc": "2026-12-01T11:08:19+00:00",
+      "step": "7/8 dashboard health",
+      "note": ""
+    },
+    {
+      "utc": "2026-12-01T11:08:20+00:00",
+      "step": "8/8 validation report",
+      "note": ""
+    }
+  ]
+}

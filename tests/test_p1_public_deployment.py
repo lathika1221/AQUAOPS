@@ -190,6 +190,6 @@ def test_scripts_parse_and_pass_shellcheck(script):
 
 
 def test_destructive_scripts_require_confirmation():
-    for name, flag in (("init.sh", "--reset"), ("restore.sh", "--confirm"), ("teardown.sh", "--purge")):
+    for name, flag in (("init.sh", "--reset"), ("restore.sh", "--confirm"), ("teardown.sh", "--purge"), ("demo-evidence.sh", "--confirm")):
         text = (P1 / "scripts" / name).read_text()
         assert '"$P1_PROJECT"' in text and "--confirm" in text, name

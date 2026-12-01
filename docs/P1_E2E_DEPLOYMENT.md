@@ -1,5 +1,10 @@
 # P1 public demo on E2E Networks (Chennai, C3.8GB, Ubuntu 24.04)
 
+> **CLOUD DEPLOYMENT PAUSED (1 December 2026).** The owner has no budget for recurring hosting. This
+> runbook is kept unchanged for later use. Do not start it until the owner explicitly approves a hosting
+> budget and the deployment. Until then, demonstrate the platform locally with
+> [LOCAL_DEMO_RUNBOOK.md](LOCAL_DEMO_RUNBOOK.md).
+
 Status: **PREPARED · BLOCKED BY OWNER INPUT · NOT DEPLOYED.** No E2E node, security group, reserved
 IP, domain, DNS record or Cloudflare Tunnel has been created by this repository or its maintainers'
 tooling. This file adapts the provider-neutral runbook in [P1_PUBLIC_DEPLOYMENT.md](P1_PUBLIC_DEPLOYMENT.md)
