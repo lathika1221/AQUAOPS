@@ -88,7 +88,12 @@ F="$OUT/01_service_status.txt"
   echo; echo "\$ docker version / compose version"; docker version --format 'engine {{.Server.Version}} client {{.Client.Version}}'; docker compose version
 } >"$F" 2>&1
 unhealthy="$(awk '$1 ~ /^(timescaledb|redpanda|consumer|dashboard)$/ && $3 ~ /^health=/ && $3 != "health=healthy" {n++} END {print n+0}' "$F")"
-if [ "$unhealthy" = 0 ] && grep -q '^published host ports: none' "$F"; then pass "01 services" "4/4 long-running services healthy; no host ports published"
+# Published ports: none, or (with the compose.preview.yaml override) the dashboard on the loopback address only.
+PUB="$(published_ports)"
+EXPOSED="$(printf '%s\n' "$PUB" | tr ' ,' '\n' | grep -- '->' | grep -v '^127\.0\.0\.1:' || true)"
+if [ -z "$PUB" ]; then PUBNOTE="no host ports published"
+else PUBNOTE="only loopback preview published ($(printf '%s' "$PUB" | awk '{print $2}' | paste -sd ' ' -))"; fi
+if [ "$unhealthy" = 0 ] && [ -z "$EXPOSED" ] && { [ -z "$PUB" ] || [ -n "$AQUAOPS_P1_EXTRA_COMPOSE" ]; }; then pass "01 services" "4/4 long-running services healthy; $PUBNOTE"
 else fail "01 services" "unhealthy services: $unhealthy, or a host port is published (see $(basename "$F"))"; fi
 
 # ---------------------------------------------------------------- 02 dataset record counts
