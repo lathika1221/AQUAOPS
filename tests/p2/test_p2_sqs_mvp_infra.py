@@ -131,15 +131,27 @@ def test_lambda_module_deploys_each_path_on_its_own_image():
     assert 'deploy_kinesis = var.kinesis_consumers_enabled && var.kinesis_image_uri != ""' in text
     assert 'deploy_sqs     = var.sqs_consumer_enabled && var.sqs_image_uri != ""' in text
     fn = block(text, 'resource "aws_lambda_function" "sqs_processor"')
-    assert "image_uri     = var.sqs_image_uri" in fn and "reserved_concurrent_executions = var.sqs_max_concurrency" in fn
+    assert "image_uri     = var.sqs_image_uri" in fn
+    # unreserved: reserving any concurrency must leave 100 units unreserved, impossible on a quota of 10
+    assert "reserved_concurrent_executions = -1" in fn
     assert "var.sqs_visibility_timeout_seconds >= 6 * var.sqs_timeout_seconds" in fn
     kfn = block(text, 'resource "aws_lambda_function" "fn"')
     assert "image_uri     = var.kinesis_image_uri" in kfn
     esm = block(text, 'resource "aws_lambda_event_source_mapping" "sqs"')
     assert 'function_response_types = ["ReportBatchItemFailures"]' in esm
     assert "batch_size              = 10" in esm and "enabled                 = var.sqs_event_source_enabled" in esm
+    assert "maximum_concurrency = var.sqs_max_concurrency" in esm, "the mapping is the only SQS concurrency cap"
+    # the Kinesis consumers keep their own reserved concurrency setting (not changed by the SQS fix)
+    assert "reserved_concurrent_executions = var.reserved_concurrency" in kfn
     assert "provisioned_poller_config" not in text, "provisioned mode bills for event pollers"
     assert re.search(r'resource "aws_sqs_queue" "on_failure" {\s*count\s*=\s*var.kinesis_consumers_enabled', text)
+
+
+def test_sqs_max_concurrency_defaults_to_the_sqs_minimum():
+    text = (TF / "modules/lambda/variables.tf").read_text()
+    var = block(text, 'variable "sqs_max_concurrency"')
+    assert re.search(r"default\s*=\s*2\s", var)
+    assert "var.sqs_max_concurrency >= 2 && var.sqs_max_concurrency <= 10" in var
 
 
 def test_sqs_queue_keeps_fifo_sse_and_redrive():
@@ -228,6 +240,9 @@ def test_cost_estimate_is_sydney_priced_without_free_tier_and_within_the_ceiling
     assert est["ceiling_usd"] == 10 and est["within_ceiling"] is True
     assert est["month_worst_case_polling_on_plus_4_windows_usd"] <= 10
     assert est["idle_month_lines_usd"]["sqs requests (mapping disabled)"] == 0
+    # the Terraform state bucket (ap-southeast-2) is priced, small, and part of the idle month
+    state = {k: v for k, v in est["idle_month_lines_usd"].items() if "terraform state" in k}
+    assert len(state) == 2 and all(0 < v < 0.01 for v in state.values()), state
     assert len(est["not_strictly_cappable"]) >= 6
     assert any("Budgets" in x and "never stops" in x for x in est["not_strictly_cappable"])
     # the estimate's resource basis is the committed plans

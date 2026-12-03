@@ -22,7 +22,7 @@ python -m aquaops_aws.ingest.sqs_producer        (operator's machine, operator's
 SQS FIFO  aquaops-dev-telemetry.fifo   SSE-SQS, TLS-only policy, visibility 720 s, 14-day retention
    │  redrive after 5 receives ──────────► SQS FIFO DLQ aquaops-dev-telemetry-dlq.fifo (redrive-allow: this queue only)
    ▼  Lambda event source mapping: standard mode, batch 10, ReportBatchItemFailures, max concurrency 2
-Lambda aquaops-dev-sqs-stream-processor   container image, x86_64, 1024 MB, 120 s, reserved concurrency 2
+Lambda aquaops-dev-sqs-stream-processor   container image, x86_64, 1024 MB, 120 s, unreserved (cap: mapping max concurrency 2)
    ├─► S3 lake  raw/telemetry/…  processed/stream/{scores,dq,dlq}/…   (per-message objects, idempotent keys)
    ├─► DynamoDB state (checkpoint per group, latest state) + event ledger, one transaction per group run
    └─► CloudWatch Logs (14 days) ; alarms: DLQ not empty, oldest message > 15 min, Lambda errors → SNS e-mail
@@ -133,7 +133,7 @@ Estimate (`reports/p2/cost/sqs_mvp_cost_estimate.json`):
 
 | Scenario | USD |
 |---|---|
-| **Idle month** (stage applied, mapping disabled, no traffic): 3 alarms $0.30, ECR 0.9 GB $0.09, DynamoDB storage $0.01, S3/logs storage < $0.01, KMS $0.01 | **0.41** |
+| **Idle month** (stage applied, mapping disabled, no traffic): 3 alarms $0.30, ECR 0.9 GB $0.09, DynamoDB storage $0.01, S3/logs storage < $0.01, KMS $0.01, Terraform state bucket (storage + about 800 requests) < $0.01 | **0.42** |
 | Polling left enabled for a whole month (Lambda long-polls an empty queue; 5 pollers assumed, 10 as upper bound) | +0.33 (5) / +0.66 (10) |
 | **One 4-hour test window**, 8,928 events (upper bounds: 1 invocation x 1 s x 1 GB per event; 20 DynamoDB write units and 4 S3 PUTs per event; 3 SQS requests per event plus empty receives) : S3 PUTs $0.20, Lambda $0.15, DynamoDB $0.13, CloudWatch Logs $0.03, SQS $0.02, KMS/SNS < $0.01 | **0.54** |
 | Idle month + 4 test windows | **2.57** |
@@ -152,7 +152,7 @@ $13.43 a month in Sydney while it exists, idle or not.
   Mitigation: `sqs_event_source_enabled = false` outside a window (teardown also disables it). AWS
   does not state explicitly that a disabled mapping stops polling; verify with the queue's
   `NumberOfEmptyReceives` metric after the first window.
-* **Lambda compute**: bounded *per hour* by reserved concurrency 2 x 1 GB (about $0.12 per hour at
+* **Lambda compute**: bounded *per hour* by the mapping's maximum concurrency 2 x 1 GB (about $0.12 per hour at
   the x86 rate), not per month. A month of continuous saturation would be about $88; only a
   sustained message flood can cause it, and the DLQ/age alarms and Lambda error alarm fire first.
 * **DynamoDB on-demand, S3 requests and CloudWatch Logs ingest** scale with traffic. Lifecycle rules
@@ -187,3 +187,51 @@ $13.43 a month in Sydney while it exists, idle or not.
 
 What is **not** tested: anything on AWS (IAM evaluation, Lambda image start-up, real SQS polling
 volume, actual cost). Moto's SQS and DynamoDB are models of the APIs, not the services.
+
+## 7. Account readiness (checked 2026-12-03, read-only)
+
+### Lambda concurrency
+
+`aws lambda get-account-settings --profile aquaops-terraform --region ap-southeast-2` (read-only)
+returned `ConcurrentExecutions = 10` and `UnreservedConcurrentExecutions = 10` for the account.
+
+AWS lets a function reserve concurrency only up to the account's unreserved concurrency minus 100
+([Configuring reserved concurrency](https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html)).
+With a quota of 10, *any* reservation (even 1) would fail at apply with `PutFunctionConcurrency`
+rejected. The SQS consumer is therefore **unreserved** (`reserved_concurrent_executions = -1`), and
+its only cap is the event source mapping's `maximum_concurrency = 2`
+([SQS scaling](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html); 2 is the
+minimum). The mapping stays disabled (`sqs_event_source_enabled = false`) outside a test window.
+
+* Fits the quota: at most 2 of the 10 unreserved units are used while a window runs; nothing else in
+  the MVP invokes Lambda. **No quota increase is needed for the SQS MVP.**
+* Trade-off: without a reservation, another function in the account could use the pool and throttle
+  the consumer. Throttled SQS messages return to the queue (visibility 720 s) and redrive to the DLQ
+  only after 5 receives, so this delays rather than loses data. There are no other AQUAOPS functions.
+* The cost ceiling is unchanged: compute is still bounded by 2 concurrent x 1 GB per hour.
+* **Kinesis consumers (stages 1-4) are not changed** and still set `reserved_concurrent_executions =
+  var.reserved_concurrency` (default 4). On this account that would fail at apply for the same reason;
+  those stages need either a Lambda concurrency quota of at least 104 (4 reserved + 100 kept
+  unreserved) or the same unreserved change. They are not part of the MVP, and no quota request
+  has been made.
+
+### Root user MFA
+
+Root MFA status for this member account has **not** been confirmed. If the organisation uses
+centralized root access, the member account may have no root credentials at all, and the status
+can only be confirmed from the management account (IAM console, *Root access management*). Nothing
+about root credentials or MFA has been changed. Owner action: confirm either "root credentials
+removed centrally" or "root MFA enabled" before the first apply.
+
+### Cost Explorer and cost allocation tags
+
+* Cost Explorer in the **console** is free. Its **API** is billed at $0.01 per paginated request, so
+  no script, CI job or default test calls it. The one call is a stage-gated check in
+  `tests/p2/cloud/test_cloud_stages.py`, which runs only with `AQUAOPS_CLOUD_TESTS=1` on an approved
+  account and with `AQUAOPS_CLOUD_COST=1`, and has never been run; each run of it is a billed
+  request. Check spend in the console.
+* Every resource carries the default tags `project`, `environment`, `phase`, `data`, `managed_by`
+  (provider `default_tags`). Tags can only be activated as **cost allocation tags** (Billing console,
+  *Cost allocation tags*) after tagged resources exist and the tag keys have appeared there (up to
+  24 hours after the first apply). Activate `project` and `environment` then; they are not
+  retroactive.

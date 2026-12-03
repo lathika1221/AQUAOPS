@@ -165,8 +165,11 @@ resource "aws_lambda_function" "sqs_processor" {
     log_group  = aws_cloudwatch_log_group.sqs_processor[0].name
   }
 
-  # hard ceiling on parallel SQS invocations (and so on Lambda compute per hour)
-  reserved_concurrent_executions = var.sqs_max_concurrency
+  # Unreserved (-1): the function draws from the account's unreserved pool. Reserving any
+  # concurrency must leave at least 100 units unreserved in the account, which an account
+  # with a concurrency quota below 100 cannot do. The ceiling on parallel SQS invocations
+  # (and so on Lambda compute per hour) is the event source mapping's maximum_concurrency.
+  reserved_concurrent_executions = -1
   tags                           = var.tags
 
   lifecycle {
@@ -188,6 +191,7 @@ resource "aws_lambda_event_source_mapping" "sqs" {
   function_response_types = ["ReportBatchItemFailures"]
   enabled                 = var.sqs_event_source_enabled
 
+  # the only concurrency cap on the SQS consumer (2 is the SQS event source minimum)
   scaling_config {
     maximum_concurrency = var.sqs_max_concurrency
   }

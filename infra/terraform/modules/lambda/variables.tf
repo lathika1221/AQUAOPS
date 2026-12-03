@@ -152,7 +152,7 @@ variable "sqs_visibility_timeout_seconds" {
 }
 
 variable "sqs_max_concurrency" {
-  description = "Reserved concurrency and event source maximum concurrency of the SQS consumer (2 is the SQS minimum)"
+  description = "Event source mapping maximum concurrency of the SQS consumer (2 is the SQS minimum); the function itself is unreserved"
   type        = number
   default     = 2
   validation {

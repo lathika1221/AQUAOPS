@@ -2,7 +2,7 @@ terraform {
   backend "s3" {
     bucket       = "REPLACE-with-a-pre-created-state-bucket"
     key          = "aquaops/dev/terraform.tfstate"
-    region       = "us-east-1"
+    region       = "ap-southeast-2"
     encrypt      = true
     use_lockfile = true
   }

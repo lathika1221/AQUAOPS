@@ -38,6 +38,17 @@ decisions. Newest entries last. Times are UTC.
 | 2026-11-30 | PR #13 (P1 public demo readiness) merged as `61b1e94` after 8/8 PR checks passed | merged; nothing deployed | https://github.com/lathika1221/AQUAOPS/pull/13 |
 | 2026-11-30 | P2 staged AWS readiness (PR B): stage tfvars and offline plans (81/87/87/104), reviewed two-step teardown with destroy-plan checker, image build script, per-stage cloud tests, price list refresh (totals unchanged), deployment master plan, cost model, acceptance checklist | PREPARED AND TESTED LOCALLY; BLOCKED BY OWNER INPUT (no AWS account); NOT DEPLOYED. EMR image not built (sandbox proxy refuses `public.ecr.aws`) | [docs/P2_AWS_DEPLOYMENT_STAGES.md](P2_AWS_DEPLOYMENT_STAGES.md), [docs/DEPLOYMENT_MASTER_PLAN.md](DEPLOYMENT_MASTER_PLAN.md) |
 | 2026-12-01 | Cloud deployment PAUSED by the owner (no recurring hosting budget). Local demo: `docs/LOCAL_DEMO_RUNBOOK.md`, `deploy/p1/scripts/demo-evidence.sh`, dashboard KPI layout fix; runbook executed from a clean state | LOCAL VALIDATION / SYNTHETIC DATA: 7/7 evidence checks PASS; unit 422 passed / 28 skipped; integration 54 passed; both smoke tests and failure injection passed. NOT DEPLOYED; cloud spend ₹0 | [reports/local-demo/](../reports/local-demo/README.md) |
+| 2026-12-03 | PR #19 (SQS-first AWS MVP, ap-southeast-2) merged into `main` as `5a373ae`; post-merge `p1-ci` and `p2-ci` passed | merged; NOT DEPLOYED | https://github.com/lathika1221/AQUAOPS/pull/19 |
+| 2026-12-03 | AWS authentication verified read-only: provider profile `aquaops-terraform` (source profile `aquaops-index-zero`), region ap-southeast-2, account identity and Terraform permissions confirmed (account id not recorded here). Lambda `ConcurrentExecutions = 10`, `UnreservedConcurrentExecutions = 10`. No state bucket. Monthly target $10 | READY FOR OWNER CONFIGURATION; no AWS resource created, no apply, no ECR push, cloud spend $0 | [docs/P2_SQS_MVP.md §7](P2_SQS_MVP.md#7-account-readiness-checked-2026-12-03-read-only) |
+| 2026-12-03 | Deployment-blocker fixes: backend examples and state-bucket instructions moved to ap-southeast-2 (organisation SCP denies other regions); account stack default region ap-southeast-2; SQS consumer unreserved (`-1`), capped by mapping max concurrency 2 (a reservation needs 100 units left unreserved, impossible on a quota of 10); state bucket added to the cost model (idle month $0.41 → $0.42); root MFA and Cost Explorer notes | PREPARED AND TESTED LOCALLY; NOT DEPLOYED | [docs/p2/TERRAFORM_STATE.md](p2/TERRAFORM_STATE.md), [docs/P2_SQS_MVP.md](P2_SQS_MVP.md) |
+
+### Current blockers (2026-12-03)
+
+1. Owner approval and creation of the Terraform state bucket in ap-southeast-2 ([TERRAFORM_STATE.md](p2/TERRAFORM_STATE.md)).
+2. Root MFA status (or centralized root access) confirmed from the management account.
+3. Owner review of the first real `terraform plan` (expect 38 to add for the idle MVP), then written approval to apply.
+4. Lambda image build and ECR push (needs approval) before any test window (42 resources).
+5. Kinesis stages 1-4 would need a Lambda concurrency quota of at least 104 or the unreserved change; not needed for the SQS MVP.
 
 ## Resume here
 
