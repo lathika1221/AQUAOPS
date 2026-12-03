@@ -1,0 +1,45 @@
+{
+  "note": "terraform plan against a Moto server (no AWS account); validates wiring only, not AWS acceptance",
+  "terraform_version": "1.17.2",
+  "stack": "dev",
+  "flags": "-var-file=stages/mvp-sqs-only.tfvars.example",
+  "resources_to_create": 38,
+  "resources_to_change": 38,
+  "actions": {
+    "create": 38
+  },
+  "by_module": {
+    "dynamodb": 2,
+    "iam": 2,
+    "lake": 20,
+    "lambda": 2,
+    "observability": 7,
+    "sqs": 5
+  },
+  "by_type": {
+    "aws_budgets_budget": 1,
+    "aws_cloudwatch_log_group": 1,
+    "aws_cloudwatch_metric_alarm": 2,
+    "aws_dynamodb_table": 2,
+    "aws_ecr_lifecycle_policy": 1,
+    "aws_ecr_repository": 1,
+    "aws_iam_role": 1,
+    "aws_iam_role_policy": 1,
+    "aws_s3_bucket": 3,
+    "aws_s3_bucket_lifecycle_configuration": 3,
+    "aws_s3_bucket_ownership_controls": 3,
+    "aws_s3_bucket_policy": 3,
+    "aws_s3_bucket_public_access_block": 3,
+    "aws_s3_bucket_server_side_encryption_configuration": 3,
+    "aws_s3_bucket_versioning": 1,
+    "aws_sns_topic": 1,
+    "aws_sns_topic_policy": 1,
+    "aws_sns_topic_subscription": 1,
+    "aws_sqs_queue": 2,
+    "aws_sqs_queue_policy": 2,
+    "aws_sqs_queue_redrive_allow_policy": 1,
+    "random_id": 1
+  },
+  "imports": [],
+  "updated_attributes": {}
+}

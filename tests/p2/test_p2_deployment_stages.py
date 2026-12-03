@@ -66,7 +66,7 @@ def test_stage4_is_the_only_stage_with_optional_services():
 
 
 def test_committed_stage_plans_match_the_documented_counts():
-    want = {1: 81, 2: 87, 3: 87, 4: 104}
+    want = {1: 77, 2: 83, 3: 83, 4: 104}
     doc = (ROOT / "docs/P2_AWS_DEPLOYMENT_STAGES.md").read_text()
     for n, count in want.items():
         s = json.loads((TF_REPORTS / f"plan_summary_stage{n}.json").read_text())
@@ -77,6 +77,18 @@ def test_committed_stage_plans_match_the_documented_counts():
     s2 = json.loads((TF_REPORTS / "plan_summary_stage2.json").read_text())["by_type"]
     assert "aws_lambda_function" not in s1 and s2["aws_lambda_function"] == 2
     assert "aws_rds_cluster" not in s2 and "aws_dms_replication_instance" not in s2
+    # the Kinesis path is unchanged by the SQS MVP: stream + both Kinesis consumers, no SQS consumer
+    for n in (1, 2, 3, 4):
+        bt = json.loads((TF_REPORTS / f"plan_summary_stage{n}.json").read_text())["by_type"]
+        assert bt["aws_kinesis_stream"] == 1 and bt["aws_sqs_queue"] == 1, n      # the Kinesis on-failure queue only
+    assert s2["aws_lambda_event_source_mapping"] == 2
+
+
+@pytest.mark.parametrize("path", STAGES, ids=lambda p: p.name)
+def test_kinesis_stages_keep_kinesis_on_and_sqs_off(path):
+    vals = tfvars(path)
+    assert vals.get("enable_kinesis", "true") == "true" and vals.get("enable_kinesis_consumers", "true") == "true"
+    assert vals["enable_sqs"] == "false" and vals["enable_sqs_consumer"] == "false"
 
 
 def test_ci_regenerates_the_stage_plans_and_never_applies():

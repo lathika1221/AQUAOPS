@@ -194,6 +194,100 @@ class DynamoStateStore:
         return [_undec(i) for i in r["Items"]]
 
 
+    def commit_sqs(
+        self,
+        pipeline: str,
+        checkpoints: list[dict[str, Any]],
+        event_replay_ids: dict[str, str],
+        queue_name: str,
+        now_iso: str,
+        now_epoch: int,
+    ) -> None:
+        """Atomically persist SQS detector checkpoints and event-ledger entries."""
+        if not queue_name.strip():
+            raise ValueError("queue_name must be non-empty")
+
+        if len(checkpoints) + len(event_replay_ids) > 100:
+            raise ValueError("DynamoDB transaction exceeds 100 operations")
+
+        if len({cp["stream_key"] for cp in checkpoints}) != len(checkpoints):
+            raise ValueError("Duplicate checkpoint stream_key")
+
+        items: list[dict[str, Any]] = []
+        for cp in checkpoints:
+            expected = int(cp["expected_revision"])
+            last_time = cp.get("last_event_time")
+            if hasattr(last_time, "strftime"):
+                last_time = last_time.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+            sequence = cp.get("sqs_sequence_number")
+
+            if sequence is None or not str(sequence).isdigit():
+                raise ValueError("SQS checkpoint requires a valid sequence number")
+
+            item = {
+                "pk": f"PIPELINE#{pipeline}",
+                "sk": f"CHECKPOINT#{cp['stream_key']}",
+                "stream_key": cp["stream_key"],
+                "source_transport": "sqs",
+                "sqs_queue": queue_name,
+                "sqs_sequence_number": str(sequence),
+                "detector_version": cp["detector_version"],
+                "model_sha256": cp["model_sha256"],
+                "last_event_time": last_time,
+                "last_event_id": cp["last_event_id"],
+                "events_applied": int(cp["events_applied"]),
+                "detector_state": pack(cp["detector_state"]),
+                "incident_state": pack(cp["incident_state"]),
+                "revision": expected + 1,
+                "updated_at": now_iso,
+            }
+            item = {k: v for k, v in item.items() if v is not None}
+
+            put = {
+                "TableName": self.state_name,
+                "Item": item,
+                "ConditionExpression": (
+                    "revision = :exp" if cp["exists"] else "attribute_not_exists(pk)"
+                ),
+            }
+            if cp["exists"]:
+                put["ExpressionAttributeValues"] = {":exp": expected}
+
+            items.append({"Put": put})
+
+        expires_at = now_epoch + LEDGER_TTL_DAYS * 86400
+
+        for event_id, replay_id in sorted(event_replay_ids.items()):
+            if not event_id:
+                raise ValueError("event_id must be non-empty")
+
+            items.append({
+                "Put": {
+                    "TableName": self.ledger_name,
+                    "Item": {
+                        "event_id": event_id,
+                        "replay_id": replay_id,
+                        "applied_at": now_epoch,
+                        "expires_at": expires_at,
+                    },
+                    "ConditionExpression": "attribute_not_exists(event_id)",
+                }
+            })
+
+        if not items:
+            return
+
+        try:
+            self.client.transact_write_items(TransactItems=_dec(items))
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] == "TransactionCanceledException":
+                raise StaleStateError(
+                    f"SQS checkpoint or event ledger transaction conflict: "
+                    f"{exc.response.get('CancellationReasons')}"
+                ) from exc
+            raise
+
 def table_definitions(state_table: str, ledger_table: str) -> list[dict[str, Any]]:
     """CreateTable arguments (used by the emulator tests; Terraform declares the same keys)."""
     return [

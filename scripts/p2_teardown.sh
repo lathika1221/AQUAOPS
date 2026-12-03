@@ -104,8 +104,8 @@ if [[ $MODE == apply ]]; then
     --region "$REGION" --env "$ENV" >/dev/null || die "the saved plan no longer passes the safety review"
 fi
 
-echo "== 1. pause stream consumers (event source mappings)"
-for f in raw-archiver stream-processor; do
+echo "== 1. pause stream consumers (Kinesis and SQS event source mappings)"
+for f in raw-archiver stream-processor sqs-stream-processor; do
   for u in $(aws lambda list-event-source-mappings --region "$REGION" --function-name "$PREFIX-$f" --query 'EventSourceMappings[].UUID' --output text 2>/dev/null || true); do
     run aws lambda update-event-source-mapping --region "$REGION" --uuid "$u" --no-enabled >/dev/null
   done

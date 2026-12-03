@@ -1,6 +1,7 @@
-# Alarms on the signals the pipeline report already measures, an SNS topic for them,
-# and a monthly AWS Budget with an alert at 50/80/100 % of the limit. A budget only
-# alerts; it does not stop spend, which is why the teardown plan exists.
+# Alarms on the signals the pipeline report already measures (only for the transports that
+# exist), an SNS topic for them, and a monthly AWS Budget with an alert at 50/80/100 % of the
+# limit. A budget only alerts, hours after the spend; it is NOT a spending cap, which is why
+# the teardown plan and the resource-level limits (reserved concurrency, redrive) exist.
 resource "aws_sns_topic" "alerts" {
   name              = "${var.prefix}-alerts"
   kms_master_key_id = "alias/aws/sns"
@@ -22,7 +23,7 @@ resource "aws_cloudwatch_log_group" "pipeline" {
 
 locals {
   alarms = merge(
-    {
+    var.stream_name == null ? {} : {
       kinesis-iterator-age = {
         namespace = "AWS/Kinesis", metric = "GetRecords.IteratorAgeMilliseconds", stat = "Maximum",
         dims      = { StreamName = var.stream_name }, threshold = 900000, desc = "Consumers more than 15 min behind the stream"
@@ -31,14 +32,30 @@ locals {
         namespace = "AWS/Kinesis", metric = "WriteProvisionedThroughputExceeded", stat = "Sum",
         dims      = { StreamName = var.stream_name }, threshold = 0, desc = "Producer throttled (retries keep order, but add latency)"
       }
+    },
+    var.on_failure_queue_name == null ? {} : {
       stream-on-failure = {
         namespace = "AWS/SQS", metric = "ApproximateNumberOfMessagesVisible", stat = "Maximum",
         dims      = { QueueName = var.on_failure_queue_name }, threshold = 0, desc = "A Kinesis batch exhausted its retries"
       }
     },
+    var.sqs_dlq_name == null ? {} : {
+      sqs-dlq-messages = {
+        namespace = "AWS/SQS", metric = "ApproximateNumberOfMessagesVisible", stat = "Maximum",
+        dims      = { QueueName = var.sqs_dlq_name }, threshold = 0,
+        desc      = "A telemetry message exhausted maxReceiveCount and moved to the FIFO DLQ"
+      }
+    },
+    var.sqs_queue_name == null ? {} : {
+      sqs-oldest-message-age = {
+        namespace = "AWS/SQS", metric = "ApproximateAgeOfOldestMessage", stat = "Maximum",
+        dims      = { QueueName = var.sqs_queue_name }, threshold = 900,
+        desc      = "Oldest telemetry message waiting more than 15 min (consumer paused, failing or blocked group)"
+      }
+    },
     { for f in var.lambda_function_names : "lambda-errors-${f}" => {
       namespace = "AWS/Lambda", metric = "Errors", stat = "Sum", dims = { FunctionName = f }, threshold = 0,
-      desc      = "Lambda ${f} returned an error (the batch is retried and bisected)"
+      desc      = "Lambda ${f} returned an error (the batch is retried)"
     } },
     var.dms_task_id == null ? {} : {
       dms-cdc-latency-target = {

@@ -73,3 +73,13 @@ capacity, auto-stop after 5 minutes), DynamoDB on-demand requests, the S3 gatewa
 Nothing is deployed without the person's approval of: account id, region (us-east-1
 proposed), the resource list (`reports/p2/terraform/plan_summary_*.json`, to be re-planned
 against the real account), this estimate and [TEARDOWN.md](TEARDOWN.md).
+
+## SQS-first MVP, ap-southeast-2 (added 2026-12-03)
+
+The Kinesis-based figures in this file are us-east-1 prices. The SQS-first MVP has its own
+Sydney (ap-southeast-2) cost model, priced from the official AWS Price List for that region with no
+Free Tier: idle month **$0.41**, one 4-hour test window **$0.54**, idle + 4 windows **$2.57**, worst
+case modelled (polling left on all month + 4 windows) **$3.23**, against a $10 intended ceiling. One
+idle Kinesis shard alone costs $13.43 a month in Sydney. Details, assumptions and the costs that
+cannot be strictly capped: [P2_SQS_MVP.md](../P2_SQS_MVP.md#4-cost-ap-southeast-2). Regenerate with
+`python scripts/p2_sqs_mvp_cost.py --refresh`.

@@ -9,7 +9,7 @@
     "create": 104
   },
   "by_module": {
-    "aurora[0]": 4,
+    "aurora": 4,
     "dms": 5,
     "dynamodb": 2,
     "emr_serverless": 4,

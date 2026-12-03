@@ -6,3 +6,6 @@ enable_aurora   = false
 enable_dms      = false
 enable_redshift = false
 disposable      = true
+# Kinesis path only: the SQS-first MVP has its own file (mvp-sqs-only.tfvars.example)
+enable_sqs          = false
+enable_sqs_consumer = false

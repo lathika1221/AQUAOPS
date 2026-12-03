@@ -7,11 +7,26 @@ variable "env" {
 }
 
 variable "stream_name" {
-  type = string
+  description = "Kinesis stream; null = no Kinesis alarms"
+  type        = string
+  default     = null
 }
 
 variable "on_failure_queue_name" {
-  type = string
+  description = "Kinesis on-failure queue; null = no alarm"
+  type        = string
+  default     = null
+}
+
+variable "sqs_queue_name" {
+  description = "SQS FIFO telemetry queue; null = no SQS alarms"
+  type        = string
+  default     = null
+}
+
+variable "sqs_dlq_name" {
+  type    = string
+  default = null
 }
 
 variable "lambda_function_names" {

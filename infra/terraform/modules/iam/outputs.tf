@@ -3,15 +3,15 @@ output "lambda_role_arns" {
 }
 
 output "glue_role_arn" {
-  value = aws_iam_role.glue.arn
+  value = try(aws_iam_role.glue[0].arn, null)
 }
 
 output "emr_runtime_role_arn" {
-  value = aws_iam_role.emr.arn
+  value = try(aws_iam_role.emr[0].arn, null)
 }
 
 output "dms_s3_role_arn" {
-  value = aws_iam_role.dms_s3.arn
+  value = try(aws_iam_role.dms_s3[0].arn, null)
 }
 
 output "dms_secret_role_arn" {
@@ -19,5 +19,5 @@ output "dms_secret_role_arn" {
 }
 
 output "redshift_role_arn" {
-  value = aws_iam_role.redshift.arn
+  value = try(aws_iam_role.redshift[0].arn, null)
 }
