@@ -101,7 +101,7 @@ class StubSQS:
 
 
 def _client_error(code):
-    from botocore.exceptions import ClientError
+    ClientError = pytest.importorskip("botocore.exceptions").ClientError
     return ClientError({"Error": {"Code": code, "Message": code}}, "SendMessageBatch")
 
 

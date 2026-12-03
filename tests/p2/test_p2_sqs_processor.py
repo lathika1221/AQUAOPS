@@ -1,5 +1,10 @@
-﻿from aquaops_aws.lambdas.sqs_event import SQSRecord
-from aquaops_aws.lambdas.sqs_processor import (
+﻿import pytest
+
+# the processor imports the DynamoDB state store (botocore); the plain pytest job has no AWS SDK
+pytest.importorskip("boto3")
+
+from aquaops_aws.lambdas.sqs_event import SQSRecord  # noqa: E402
+from aquaops_aws.lambdas.sqs_processor import (  # noqa: E402
     messages_by_group,
     batch_failure_response,
 )
