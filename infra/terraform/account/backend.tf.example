@@ -12,7 +12,7 @@ terraform {
   backend "s3" {
     bucket       = "REPLACE-with-a-pre-created-state-bucket" # placeholder: no real bucket is committed
     key          = "aquaops/account/terraform.tfstate"
-    region       = "us-east-1"
+    region       = "ap-southeast-2"
     encrypt      = true # server-side encryption of the state object
     use_lockfile = true # native S3 state locking (a .tflock object next to the state); no DynamoDB table
   }

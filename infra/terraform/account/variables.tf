@@ -1,7 +1,7 @@
 variable "region" {
   description = "Region the provider talks to. The IAM roles in this stack are global."
   type        = string
-  default     = "us-east-1"
+  default     = "ap-southeast-2"
 }
 
 variable "allowed_account_ids" {

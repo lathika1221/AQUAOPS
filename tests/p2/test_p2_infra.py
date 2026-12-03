@@ -146,7 +146,9 @@ def test_account_and_env_state_keys_are_distinct():
         text = (TF / root / "backend.tf.example").read_text()
         keys[root] = re.search(r'key\s*=\s*"([^"]+)"', text).group(1)
         assert re.search(r'bucket\s*=\s*"REPLACE-[^"]*"', text), root
-        assert re.search(r'region\s*=\s*"us-east-1"', text) and re.search(r"encrypt\s*=\s*true", text), root
+        # the organisation SCP allows regional requests only in ap-southeast-2, so the state bucket lives there
+        assert re.search(r'region\s*=\s*"ap-southeast-2"', text) and re.search(r"encrypt\s*=\s*true", text), root
+        assert "us-east-1" not in text, root
         assert re.search(r"use_lockfile\s*=\s*true", text), root
         assert not re.search(r"(access_key|secret_key|profile|dynamodb_table)\s*=", text), root
         assert not (TF / root / "backend.tf").exists() or "backend.tf" in (ROOT / ".gitignore").read_text()

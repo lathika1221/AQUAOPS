@@ -91,6 +91,13 @@ IDLE = {                              # SQS MVP stage left in place for a month,
     "ecr_images_kept": 1,             # the lifecycle policy keeps at most 5; only one push is planned
     "log_storage_gb": 0.05,           # 14-day retention
     "kms_requests": 2000,             # AWS managed keys (DynamoDB SSE, SNS); data keys are cached
+    # Terraform remote state (docs/p2/TERRAFORM_STATE.md): one versioned SSE-S3 bucket in ap-southeast-2
+    # holding aquaops/dev and aquaops/account state. Upper bounds: 0.01 GB with every version kept,
+    # 100 init/plan/apply runs a month x (2 LIST + 3 PUT incl. the lock object = 5 PUT-class, 3 GET).
+    "tf_state_gb": 0.01,
+    "tf_state_runs": 100,
+    "tf_state_put_class_per_run": 5,  # ListBucket is billed at the PUT/COPY/POST/LIST rate
+    "tf_state_get_per_run": 3,
 }
 POLLING = {                           # Lambda's standard-mode SQS pollers while the mapping is ENABLED
     "pollers_assumed": 5,             # not documented for FIFO; AWS documents scaling down to as few as 2
@@ -140,6 +147,9 @@ def estimate(snap: dict) -> dict:
         "cloudwatch alarms": alarms_window * p["cloudwatch_alarm_month"],    # the larger count, kept all month
         "cloudwatch logs storage": IDLE["log_storage_gb"] * p["cloudwatch_logs_storage_gb_month"],
         "kms requests (aws managed keys)": IDLE["kms_requests"] * p["kms_request"],
+        "s3 terraform state storage (versioned)": IDLE["tf_state_gb"] * p["s3_standard_gb_month"],
+        "s3 terraform state requests": IDLE["tf_state_runs"] * (IDLE["tf_state_put_class_per_run"] * p["s3_put_request"]
+                                                                + IDLE["tf_state_get_per_run"] * p["s3_get_request"]),
         "sqs requests (mapping disabled)": 0.0,
         "lambda (no invocations)": 0.0,
     }
@@ -194,8 +204,9 @@ def estimate(snap: dict) -> dict:
             "sqs:SendMessage on the queue, and AWS has no per-queue spend limit",
             "Lambda SQS pollers: while the event source mapping is enabled, Lambda long-polls even an empty queue and "
             "each empty receive is a billed SQS request (poller count is managed by AWS, not configurable in standard mode)",
-            "Lambda compute: bounded per hour by reserved concurrency 2 x 1 GB (about USD 0.12/hour at the x86 rate), "
-            "not per month",
+            "Lambda compute: bounded per hour by the event source mapping's maximum concurrency 2 x 1 GB (about "
+            "USD 0.12/hour at the x86 rate), not per month; the function is unreserved (account quota 10 leaves no "
+            "room to reserve, since AWS keeps 100 units unreserved)",
             "DynamoDB on-demand: requests and storage scale with traffic; no monthly cap",
             "S3 and CloudWatch Logs: storage and ingest grow with traffic (lifecycle and 14-day log retention bound "
             "storage, not ingest)",

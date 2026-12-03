@@ -78,7 +78,7 @@ against the real account), this estimate and [TEARDOWN.md](TEARDOWN.md).
 
 The Kinesis-based figures in this file are us-east-1 prices. The SQS-first MVP has its own
 Sydney (ap-southeast-2) cost model, priced from the official AWS Price List for that region with no
-Free Tier: idle month **$0.41**, one 4-hour test window **$0.54**, idle + 4 windows **$2.57**, worst
+Free Tier: idle month **$0.42** (incl. the Terraform state bucket), one 4-hour test window **$0.54**, idle + 4 windows **$2.57**, worst
 case modelled (polling left on all month + 4 windows) **$3.23**, against a $10 intended ceiling. One
 idle Kinesis shard alone costs $13.43 a month in Sydney. Details, assumptions and the costs that
 cannot be strictly capped: [P2_SQS_MVP.md](../P2_SQS_MVP.md#4-cost-ap-southeast-2). Regenerate with

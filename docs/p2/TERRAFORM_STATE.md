@@ -24,7 +24,7 @@ terraform {
   backend "s3" {
     bucket       = "REPLACE-with-a-pre-created-state-bucket"
     key          = "aquaops/account/terraform.tfstate"   # envs/dev: aquaops/dev/terraform.tfstate
-    region       = "us-east-1"
+    region       = "ap-southeast-2"   # the organisation SCP allows regional requests only here
     encrypt      = true   # SSE on the state object
     use_lockfile = true   # native S3 locking (.tflock object); no DynamoDB table
   }
@@ -39,9 +39,13 @@ block contains no credentials; Terraform takes them from the AWS profile or SSO 
 
 1. Credentials for exactly the approved account (`aws sts get-caller-identity`).
 2. A state bucket created outside Terraform (state cannot hold its own bucket), in
-   `us-east-1`, with versioning (to recover an earlier state), default encryption,
+   `ap-southeast-2`, with versioning (to recover an earlier state), default encryption,
    Block Public Access, and a bucket policy that limits access to the people who run
-   Terraform. One bucket can hold both keys.
+   Terraform. One bucket can hold both keys. The region is fixed by the organisation's
+   service control policy, which denies regional requests outside `ap-southeast-2`: a
+   bucket or backend in `us-east-1` would fail with an explicit deny. The bucket's
+   region, the backend `region` and the provider `region` (both roots default to
+   `ap-southeast-2`) must all match.
 3. Terraform >= 1.11 for `use_lockfile` (experimental in 1.10; CI and local runs use 1.17.2).
 4. Least-privilege S3 permissions for whoever runs Terraform on a root (account stack
    shown; for `envs/dev` use the `aquaops/dev/` key):
@@ -57,6 +61,29 @@ block contains no credentials; Terraform takes them from the AWS profile or SSO 
    state. With bucket versioning on, an overwritten state can still be recovered from an
    earlier version. Removing a state file entirely is an administrator's action, outside
    Terraform.
+
+## Creating the state bucket (owner step, not done yet)
+
+Run by the owner, once, after approving it. Nothing below has been run. Replace
+`<state-bucket>` with a globally unique name (do not commit it):
+
+```bash
+P="--profile aquaops-terraform --region ap-southeast-2"
+aws s3api create-bucket --bucket <state-bucket> $P   --create-bucket-configuration LocationConstraint=ap-southeast-2
+aws s3api put-bucket-versioning --bucket <state-bucket> $P --versioning-configuration Status=Enabled
+aws s3api put-bucket-encryption --bucket <state-bucket> $P --server-side-encryption-configuration   '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"},"BucketKeyEnabled":true}]}'
+aws s3api put-public-access-block --bucket <state-bucket> $P --public-access-block-configuration   BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws s3api put-bucket-tagging --bucket <state-bucket> $P   --tagging 'TagSet=[{Key=project,Value=aquaops},{Key=purpose,Value=terraform-state}]'
+```
+
+SSE-S3 (`AES256`) avoids a KMS key and KMS request charges. Then attach the
+least-privilege permissions in the table above to the identity that runs Terraform.
+
+**Cost**: the state objects are a few KB each, kept in versions; Terraform makes a handful
+of S3 requests (list, get, put, lock put/delete) per `init`, `plan` or `apply`. At
+ap-southeast-2 prices (S3 Standard $0.025/GB-month, PUT/LIST $0.0055 per 1,000, GET
+$0.00044 per 1,000) this is well under one cent a month; the SQS MVP cost model
+(`scripts/p2_sqs_mvp_cost.py`) carries it as its own lines.
 
 ## Safe initialisation
 

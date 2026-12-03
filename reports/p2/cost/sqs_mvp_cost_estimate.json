@@ -101,7 +101,11 @@
       "ecr_image_gb": 0.9,
       "ecr_images_kept": 1,
       "log_storage_gb": 0.05,
-      "kms_requests": 2000
+      "kms_requests": 2000,
+      "tf_state_gb": 0.01,
+      "tf_state_runs": 100,
+      "tf_state_put_class_per_run": 5,
+      "tf_state_get_per_run": 3
     },
     "polling": {
       "pollers_assumed": 5,
@@ -193,10 +197,12 @@
     "cloudwatch alarms": 0.3,
     "cloudwatch logs storage": 0.0017,
     "kms requests (aws managed keys)": 0.006,
+    "s3 terraform state storage (versioned)": 0.0003,
+    "s3 terraform state requests": 0.0029,
     "sqs requests (mapping disabled)": 0.0,
     "lambda (no invocations)": 0.0
   },
-  "idle_month_usd": 0.41,
+  "idle_month_usd": 0.42,
   "polling_left_enabled_month_usd": {
     "5_pollers": 0.33,
     "10_pollers": 0.66
@@ -221,7 +227,7 @@
   "not_strictly_cappable": [
     "SQS requests: every SendMessage/ReceiveMessage/DeleteMessage is billed; volume is set by whoever holds sqs:SendMessage on the queue, and AWS has no per-queue spend limit",
     "Lambda SQS pollers: while the event source mapping is enabled, Lambda long-polls even an empty queue and each empty receive is a billed SQS request (poller count is managed by AWS, not configurable in standard mode)",
-    "Lambda compute: bounded per hour by reserved concurrency 2 x 1 GB (about USD 0.12/hour at the x86 rate), not per month",
+    "Lambda compute: bounded per hour by the event source mapping's maximum concurrency 2 x 1 GB (about USD 0.12/hour at the x86 rate), not per month; the function is unreserved (account quota 10 leaves no room to reserve, since AWS keeps 100 units unreserved)",
     "DynamoDB on-demand: requests and storage scale with traffic; no monthly cap",
     "S3 and CloudWatch Logs: storage and ingest grow with traffic (lifecycle and 14-day log retention bound storage, not ingest)",
     "ECR storage: up to 5 images kept by the lifecycle policy",
