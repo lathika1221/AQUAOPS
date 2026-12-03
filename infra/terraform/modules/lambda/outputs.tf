@@ -3,11 +3,11 @@ output "ecr_repository_url" {
 }
 
 output "on_failure_queue_arn" {
-  value = aws_sqs_queue.on_failure.arn
+  value = try(aws_sqs_queue.on_failure[0].arn, null)
 }
 
 output "on_failure_queue_url" {
-  value = aws_sqs_queue.on_failure.url
+  value = try(aws_sqs_queue.on_failure[0].url, null)
 }
 
 output "function_names" {

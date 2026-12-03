@@ -113,6 +113,10 @@ jobs:
           P2_TF_SUMMARY_NAME=plan_summary_stage2.json scripts/p2_tf_plan_offline.sh -var-file=stages/stage2-lambda.tfvars.example -var "$L"
           P2_TF_SUMMARY_NAME=plan_summary_stage3.json scripts/p2_tf_plan_offline.sh -var-file=stages/stage3-batch.tfvars.example -var "$L" -var "$E"
           P2_TF_SUMMARY_NAME=plan_summary_stage4.json scripts/p2_tf_plan_offline.sh -var-file=stages/stage4-optional.tfvars.example -var "$L" -var "$E"
+          # SQS-first MVP (docs/P2_SQS_MVP.md): idle shape, then the test-window shape with the SQS image and polling on
+          S='sqs_lambda_image_uri=123456789012.dkr.ecr.ap-southeast-2.amazonaws.com/aquaops-dev-lambda:ci'
+          P2_TF_SUMMARY_NAME=plan_summary_mvp_sqs_only.json scripts/p2_tf_plan_offline.sh -var-file=stages/mvp-sqs-only.tfvars.example
+          P2_TF_SUMMARY_NAME=plan_summary_mvp_sqs_only_window.json scripts/p2_tf_plan_offline.sh -var-file=stages/mvp-sqs-only.tfvars.example -var "$S" -var sqs_event_source_enabled=true
           git diff --exit-code -- reports/p2/terraform/ || { echo "committed plan summaries are out of date"; exit 1; }
 
   pipeline:

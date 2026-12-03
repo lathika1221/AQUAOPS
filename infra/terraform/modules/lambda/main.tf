@@ -1,6 +1,8 @@
 # Container-image Lambdas (the stream processor needs numpy/pandas and the committed
 # P1 models, which exceed the zip limit). Build and push with scripts/p2_build_lambda_image.sh,
-# then set image_uri; until then only the ECR repository and the failure queue exist.
+# then set kinesis_image_uri and/or sqs_image_uri; until then only the ECR repository (and,
+# with the Kinesis consumers enabled, their log groups and failure queue) exist.
+# The two consumer paths are independent: either can be deployed without the other.
 resource "aws_ecr_repository" "lambda" {
   name                 = "${var.prefix}-lambda"
   image_tag_mutability = "IMMUTABLE"
@@ -26,14 +28,21 @@ resource "aws_ecr_lifecycle_policy" "lambda" {
 # Batches that still fail after retries and bisection: metadata (shard, sequence range)
 # goes here; the records stay in Kinesis for the retention period and can be replayed.
 resource "aws_sqs_queue" "on_failure" {
+  count                     = var.kinesis_consumers_enabled ? 1 : 0
   name                      = "${var.prefix}-stream-on-failure"
   message_retention_seconds = 1209600
   sqs_managed_sse_enabled   = true
   tags                      = var.tags
 }
 
+moved {
+  from = aws_sqs_queue.on_failure
+  to   = aws_sqs_queue.on_failure[0]
+}
+
 locals {
-  deploy = var.image_uri != ""
+  deploy_kinesis = var.kinesis_consumers_enabled && var.kinesis_image_uri != ""
+  deploy_sqs     = var.sqs_consumer_enabled && var.sqs_image_uri != ""
   functions = {
     raw-archiver = {
       command = ["aquaops_aws.lambdas.raw_archiver.handler"]
@@ -65,18 +74,18 @@ locals {
 }
 
 resource "aws_cloudwatch_log_group" "fn" {
-  for_each          = local.functions
+  for_each          = var.kinesis_consumers_enabled ? local.functions : {}
   name              = "/aws/lambda/${var.prefix}-${each.key}"
   retention_in_days = var.log_retention_days
   tags              = var.tags
 }
 
 resource "aws_lambda_function" "fn" {
-  for_each      = { for k, v in local.functions : k => v if local.deploy }
+  for_each      = { for k, v in local.functions : k => v if local.deploy_kinesis }
   function_name = "${var.prefix}-${each.key}"
   role          = var.role_arns[each.key]
   package_type  = "Image"
-  image_uri     = var.image_uri
+  image_uri     = var.kinesis_image_uri
   architectures = ["x86_64"]
   memory_size   = each.value.memory
   timeout       = each.value.timeout
@@ -110,28 +119,28 @@ resource "aws_lambda_event_source_mapping" "kinesis" {
   enabled                            = var.consumers_enabled
   destination_config {
     on_failure {
-      destination_arn = aws_sqs_queue.on_failure.arn
+      destination_arn = aws_sqs_queue.on_failure[0].arn
     }
   }
 }
 
 
 resource "aws_cloudwatch_log_group" "sqs_processor" {
-  count             = local.deploy ? 1 : 0
+  count             = local.deploy_sqs ? 1 : 0
   name              = "/aws/lambda/${var.prefix}-sqs-stream-processor"
   retention_in_days = var.log_retention_days
   tags              = var.tags
 }
 
 resource "aws_lambda_function" "sqs_processor" {
-  count         = local.deploy ? 1 : 0
+  count         = local.deploy_sqs ? 1 : 0
   function_name = "${var.prefix}-sqs-stream-processor"
   role          = var.sqs_role_arn
   package_type  = "Image"
-  image_uri     = var.image_uri
+  image_uri     = var.sqs_image_uri
   architectures = ["x86_64"]
-  memory_size   = 1024
-  timeout       = 120
+  memory_size   = var.sqs_memory_mb
+  timeout       = var.sqs_timeout_seconds
 
   image_config {
     command = ["aquaops_aws.lambdas.sqs_processor.handler"]
@@ -156,19 +165,30 @@ resource "aws_lambda_function" "sqs_processor" {
     log_group  = aws_cloudwatch_log_group.sqs_processor[0].name
   }
 
-  reserved_concurrent_executions = 2
+  # hard ceiling on parallel SQS invocations (and so on Lambda compute per hour)
+  reserved_concurrent_executions = var.sqs_max_concurrency
   tags                           = var.tags
+
+  lifecycle {
+    precondition {
+      condition     = var.sqs_visibility_timeout_seconds >= 6 * var.sqs_timeout_seconds
+      error_message = "The SQS visibility timeout must be at least 6x the SQS consumer timeout (AWS guidance for Lambda event sources)."
+    }
+  }
 }
 
+# Standard (on-demand) polling mode, never provisioned mode (which bills for event pollers).
+# While enabled, Lambda long-polls the queue even when it is empty and each receive is a
+# billed SQS request; disable it outside a test window (sqs_event_source_enabled = false).
 resource "aws_lambda_event_source_mapping" "sqs" {
-  count                   = local.deploy ? 1 : 0
+  count                   = local.deploy_sqs ? 1 : 0
   event_source_arn        = var.sqs_queue_arn
   function_name           = aws_lambda_function.sqs_processor[0].arn
-  batch_size              = 10
+  batch_size              = 10 # FIFO maximum outside provisioned mode
   function_response_types = ["ReportBatchItemFailures"]
-  enabled                 = var.consumers_enabled
+  enabled                 = var.sqs_event_source_enabled
 
   scaling_config {
-    maximum_concurrency = 2
+    maximum_concurrency = var.sqs_max_concurrency
   }
 }

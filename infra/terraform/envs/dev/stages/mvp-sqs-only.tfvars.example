@@ -1,0 +1,41 @@
+# SQS-first MVP (ap-southeast-2): SQS FIFO queue + FIFO DLQ -> one container Lambda -> S3 + DynamoDB.
+# Intended ceiling: USD 10 / month. docs/P2_SQS_MVP.md has the plan, cost model and teardown.
+# Use with the owner's git-ignored terraform.tfvars (account id, region = "ap-southeast-2", alert e-mail):
+#   terraform plan -var-file=terraform.tfvars -var-file=stages/mvp-sqs-only.tfvars.example -out=mvp.tfplan
+# then, after the image is pushed, for the test window only:
+#   ... -var sqs_lambda_image_uri=<account>.dkr.ecr.ap-southeast-2.amazonaws.com/aquaops-dev-lambda@sha256:<digest> \
+#       -var sqs_event_source_enabled=true
+# No credentials, account ids, emails or image URIs belong in this file.
+#
+# Creates: SQS FIFO + DLQ (SSE-SQS, TLS-only, redrive after 5 receives), DynamoDB state + ledger
+# (on-demand), 3 S3 buckets, 1 ECR repository, the SQS consumer role, SNS alerts topic, CloudWatch
+# alarms (SQS DLQ, oldest message age, plus Lambda errors once deployed), an alert-only budget.
+# Creates NO Kinesis stream or consumer, VPC, VPC endpoint, NAT gateway, Glue, EMR, Aurora, DMS or Redshift.
+
+# transports: SQS only (the Kinesis code and modules are unchanged and still available)
+enable_kinesis           = false
+enable_kinesis_consumers = false
+enable_sqs               = true
+enable_sqs_consumer      = true
+
+# the event source mapping exists but does not poll until a test window sets it true
+# (while it polls, every empty long-poll receive is a billed SQS request)
+sqs_event_source_enabled = false
+
+# services that stay off
+enable_network  = false
+enable_glue     = false
+enable_emr      = false
+enable_aurora   = false
+enable_dms      = false
+enable_redshift = false
+
+# image URIs come from the command line, never this file
+lambda_image_uri         = ""
+kinesis_lambda_image_uri = ""
+sqs_lambda_image_uri     = ""
+emr_image_uri            = ""
+
+# alert-only budget at the intended ceiling (AWS Budgets never stops spend)
+monthly_budget_usd = 10
+disposable         = true

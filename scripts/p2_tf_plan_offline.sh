@@ -11,7 +11,8 @@
 # A plan against Moto is NOT evidence that AWS would accept the resources: the AWS API
 # validates many arguments only at apply time. Nothing is applied.
 # P2_TF_SUMMARY_NAME=plan_summary_stage1.json writes the summary under that name instead
-# (used for the staged plans in docs/P2_AWS_DEPLOYMENT_STAGES.md).
+# (used for the staged plans in docs/P2_AWS_DEPLOYMENT_STAGES.md and docs/P2_SQS_MVP.md).
+# P2_TF_PLAN_JSON_OUT=/tmp/x.json also keeps the full `terraform show -json` output there.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 MOTO=${MOTO_URL:-http://127.0.0.1:5055}
@@ -89,6 +90,7 @@ HCL
 terraform init -backend=false -input=false -no-color >/dev/null
 terraform plan -input=false -no-color -lock=false -refresh=false "${VARS[@]}" -out=plan.bin > plan.txt
 terraform show -json plan.bin > plan.json
+if [[ -n "${P2_TF_PLAN_JSON_OUT:-}" ]]; then cp plan.json "$P2_TF_PLAN_JSON_OUT"; fi   # for inspection; never committed
 "$PY" - "$ROOT/reports/p2/terraform" "$*" "$STACK" "${P2_TF_SUMMARY_NAME:-}" <<'PY'
 import collections, json, re, sys, pathlib
 out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
@@ -97,7 +99,7 @@ p = json.load(open("plan.json"))
 rc = [r for r in p["resource_changes"] if r["mode"] == "managed" and r["change"]["actions"] != ["no-op"]]
 imports = [r["address"] for r in p["resource_changes"] if r["mode"] == "managed" and r["change"].get("importing")]
 by_type = collections.Counter(r["type"] for r in rc)
-by_mod = collections.Counter((r.get("module_address") or "root").split(".")[1] if r.get("module_address") else "root" for r in rc)
+by_mod = collections.Counter((r.get("module_address") or "root").split(".")[1].split("[")[0] if r.get("module_address") else "root" for r in rc)
 if stack == "account":
     name = "plan_summary_account_adopt.json" if "adopt_existing_roles" in flags else "plan_summary_account.json"
 else:

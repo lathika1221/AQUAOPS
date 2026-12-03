@@ -20,7 +20,7 @@ output "logs_bucket" {
 }
 
 output "kinesis_stream" {
-  value = module.kinesis.stream_name
+  value = try(module.kinesis[0].stream_name, null)
 }
 
 output "state_table" {
@@ -36,19 +36,19 @@ output "ecr_repository_url" {
 }
 
 output "glue_databases" {
-  value = module.glue.database_names
+  value = try(module.glue[0].database_names, null)
 }
 
 output "glue_jobs" {
-  value = module.glue.job_names
+  value = try(module.glue[0].job_names, null)
 }
 
 output "emr_application_id" {
-  value = module.emr_serverless.application_id
+  value = try(module.emr_serverless[0].application_id, null)
 }
 
 output "emr_ecr_repository_url" {
-  value = module.emr_serverless.ecr_repository_url
+  value = try(module.emr_serverless[0].ecr_repository_url, null)
 }
 
 output "emr_runtime_role_arn" {
@@ -86,17 +86,46 @@ output "glue_role_arn" {
 }
 
 output "sqs_queue_name" {
-  value = module.sqs.queue_name
+  value = try(module.sqs[0].queue_name, null)
 }
 
 output "sqs_queue_url" {
-  value = module.sqs.queue_url
+  value = try(module.sqs[0].queue_url, null)
 }
 
 output "sqs_dead_letter_queue_url" {
-  value = module.sqs.dead_letter_queue_url
+  value = try(module.sqs[0].dead_letter_queue_url, null)
 }
 
 output "sqs_processor_function_name" {
   value = module.lambda.sqs_processor_function_name
+}
+
+output "sqs_dead_letter_queue_name" {
+  value = try(module.sqs[0].dead_letter_queue_name, null)
+}
+
+output "lambda_function_names" {
+  description = "Every consumer function this plan creates (Kinesis and SQS paths)"
+  value = merge(module.lambda.function_names,
+  module.lambda.sqs_processor_function_name == null ? {} : { "sqs-stream-processor" = module.lambda.sqs_processor_function_name })
+}
+
+output "transport_flags" {
+  description = "Effective transport switches (what this plan actually creates)"
+  value = {
+    kinesis           = var.enable_kinesis
+    kinesis_consumers = local.kinesis_consumers_enabled
+    sqs               = var.enable_sqs
+    sqs_consumer      = local.sqs_consumer_enabled
+    sqs_polling       = local.sqs_consumer_enabled && var.sqs_event_source_enabled
+    network           = local.network_enabled
+    glue              = var.enable_glue
+    emr               = var.enable_emr
+  }
+}
+
+output "sqs_producer_policy_json" {
+  description = "Least-privilege policy for whoever runs aquaops_aws.ingest.sqs_producer (sqs:SendMessage on the telemetry queue only)"
+  value       = try(module.sqs[0].producer_policy_json, null)
 }

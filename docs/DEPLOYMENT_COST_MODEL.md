@@ -101,3 +101,13 @@ running).
   maximum 2 ACU, a single Kinesis shard.
 * `allowed_account_ids` refuses any other account; no workflow can apply Terraform or push images.
 * The P1 VM is the only recurring cost if P2 is never deployed.
+
+## SQS-first MVP, ap-southeast-2 (added 2026-12-03)
+
+The Kinesis-based figures in this file are us-east-1 prices. The SQS-first MVP has its own
+Sydney (ap-southeast-2) cost model, priced from the official AWS Price List for that region with no
+Free Tier: idle month **$0.41**, one 4-hour test window **$0.54**, idle + 4 windows **$2.57**, worst
+case modelled (polling left on all month + 4 windows) **$3.23**, against a $10 intended ceiling. One
+idle Kinesis shard alone costs $13.43 a month in Sydney. Details, assumptions and the costs that
+cannot be strictly capped: [P2_SQS_MVP.md](P2_SQS_MVP.md#4-cost-ap-southeast-2). Regenerate with
+`python scripts/p2_sqs_mvp_cost.py --refresh`.

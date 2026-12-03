@@ -32,7 +32,7 @@ offline plans, and a test fails if any workflow contains `terraform apply`, `des
 |---|---|---|
 | 0.1 | An AWS account used only for AQUAOPS (or a sandbox account in an organisation), with MFA on the root user and the root user's access keys deleted | blast radius; the teardown lists everything tagged `project=aquaops` |
 | 0.2 | Human access through IAM Identity Center (SSO) or an IAM role with MFA, used as an AWS CLI **profile**; no long-lived access keys in files, environment files or the repository | credentials never enter the repository or CI |
-| 0.3 | The 12-digit account id and the region (us-east-1 is the priced default) written into the owner's git-ignored `infra/terraform/envs/dev/terraform.tfvars` (`allowed_account_ids`, `region`) | Terraform refuses any other account; the teardown checks both |
+| 0.3 | The 12-digit account id and the region (the Terraform default is now ap-southeast-2; the stage 1-4 cost lines are us-east-1 prices, the SQS MVP is priced for ap-southeast-2) written into the owner's git-ignored `infra/terraform/envs/dev/terraform.tfvars` (`allowed_account_ids`, `region`) | Terraform refuses any other account; the teardown checks both |
 | 0.4 | An alert email address in `alert_emails` (same file), and the SNS subscription confirmed after Stage 1 | budget and alarm notifications; the plan refuses an empty list |
 | 0.5 | An AWS Budget in the Billing console as a second guard, independent of Terraform (the Terraform one is created in Stage 1) | a budget alerts, it does not stop spending |
 | 0.6 | Cost Explorer enabled (Billing console); cost-allocation tags `project` and `environment` activated | per-stage actual costs replace these estimates |
@@ -45,12 +45,13 @@ Check (read-only, free): `aws sts get-caller-identity --profile <profile>` shows
 
 ## Stage 1: foundation
 
-Resources: **81** (`reports/p2/terraform/plan_summary_stage1.json`): VPC with three private
+Resources: **77** (`reports/p2/terraform/plan_summary_stage1.json`): VPC with three private
 subnets and an S3 gateway endpoint (no NAT gateway), three S3 buckets (lake, artifacts, logs)
 with Block Public Access, encryption and lifecycle rules, one Kinesis stream with one
 provisioned shard, two DynamoDB on-demand tables, two ECR repositories (IMMUTABLE tags, scan
 on push), the Glue Data Catalog databases, tables, crawlers, Data Quality ruleset and job
-definitions, the EMR Serverless application (no image, no pre-initialised capacity), IAM roles,
+definitions, the EMR Serverless application (no image, no pre-initialised capacity), IAM roles (the DMS
+and Redshift roles only when those services are enabled),
 the Lambda on-failure SQS queue, three CloudWatch alarms, an SNS topic and the AWS Budget.
 **No Lambda function is created** while `lambda_image_uri` is empty.
 
@@ -66,7 +67,7 @@ export AWS_PROFILE=<approved profile> AWS_REGION=<approved region>
 cd infra/terraform/envs/dev
 terraform init                                   # with the owner's backend.tf
 terraform plan -var-file=terraform.tfvars -var-file=stages/stage1-foundation.tfvars.example -out=stage1.tfplan
-terraform show stage1.tfplan | less              # owner reviews: 81 to add, 0 to change, 0 to destroy
+terraform show stage1.tfplan | less              # owner reviews: 77 to add, 0 to change, 0 to destroy
 terraform apply stage1.tfplan                    # ONLY after written approval of this plan
 cd ../../../.. && eval "$(scripts/p2_env_from_terraform.sh)"
 AQUAOPS_CLOUD_TESTS=1 AQUAOPS_CLOUD_ACCOUNT=<id> AQUAOPS_CLOUD_STAGE=1 python -m pytest -q tests/p2/cloud/test_cloud_stages.py -rs
@@ -76,7 +77,7 @@ Then confirm the SNS email subscription from the inbox.
 
 ## Stage 2: Lambda consumers on Kinesis
 
-Resources: **87** (+2 Lambda functions, +2 event-source mappings, +2 alarms;
+Resources: **83** (+2 Lambda functions, +2 event-source mappings, +2 alarms;
 `plan_summary_stage2.json`). The mappings use batch bisection on error, bounded retries and
 the SQS on-failure destination.
 
@@ -105,7 +106,7 @@ AQUAOPS_CLOUD_TESTS=1 AQUAOPS_CLOUD_ACCOUNT=<id> AQUAOPS_CLOUD_STAGE=2 \
 
 ## Stage 3: Glue ETL, Data Quality and the EMR Serverless backfill
 
-Resources: **87**, the same set as Stage 2; setting `emr_image_uri` changes the EMR
+Resources: **83**, the same set as Stage 2; setting `emr_image_uri` changes the EMR
 application in place (`plan_summary_stage3.json`). The job code is uploaded to the artifacts
 bucket by `scripts/p2_package_artifacts.sh --upload`.
 
@@ -230,7 +231,11 @@ P2_TF_SUMMARY_NAME=plan_summary_stage2.json scripts/p2_tf_plan_offline.sh -var-f
 # stage 3 and 4: see .github/workflows/p2-ci.yml, which regenerates all four and fails if they differ
 ```
 
-Results on 2026-11-30 (Terraform 1.17.2, AWS provider 6.74.0, Moto 5.2.6): 81, 87, 87 and 104
-resources to create, every action `create`. Stage tfvars files hold only flags; the account
+Results on 2026-12-03 (Terraform 1.17.2, AWS provider 6.74.0, Moto 5.2.6): 77, 83, 83 and 104
+resources to create, every action `create` (2026-11-30: 81, 87, 87, 104; the four fewer
+resources in stages 1-3 are the DMS S3-target and Redshift roles and policies, which are now
+created only with `enable_dms` / `enable_redshift`). Stages 1-4 set `enable_sqs = false`: they are
+the Kinesis path, unchanged. The SQS-first MVP is a separate stage file,
+`stages/mvp-sqs-only.tfvars.example`, documented in [P2_SQS_MVP.md](P2_SQS_MVP.md). Stage tfvars files hold only flags; the account
 id, region, alert emails and image URIs stay in the owner's git-ignored files or on the
 command line, and a test enforces that.

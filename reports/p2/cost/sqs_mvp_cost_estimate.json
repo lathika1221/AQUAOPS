@@ -1,0 +1,231 @@
+{
+  "note": "ESTIMATE from the official AWS Price List (ap-southeast-2, on-demand, USD, excl. tax) and assumed usage; Free Tier NOT applied; nothing measured on AWS",
+  "region": "ap-southeast-2",
+  "price_publication_dates": {
+    "AWSQueueService": "2026-11-25T15:01:23Z",
+    "AWSLambda": "2026-11-25T20:57:55Z",
+    "AmazonDynamoDB": "2026-11-25T15:02:09Z",
+    "AmazonS3": "2026-11-29T21:33:00Z",
+    "AmazonCloudWatch": "2026-11-25T15:02:40Z",
+    "AmazonECR": "2026-11-27T15:28:12Z",
+    "awskms": "2026-11-25T15:02:14Z",
+    "AmazonSNS": "2026-11-25T15:02:42Z",
+    "AmazonKinesis": "2026-11-25T15:02:23Z"
+  },
+  "prices_used_usd": {
+    "sqs_fifo_request": {
+      "usd": 5e-07,
+      "unit": "Requests",
+      "usagetype": "APS2-Requests-FIFO-Tier1"
+    },
+    "lambda_gb_second_x86": {
+      "usd": 1.66667e-05,
+      "unit": "Lambda-GB-Second",
+      "usagetype": "APS2-Lambda-GB-Second"
+    },
+    "lambda_request": {
+      "usd": 2e-07,
+      "unit": "Request",
+      "usagetype": "APS2-Request"
+    },
+    "dynamodb_wru": {
+      "usd": 7.1e-07,
+      "unit": "WriteRequestUnits",
+      "usagetype": "APS2-WriteRequestUnits"
+    },
+    "dynamodb_rru": {
+      "usd": 1.425e-07,
+      "unit": "ReadRequestUnits",
+      "usagetype": "APS2-ReadRequestUnits"
+    },
+    "dynamodb_storage_gb_month": {
+      "usd": 0.285,
+      "unit": "GB-Mo",
+      "usagetype": "APS2-TimedStorage-ByteHrs"
+    },
+    "s3_standard_gb_month": {
+      "usd": 0.025,
+      "unit": "GB-Mo",
+      "usagetype": "APS2-TimedStorage-ByteHrs"
+    },
+    "s3_put_request": {
+      "usd": 5.5e-06,
+      "unit": "Requests",
+      "usagetype": "APS2-Requests-Tier1"
+    },
+    "s3_get_request": {
+      "usd": 4.4e-07,
+      "unit": "Requests",
+      "usagetype": "APS2-Requests-Tier2"
+    },
+    "cloudwatch_logs_ingest_gb": {
+      "usd": 0.67,
+      "unit": "GB",
+      "usagetype": "APS2-DataProcessing-Bytes"
+    },
+    "cloudwatch_logs_storage_gb_month": {
+      "usd": 0.033,
+      "unit": "GB-Mo",
+      "usagetype": "APS2-TimedStorage-ByteHrs"
+    },
+    "cloudwatch_alarm_month": {
+      "usd": 0.1,
+      "unit": "Alarms",
+      "usagetype": "APS2-CW:AlarmMonitorUsage"
+    },
+    "ecr_storage_gb_month": {
+      "usd": 0.1,
+      "unit": "GB-Mo",
+      "usagetype": "APS2-TimedStorage-ByteHrs"
+    },
+    "kms_request": {
+      "usd": 3e-06,
+      "unit": "Requests",
+      "usagetype": "ap-southeast-2-KMS-Requests"
+    },
+    "sns_email": {
+      "usd": 2e-05,
+      "unit": "Notifications",
+      "usagetype": "APS2-DeliveryAttempts-SMTP"
+    },
+    "kinesis_shard_hour": {
+      "usd": 0.0184,
+      "unit": "ShardHour",
+      "usagetype": "APS2-Storage-ShardHour"
+    }
+  },
+  "assumptions": {
+    "idle": {
+      "s3_gb": 0.1,
+      "dynamodb_gb": 0.05,
+      "ecr_image_gb": 0.9,
+      "ecr_images_kept": 1,
+      "log_storage_gb": 0.05,
+      "kms_requests": 2000
+    },
+    "polling": {
+      "pollers_assumed": 5,
+      "pollers_upper": 10,
+      "long_poll_seconds": 20
+    },
+    "window": {
+      "hours": 4.0,
+      "events": 8928,
+      "sqs_requests_per_event": 3,
+      "lambda_invocations": 8928,
+      "lambda_seconds_each": 1.0,
+      "lambda_gb": 1.0,
+      "lambda_cold_starts": 10,
+      "lambda_init_seconds": 10.0,
+      "ddb_wru_per_event": 20,
+      "ddb_rru_per_event": 5,
+      "s3_puts_per_event": 4,
+      "s3_gets": 0,
+      "log_gb": 0.05,
+      "kms_requests": 2000,
+      "alert_emails": 20
+    },
+    "alarms_idle_plan": 2,
+    "alarms_window_plan": 3
+  },
+  "offline_plans": {
+    "plan_summary_mvp_sqs_only.json": {
+      "resources_to_create": 38,
+      "by_type": {
+        "aws_budgets_budget": 1,
+        "aws_cloudwatch_log_group": 1,
+        "aws_cloudwatch_metric_alarm": 2,
+        "aws_dynamodb_table": 2,
+        "aws_ecr_lifecycle_policy": 1,
+        "aws_ecr_repository": 1,
+        "aws_iam_role": 1,
+        "aws_iam_role_policy": 1,
+        "aws_s3_bucket": 3,
+        "aws_s3_bucket_lifecycle_configuration": 3,
+        "aws_s3_bucket_ownership_controls": 3,
+        "aws_s3_bucket_policy": 3,
+        "aws_s3_bucket_public_access_block": 3,
+        "aws_s3_bucket_server_side_encryption_configuration": 3,
+        "aws_s3_bucket_versioning": 1,
+        "aws_sns_topic": 1,
+        "aws_sns_topic_policy": 1,
+        "aws_sns_topic_subscription": 1,
+        "aws_sqs_queue": 2,
+        "aws_sqs_queue_policy": 2,
+        "aws_sqs_queue_redrive_allow_policy": 1,
+        "random_id": 1
+      }
+    },
+    "plan_summary_mvp_sqs_only_window.json": {
+      "resources_to_create": 42,
+      "by_type": {
+        "aws_budgets_budget": 1,
+        "aws_cloudwatch_log_group": 2,
+        "aws_cloudwatch_metric_alarm": 3,
+        "aws_dynamodb_table": 2,
+        "aws_ecr_lifecycle_policy": 1,
+        "aws_ecr_repository": 1,
+        "aws_iam_role": 1,
+        "aws_iam_role_policy": 1,
+        "aws_lambda_event_source_mapping": 1,
+        "aws_lambda_function": 1,
+        "aws_s3_bucket": 3,
+        "aws_s3_bucket_lifecycle_configuration": 3,
+        "aws_s3_bucket_ownership_controls": 3,
+        "aws_s3_bucket_policy": 3,
+        "aws_s3_bucket_public_access_block": 3,
+        "aws_s3_bucket_server_side_encryption_configuration": 3,
+        "aws_s3_bucket_versioning": 1,
+        "aws_sns_topic": 1,
+        "aws_sns_topic_policy": 1,
+        "aws_sns_topic_subscription": 1,
+        "aws_sqs_queue": 2,
+        "aws_sqs_queue_policy": 2,
+        "aws_sqs_queue_redrive_allow_policy": 1,
+        "random_id": 1
+      }
+    }
+  },
+  "idle_month_lines_usd": {
+    "s3 storage (3 buckets)": 0.0025,
+    "dynamodb storage (state + ledger)": 0.0142,
+    "ecr storage (lambda image)": 0.09,
+    "cloudwatch alarms": 0.3,
+    "cloudwatch logs storage": 0.0017,
+    "kms requests (aws managed keys)": 0.006,
+    "sqs requests (mapping disabled)": 0.0,
+    "lambda (no invocations)": 0.0
+  },
+  "idle_month_usd": 0.41,
+  "polling_left_enabled_month_usd": {
+    "5_pollers": 0.33,
+    "10_pollers": 0.66
+  },
+  "test_window_4h_lines_usd": {
+    "sqs fifo requests": 0.017,
+    "lambda compute (x86, 1 GB)": 0.1505,
+    "lambda requests": 0.0018,
+    "dynamodb on-demand requests": 0.1331,
+    "s3 requests": 0.1964,
+    "cloudwatch logs ingest": 0.0335,
+    "kms requests": 0.006,
+    "sns alert e-mails": 0.0004
+  },
+  "test_window_4h_usd": 0.54,
+  "month_idle_plus_4_windows_usd": 2.57,
+  "month_worst_case_polling_on_plus_4_windows_usd": 3.23,
+  "ceiling_usd": 10.0,
+  "within_ceiling": true,
+  "windows_affordable_under_ceiling": 16,
+  "comparison_kinesis_1_shard_month_usd": 13.43,
+  "not_strictly_cappable": [
+    "SQS requests: every SendMessage/ReceiveMessage/DeleteMessage is billed; volume is set by whoever holds sqs:SendMessage on the queue, and AWS has no per-queue spend limit",
+    "Lambda SQS pollers: while the event source mapping is enabled, Lambda long-polls even an empty queue and each empty receive is a billed SQS request (poller count is managed by AWS, not configurable in standard mode)",
+    "Lambda compute: bounded per hour by reserved concurrency 2 x 1 GB (about USD 0.12/hour at the x86 rate), not per month",
+    "DynamoDB on-demand: requests and storage scale with traffic; no monthly cap",
+    "S3 and CloudWatch Logs: storage and ingest grow with traffic (lifecycle and 14-day log retention bound storage, not ingest)",
+    "ECR storage: up to 5 images kept by the lifecycle policy",
+    "Data transfer out of AWS and tax (none expected for this design, but not capped)",
+    "AWS Budgets: alerts only, evaluated a few times a day; it never stops resources or spend"
+  ]
+}
