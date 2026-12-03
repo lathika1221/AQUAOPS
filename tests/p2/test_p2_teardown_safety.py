@@ -14,6 +14,8 @@ import os
 import re
 import stat
 import subprocess
+import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -104,6 +106,67 @@ def test_resources_outside_terraform_are_reported_not_deleted():
     assert r["ok"] and r["outside_terraform"] == [extra]
 
 
+
+def _bash_executables() -> tuple[Path, Path | None]:
+    if os.name != "nt":
+        bash = shutil.which("bash")
+        if not bash:
+            raise RuntimeError("Bash executable not found")
+        return Path(bash), None
+
+    candidates = []
+    override = os.environ.get("AQUAOPS_TEST_BASH")
+    if override:
+        candidates.append(Path(override))
+
+    git = shutil.which("git")
+    if git:
+        for parent in Path(git).resolve().parents:
+            if parent.name.lower() == "git":
+                candidates.append(parent / "bin" / "bash.exe")
+
+    for base in (
+        Path(os.environ.get("ProgramFiles", "C:/Program Files")),
+        Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")),
+    ):
+        candidates.append(base / "Git" / "bin" / "bash.exe")
+
+    bash = next((x for x in candidates if x.is_file()), None)
+    if bash is None:
+        raise RuntimeError("Git Bash was not found")
+
+    cygpath = bash.parent.parent / "usr" / "bin" / "cygpath.exe"
+    if not cygpath.is_file():
+        raise RuntimeError(f"cygpath was not found: {cygpath}")
+
+    return bash, cygpath
+
+
+def _cygpath_to_unix(value: str | Path, cygpath: Path | None) -> str:
+    if os.name != "nt":
+        return str(value)
+    if cygpath is None:
+        raise RuntimeError("cygpath is required on Windows")
+
+    result = subprocess.run(
+        [str(cygpath), "-u", str(value)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout.strip()
+
+
+def _cygpath_path_list(value: str, cygpath: Path) -> str:
+    result = subprocess.run(
+        [str(cygpath), "-u", "-p", value],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout.strip()
+
+
 # ------------------------------------------------------------------ script tests with stubbed aws/terraform
 AWS_STUB = r'''#!/usr/bin/env bash
 echo "aws $*" >> "$STUB_LOG"
@@ -141,13 +204,53 @@ def stubs(tmp_path):
            "STUB_STATE": str(tmp_path / "state.txt")}
     env.pop("AWS_PROFILE", None)
 
+    env["PATH"] = os.environ.get("PATH", "")
+    bash, cygpath = _bash_executables()
+
     class S:
         path = tmp_path
         e = env
 
         @staticmethod
         def run(*args: str) -> subprocess.CompletedProcess:
-            return subprocess.run(["bash", str(SCRIPT), *args], env=env, capture_output=True, text=True, timeout=60)
+            run_env = dict(env)
+
+            if os.name == "nt":
+                script = _cygpath_to_unix(SCRIPT, cygpath)
+                bindir_unix = _cygpath_to_unix(bindir, cygpath)
+                native_path = _cygpath_path_list(env["PATH"], cygpath)
+
+                run_env["PATH"] = ":".join(
+                    [bindir_unix, "/usr/bin", "/bin", native_path]
+                )
+
+                for key in ("STUB_LOG", "STUB_PLAN_JSON", "STUB_TAGGED", "STUB_STATE"):
+                    run_env[key] = _cygpath_to_unix(env[key], cygpath)
+
+                run_env["PYTHON"] = _cygpath_to_unix(sys.executable, cygpath)
+
+                converted_args = []
+                path_argument = False
+                for arg in args:
+                    if path_argument:
+                        converted_args.append(_cygpath_to_unix(arg, cygpath))
+                        path_argument = False
+                    else:
+                        converted_args.append(arg)
+                        path_argument = arg in ("--review-dir", "--apply-reviewed")
+            else:
+                script = str(SCRIPT)
+                run_env["PATH"] = f"{bindir}:{env.get('PATH', '')}"
+                run_env["PYTHON"] = sys.executable
+                converted_args = list(args)
+
+            return subprocess.run(
+                [str(bash), script, *converted_args],
+                env=run_env,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
 
         @staticmethod
         def calls() -> str:
@@ -236,7 +339,12 @@ def test_apply_uses_exactly_the_saved_plan_and_verifies_nothing_is_left(stubs):
     assert r.returncode == 0, r.stdout + r.stderr
     new = stubs.calls()[len(before):]
     applies = [line for line in new.splitlines() if re.search(r"terraform .*\bapply\b", line)]
-    assert applies == [f"terraform -chdir={ROOT}/infra/terraform/envs/dev apply -input=false {d}/destroy.tfplan"]
+    _, cygpath = _bash_executables()
+    expected_root = _cygpath_to_unix(ROOT, cygpath)
+    expected_plan = _cygpath_to_unix(d / "destroy.tfplan", cygpath)
+    assert applies == [
+        f"terraform -chdir={expected_root}/infra/terraform/envs/dev apply -input=false {expected_plan}"
+    ]
     assert " plan " not in new                                     # never re-planned at apply time
     assert "state list" in new and "delete-log-group" not in new  # no sweep without --sweep-logs
     assert "no tagged resources remain" in r.stdout

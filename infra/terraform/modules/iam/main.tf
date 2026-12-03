@@ -39,7 +39,7 @@ data "aws_iam_policy_document" "assume" {
 
 # ---------- Lambda: raw archiver and stream processor ----------
 resource "aws_iam_role" "lambda" {
-  for_each           = toset(["raw-archiver", "stream-processor"])
+  for_each           = toset(["raw-archiver", "stream-processor", "sqs-stream-processor"])
   name               = "${var.prefix}-${each.key}"
   assume_role_policy = data.aws_iam_policy_document.assume["lambda"].json
   tags               = var.tags
@@ -64,7 +64,7 @@ data "aws_iam_policy_document" "lambda_common" {
   statement {
     sid       = "OnFailureDestination"
     actions   = ["sqs:SendMessage"]
-    resources = [var.lambda_dlq_arn]
+    resources = ["arn:${local.part}:sqs:${var.region}:${local.account}:${var.prefix}-stream-on-failure"]
   }
 }
 
@@ -87,7 +87,7 @@ data "aws_iam_policy_document" "stream_processor" {
   statement {
     sid = "StateTables"
     actions = ["dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem",
-    "dynamodb:BatchWriteItem", "dynamodb:ConditionCheckItem"]
+    "dynamodb:BatchWriteItem", "dynamodb:ConditionCheckItem", "dynamodb:TransactWriteItems"]
     resources = [var.state_table_arn, "${var.state_table_arn}/index/*", var.ledger_table_arn]
   }
   dynamic "statement" {
@@ -118,6 +118,77 @@ resource "aws_iam_role_policy" "stream_processor" {
   policy = data.aws_iam_policy_document.stream_processor.json
 }
 
+data "aws_iam_policy_document" "sqs_stream_processor" {
+  statement {
+    sid       = "ConsumeTelemetryQueue"
+    actions   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"]
+    resources = [var.sqs_queue_arn]
+  }
+
+  statement {
+    sid     = "WriteTelemetryLake"
+    actions = ["s3:PutObject"]
+    resources = [
+      "${local.lake}/raw/telemetry/*",
+      "${local.lake}/processed/stream/*"
+    ]
+  }
+
+  statement {
+    sid = "StateAndEventLedger"
+    actions = [
+      "dynamodb:GetItem",
+      "dynamodb:BatchGetItem",
+      "dynamodb:Query",
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:ConditionCheckItem",
+      "dynamodb:TransactWriteItems"
+    ]
+    resources = [
+      var.state_table_arn,
+      "${var.state_table_arn}/index/*",
+      var.ledger_table_arn
+    ]
+  }
+
+  statement {
+    sid     = "SQSProcessorLogs"
+    actions = ["logs:CreateLogStream", "logs:PutLogEvents"]
+    resources = [
+      "arn:${local.part}:logs:${var.region}:${local.account}:log-group:/aws/lambda/${var.prefix}-sqs-stream-processor:*"
+    ]
+  }
+
+  dynamic "statement" {
+    for_each = var.aurora_enabled ? [1] : []
+    content {
+      sid = "IncidentsViaDataApi"
+      actions = [
+        "rds-data:ExecuteStatement",
+        "rds-data:BeginTransaction",
+        "rds-data:BatchExecuteStatement",
+        "rds-data:CommitTransaction",
+        "rds-data:RollbackTransaction"
+      ]
+      resources = [var.aurora_cluster_arn]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = var.aurora_enabled ? [1] : []
+    content {
+      sid       = "IncidentWriterSecret"
+      actions   = ["secretsmanager:GetSecretValue"]
+      resources = [var.aurora_secret_arn]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "sqs_stream_processor" {
+  role   = aws_iam_role.lambda["sqs-stream-processor"].id
+  policy = data.aws_iam_policy_document.sqs_stream_processor.json
+}
 # ---------- Glue jobs and crawler ----------
 resource "aws_iam_role" "glue" {
   name               = "${var.prefix}-glue"

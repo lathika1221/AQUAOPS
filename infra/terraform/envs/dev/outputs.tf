@@ -84,3 +84,19 @@ output "glue_role_arn" {
   description = "Role for Glue jobs and Data Quality evaluation runs (docs/P2_AWS_DEPLOYMENT_STAGES.md, stage 3)"
   value       = module.iam.glue_role_arn
 }
+
+output "sqs_queue_name" {
+  value = module.sqs.queue_name
+}
+
+output "sqs_queue_url" {
+  value = module.sqs.queue_url
+}
+
+output "sqs_dead_letter_queue_url" {
+  value = module.sqs.dead_letter_queue_url
+}
+
+output "sqs_processor_function_name" {
+  value = module.lambda.sqs_processor_function_name
+}

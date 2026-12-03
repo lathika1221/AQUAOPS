@@ -114,3 +114,61 @@ resource "aws_lambda_event_source_mapping" "kinesis" {
     }
   }
 }
+
+
+resource "aws_cloudwatch_log_group" "sqs_processor" {
+  count             = local.deploy ? 1 : 0
+  name              = "/aws/lambda/${var.prefix}-sqs-stream-processor"
+  retention_in_days = var.log_retention_days
+  tags              = var.tags
+}
+
+resource "aws_lambda_function" "sqs_processor" {
+  count         = local.deploy ? 1 : 0
+  function_name = "${var.prefix}-sqs-stream-processor"
+  role          = var.sqs_role_arn
+  package_type  = "Image"
+  image_uri     = var.image_uri
+  architectures = ["x86_64"]
+  memory_size   = 1024
+  timeout       = 120
+
+  image_config {
+    command = ["aquaops_aws.lambdas.sqs_processor.handler"]
+  }
+
+  environment {
+    variables = merge({
+      AQUAOPS_LAKE_ROOT      = "s3://${var.lake_bucket}"
+      AQUAOPS_STATE_TABLE    = var.state_table
+      AQUAOPS_LEDGER_TABLE   = var.ledger_table
+      AQUAOPS_PIPELINE       = "aws-sqs-stream-processor-v1"
+      AQUAOPS_SQS_QUEUE_NAME = var.sqs_queue_name
+      }, var.aurora_enabled ? {
+      AQUAOPS_AURORA_CLUSTER_ARN = var.aurora_cluster_arn
+      AQUAOPS_AURORA_SECRET_ARN  = var.aurora_secret_arn
+      AQUAOPS_AURORA_DATABASE    = var.aurora_database
+    } : {})
+  }
+
+  logging_config {
+    log_format = "Text"
+    log_group  = aws_cloudwatch_log_group.sqs_processor[0].name
+  }
+
+  reserved_concurrent_executions = 2
+  tags                           = var.tags
+}
+
+resource "aws_lambda_event_source_mapping" "sqs" {
+  count                   = local.deploy ? 1 : 0
+  event_source_arn        = var.sqs_queue_arn
+  function_name           = aws_lambda_function.sqs_processor[0].arn
+  batch_size              = 10
+  function_response_types = ["ReportBatchItemFailures"]
+  enabled                 = var.consumers_enabled
+
+  scaling_config {
+    maximum_concurrency = 2
+  }
+}

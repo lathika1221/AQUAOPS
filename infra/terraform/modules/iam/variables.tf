@@ -38,10 +38,6 @@ variable "ledger_table_arn" {
   type = string
 }
 
-variable "lambda_dlq_arn" {
-  type = string
-}
-
 variable "aurora_enabled" {
   description = "Known at plan time (counts cannot depend on ARNs created in the same apply)"
   type        = bool
@@ -67,4 +63,9 @@ variable "dms_restrict_source_arn" {
   description = "Also require aws:SourceArn = a DMS endpoint of this account/region on the secret-access role. Verified by `aws dms test-connection` on first deployment; set false only if DMS does not send the key."
   type        = bool
   default     = true
+}
+
+variable "sqs_queue_arn" {
+  description = "FIFO telemetry queue consumed by the SQS Lambda"
+  type        = string
 }

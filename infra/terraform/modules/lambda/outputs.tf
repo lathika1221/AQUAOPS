@@ -13,3 +13,7 @@ output "on_failure_queue_url" {
 output "function_names" {
   value = { for k, f in aws_lambda_function.fn : k => f.function_name }
 }
+
+output "sqs_processor_function_name" {
+  value = try(aws_lambda_function.sqs_processor[0].function_name, null)
+}

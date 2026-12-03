@@ -33,6 +33,14 @@ module "kinesis" {
   shard_count = var.kinesis_shards
 }
 
+module "sqs" {
+  source                     = "../../modules/sqs"
+  prefix                     = local.prefix
+  visibility_timeout_seconds = 720
+  max_receive_count          = 5
+  tags                       = local.tags
+}
+
 module "dynamodb" {
   source = "../../modules/dynamodb"
   prefix = local.prefix
@@ -60,7 +68,7 @@ module "iam" {
   stream_arn           = module.kinesis.stream_arn
   state_table_arn      = module.dynamodb.state_table_arn
   ledger_table_arn     = module.dynamodb.ledger_table_arn
-  lambda_dlq_arn       = module.lambda.on_failure_queue_arn
+  sqs_queue_arn        = module.sqs.queue_arn
   aurora_enabled       = var.enable_aurora
   aurora_cluster_arn   = try(module.aurora[0].cluster_arn, null)
   aurora_secret_arn    = try(module.aurora[0].master_secret_arn, null)
@@ -71,6 +79,9 @@ module "lambda" {
   prefix              = local.prefix
   image_uri           = var.lambda_image_uri
   role_arns           = module.iam.lambda_role_arns
+  sqs_role_arn        = module.iam.lambda_role_arns["sqs-stream-processor"]
+  sqs_queue_arn       = module.sqs.queue_arn
+  sqs_queue_name      = module.sqs.queue_name
   stream_arn          = module.kinesis.stream_arn
   stream_name         = module.kinesis.stream_name
   lake_bucket         = module.lake.lake_bucket
@@ -133,7 +144,7 @@ module "observability" {
   env                   = var.env
   stream_name           = module.kinesis.stream_name
   on_failure_queue_name = "${local.prefix}-stream-on-failure"
-  lambda_function_names = [for k in ["raw-archiver", "stream-processor"] : "${local.prefix}-${k}" if var.lambda_image_uri != ""]
+  lambda_function_names = [for k in ["raw-archiver", "stream-processor", "sqs-stream-processor"] : "${local.prefix}-${k}" if var.lambda_image_uri != ""]
   dms_instance_id       = module.dms.replication_instance_id
   dms_task_id           = var.enable_dms && var.enable_aurora ? "${local.prefix}-ops-cdc" : null
   alert_emails          = var.alert_emails

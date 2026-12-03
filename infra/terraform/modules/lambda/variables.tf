@@ -88,3 +88,15 @@ variable "tags" {
   type    = map(string)
   default = {}
 }
+
+variable "sqs_role_arn" {
+  type = string
+}
+
+variable "sqs_queue_arn" {
+  type = string
+}
+
+variable "sqs_queue_name" {
+  type = string
+}
