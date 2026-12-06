@@ -11,7 +11,8 @@ receive and delete them (as a successful batch would), build the Lambda SQS even
 received messages, call aquaops_aws.lambdas.sqs_processor.handler, then deliver the same
 batch again. Checks FIFO grouping and order, no batchItemFailures, one raw and one scores
 object per message in S3, one processed-event ledger item per event, and that the replayed
-batch is recognised as duplicates with nothing processed twice.
+batch is recognised as duplicates with nothing processed twice. FIFO order is checked by
+event id per group, because Moto assigns random (not increasing) SequenceNumbers.
 
 Safety: the script refuses to start unless AWS_ENDPOINT_URL points to a loopback address,
 the credentials are the Moto placeholders ("testing"), no profile or session token is set,
@@ -136,21 +137,32 @@ def main() -> int:
         # delete like a successful batch: an undeleted FIFO group stays locked until visibility expires
         sqs.delete_message_batch(QueueUrl=url, Entries=[{"Id": str(i), "ReceiptHandle": m["ReceiptHandle"]}
                                                          for i, m in enumerate(r["Messages"])])
-    groups: dict[str, list[int]] = collections.defaultdict(list)
+    sent_order: dict[str, list[str]] = collections.defaultdict(list)
+    for m in sent:
+        sent_order[m.group_id].append(m.dedup_id)
+    got_order: dict[str, list[str]] = collections.defaultdict(list)
+    got_seq: dict[str, list[int]] = collections.defaultdict(list)
     for m in received:
-        groups[m["Attributes"]["MessageGroupId"]].append(int(m["Attributes"]["SequenceNumber"]))
-    sent_groups = collections.Counter(m.group_id for m in sent)
+        got_order[m["Attributes"]["MessageGroupId"]].append(json.loads(m["Body"])["event_id"])
+        got_seq[m["Attributes"]["MessageGroupId"]].append(int(m["Attributes"]["SequenceNumber"]))
     out["fifo"] = {
         "received": len(received),
-        "groups": len(groups),
-        "group_sizes_match": {g: len(s) for g, s in groups.items()} == dict(sent_groups),
-        "sequence_increasing_per_group": all(s == sorted(s) and len(set(s)) == len(s) for s in groups.values()),
+        "groups": len(got_order),
+        # per group, the event ids arrive in exactly the order they were sent
+        "per_group_order_matches_sent": dict(got_order) == dict(sent_order),
         "queue_empty": not sqs.receive_message(QueueUrl=url, MaxNumberOfMessages=10).get("Messages"),
+        # informational: real SQS FIFO sequence numbers increase within a group; Moto 5.2.6 assigns
+        # random ones, so this is expected to be false on Moto and is not a pass/fail check
+        "moto_sequence_numbers_increasing": all(v == sorted(v) for v in got_seq.values()),
     }
     event = lambda_sqs_event(received, arn, region)
 
     from aquaops_aws.lambdas import sqs_processor
     from aquaops_aws.lambdas.sqs_event import parse_event
+
+    runs = sqs_processor.ordered_group_runs(parse_event(event), qname)
+    out["fifo"]["handler_runs"] = len(runs)
+    out["fifo"]["longest_run"] = max(len(msgs) for _, msgs in runs)
 
     first = sqs_processor.handler(event)                     # the entry point Terraform configures
     after_first = [o["Key"] for o in s3.list_objects_v2(Bucket=bucket, MaxKeys=1000).get("Contents", [])]
@@ -184,7 +196,7 @@ def main() -> int:
         "producer_delivered_all": out["producer"]["records_delivered"] == n
                                   and out["producer"]["records_failed_permanently"] == 0,
         "fifo_received_all": out["fifo"]["received"] == n and out["fifo"]["queue_empty"],
-        "fifo_grouping": out["fifo"]["group_sizes_match"] and out["fifo"]["sequence_increasing_per_group"],
+        "fifo_grouping_and_order": out["fifo"]["per_group_order_matches_sent"],
         "no_batch_failures": out["first_delivery"]["batch_item_failures"] == 0
                              and out["replay"]["batch_item_failures"] == 0,
         "raw_object_per_message": out["first_delivery"]["raw_objects"] == n,
