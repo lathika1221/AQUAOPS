@@ -12,15 +12,18 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 KIND=${1:-}; shift || true
+# Lambda rejects an image index that carries BuildKit attestation manifests, so the lambda
+# build turns provenance and SBOM off to get a single linux/amd64 image manifest.
+ATTEST=()
 case "$KIND" in
-  lambda) FILE=docker/lambda.Dockerfile ;;
+  lambda) FILE=docker/lambda.Dockerfile; ATTEST=(--provenance=false --sbom=false) ;;
   emr)    FILE=docker/emr.Dockerfile ;;
   *) sed -n '2,12p' "$0"; exit 2 ;;
 esac
 TAG=$(git -C "$ROOT" rev-parse --short=12 HEAD)
 SECRET=()
 [[ -n "${AQUAOPS_EXTRA_CA:-}" ]] && SECRET=(--secret "id=extra_ca,src=$AQUAOPS_EXTRA_CA")
-DOCKER_BUILDKIT=1 docker build "${SECRET[@]}" --platform linux/amd64 -f "$ROOT/$FILE" -t "aquaops-$KIND:$TAG" "$ROOT"
+DOCKER_BUILDKIT=1 docker build "${SECRET[@]}" "${ATTEST[@]}" --platform linux/amd64 -f "$ROOT/$FILE" -t "aquaops-$KIND:$TAG" "$ROOT"
 echo "built aquaops-$KIND:$TAG"
 if [[ "${1:-}" == "--push" ]]; then
   REPO=${2:?usage: --push <account>.dkr.ecr.<region>.amazonaws.com/aquaops-<env>-$KIND}
