@@ -1,16 +1,23 @@
 # P2 staged AWS deployment
 
+Status on 10 December 2026:
+
 | Stage | Status |
 |---|---|
-| 0. Account and access checklist | BLOCKED BY OWNER INPUT (no AWS account has been provided) |
+| 0. Account and access checklist | DONE for the SQS-first MVP (account ending 5839, ap-southeast-2, `aquaops-terraform` profile, state bucket, alert e-mail confirmed, budget), except root user security: **NOT VERIFIED**, deferred by the owner |
 | 1. Foundation (network, lake, Kinesis, DynamoDB, ECR, catalog, alarms, budget) | READY FOR OWNER CONFIGURATION · NOT DEPLOYED |
-| 2. Lambda consumers on Kinesis | READY FOR OWNER CONFIGURATION · NOT DEPLOYED (Lambda image built locally only) |
+| 2. Lambda consumers on Kinesis | READY FOR OWNER CONFIGURATION · NOT DEPLOYED (needs a Lambda concurrency quota of at least 104 or the unreserved change; see [P2_SQS_MVP.md section 7](P2_SQS_MVP.md#7-account-readiness-checked-2026-12-03-read-only)) |
 | 3. Glue ETL / Data Quality and the EMR Serverless backfill | BLOCKED BY OWNER INPUT · NOT DEPLOYED (the EMR image could not be built from this sandbox) |
 | 4. Optional Aurora, DMS and Redshift | READY FOR OWNER CONFIGURATION · NOT DEPLOYED |
-| 5. Cloud validation and teardown | PREPARED AND TESTED LOCALLY (teardown review flow tested with stubs; nothing ran on AWS) |
+| 5. Cloud validation and teardown | Teardown **review** ran on AWS for the SQS-first MVP on 2026-12-10 (42 to destroy, checker ok, no foreign resources); **not applied**. Stage-gated cloud tests for stages 1-4 not run |
+| SQS-first MVP (separate path, [P2_SQS_MVP.md](P2_SQS_MVP.md)) | **DEPLOYED AND ACCEPTED · IDLE**: 42 managed resources, Lambda Active on the approved digest, polling Disabled, queues empty; mandatory acceptance passed 2026-12-10 ([section 8](P2_SQS_MVP.md#8-deployment-and-acceptance-on-aws-december-2026)) |
 
-**Nothing in this document has been run against AWS.** There is no AWS account, no
-credentials, no state bucket and no image in any registry. Every resource count below comes
+The only P2 resources on AWS are the SQS-first MVP's. The "Stage 4" SQS smoke test of
+2026-12-10 in the project's deployment threads is a step of that MVP, not Stage 4 below.
+
+**Nothing in stages 1-4 of this document has been run against AWS.** When they were written
+there was no AWS account, no credentials, no state bucket and no image in any registry; all
+three now exist for the SQS-first MVP only. Every resource count below comes
 from an offline `terraform plan` against a local Moto server, which checks wiring only: AWS
 validates many arguments only at apply time. Every cost is an estimate from the public price
 list, not a bill ([DEPLOYMENT_COST_MODEL.md](DEPLOYMENT_COST_MODEL.md)). Local PySpark runs

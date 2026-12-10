@@ -1,10 +1,17 @@
 # P2 SQS-first MVP (Asia Pacific, Sydney)
 
-**Status: defined and tested offline only. Nothing is deployed.** No `terraform apply`, no image
-push and no AWS API call has been made for this MVP. Every check below ran against local
-stand-ins (Moto, local Terraform plans). A deployment needs the owner's explicit approval of the
-account, region, plan file, cost line and teardown, like every other P2 stage
-([P2_AWS_DEPLOYMENT_STAGES.md](P2_AWS_DEPLOYMENT_STAGES.md), stage 0 checklist).
+**Status (10 December 2026): DEPLOYED TO AWS AND ACCEPTED · IDLE (SQS polling Disabled).**
+This SQS-first MVP is the only part of P2 running on AWS (account ending 5839, ap-southeast-2).
+Terraform manages **42** resources; the consumer Lambda `aquaops-dev-sqs-stream-processor` is
+Active on image digest `sha256:5e365946bb76467a3c61ebd57a607e22197a8a75985ac284bb65c976e77be428`;
+the event source mapping is **Disabled**; the telemetry queue and its DLQ are empty. The mandatory
+acceptance run on 10 December 2026 passed, including the duplicate-delivery (idempotency) check:
+see [section 8](#8-deployment-and-acceptance-on-aws-december-2026). Every apply, the image push and
+each test message had the owner's explicit approval.
+
+**Not deployed:** the Kinesis path (stages 1-4), Glue, EMR Serverless, Aurora, DMS, Redshift and
+Airflow ([P2_AWS_DEPLOYMENT_STAGES.md](P2_AWS_DEPLOYMENT_STAGES.md)). The whole P2 platform is
+**not** deployed. Sections 1 to 7 are the design and the offline checks the MVP was deployed from.
 
 Intended spend ceiling: **USD 10 per month**, region **ap-southeast-2**. AWS has no hard spend cap
 for these services; the design keeps cost low by creating nothing that bills by the hour, and the
@@ -113,7 +120,9 @@ aws.amazon.com/sqs/pricing, /lambda/pricing, /dynamodb/pricing/on-demand, /s3/pr
 /cloudwatch/pricing, /ecr/pricing, /kms/pricing and /sns/pricing (not re-read; the price list is the
 source used). On-demand, USD, excluding tax. **Free Tier not applied**: for each usage type the first
 *paid* row is used. Usage quantities are assumptions (in `scripts/p2_sqs_mvp_cost.py` and the
-output), set as upper bounds where AWS behaviour is not documented. Nothing was measured on AWS.
+output), set as upper bounds where AWS behaviour is not documented. Nothing was measured on AWS:
+the MVP is deployed (section 8), but actual spend has not been read (no Cost Explorer API call was
+made; check the Billing console).
 
 Unit prices used:
 
@@ -185,8 +194,10 @@ $13.43 a month in Sydney while it exists, idle or not.
 * `tests/p2/test_p2_sqs_mvp_infra.py`: MVP stage flags, committed plans (no Kinesis/VPC/Glue/EMR),
   path independence, queue encryption and redrive, least-privilege IAM, cost model reproducibility.
 
-What is **not** tested: anything on AWS (IAM evaluation, Lambda image start-up, real SQS polling
-volume, actual cost). Moto's SQS and DynamoDB are models of the APIs, not the services.
+What the offline suite does **not** test: anything on AWS (IAM evaluation, Lambda image start-up,
+real SQS polling volume, actual cost). Moto's SQS and DynamoDB are models of the APIs, not the
+services. The AWS evidence for the deployed MVP is in section 8; real polling volume and actual
+cost are still unmeasured.
 
 ## 7. Account readiness (checked 2026-12-03, read-only)
 
@@ -223,6 +234,11 @@ can only be confirmed from the management account (IAM console, *Root access man
 about root credentials or MFA has been changed. Owner action: confirm either "root credentials
 removed centrally" or "root MFA enabled" before the first apply.
 
+Update 2026-12-06 (read-only): `get-account-summary` shows root MFA 0, password 0, access keys 0 and
+signing certificates 0. The check for centralized root access (`iam:ListOrganizationsFeatures`) is
+denied to this role by an organisation SCP, so root security stays **NOT VERIFIED**. The owner
+deferred the management-account check and approved the applies in section 8 with this item open.
+
 ### Cost Explorer and cost allocation tags
 
 * Cost Explorer in the **console** is free. Its **API** is billed at $0.01 per paginated request, so
@@ -235,3 +251,110 @@ removed centrally" or "root MFA enabled" before the first apply.
   *Cost allocation tags*) after tagged resources exist and the tag keys have appeared there (up to
   24 hours after the first apply). Activate `project` and `environment` then; they are not
   retroactive.
+
+## 8. Deployment and acceptance on AWS (December 2026)
+
+Evidence: the owner's acceptance report and raw outputs under the git-ignored `.p2/acceptance/` on
+the owner's machine (`REPORT.md`, producer send summaries, Lambda logs, lake records, the disable
+plan, the final audit and the teardown review). They are not committed because they hold the full
+account id and resource identifiers; this document names the account by its last four digits only.
+
+### Deployment steps (each approved by the owner)
+
+| Date (UTC) | Step | Result |
+|---|---|---|
+| 2026-12-03 | Terraform state bucket created by hand in ap-southeast-2 ([p2/TERRAFORM_STATE.md](p2/TERRAFORM_STATE.md)) | versioning, SSE-S3, Block Public Access, TLS-only, operator-only bucket policy |
+| 2026-12-06 | `envs/dev` backend initialised; first real plan of the idle shape | 38 to add, 0 to change, 0 to destroy; no Lambda function or mapping |
+| 2026-12-09 | Idle shape applied; read-only post-apply audit | 38 managed resources; all 12 audit checks passed; SNS e-mail subscription confirmed |
+| 2026-12-09 | Lambda image `aquaops-dev-lambda:29cd7a3af589` (built from `main` 29cd7a3) pushed to the IMMUTABLE ECR repository | single Docker v2 manifest, no attestation manifest; ECR digest equals the local build: `sha256:5e365946bb76467a3c61ebd57a607e22197a8a75985ac284bb65c976e77be428` |
+| 2026-12-09 | Saved plan applied: SQS Lambda, its log group, the event source mapping (created Disabled), its errors alarm | 4 added; **42** managed resources |
+| 2026-12-09 | Saved plan applied: mapping enabled (0 add, 1 change, 0 destroy) | test window open |
+| 2026-12-10 05:42-05:46 | SQS smoke test (the owner's "Stage 4"; not Stage 4 of [P2_AWS_DEPLOYMENT_STAGES.md](P2_AWS_DEPLOYMENT_STAGES.md), which is Aurora, DMS and Redshift): one event, `61a59a5b0244423d18fc0ed7fe84fef1` (event time 2024-01-01T00:00Z, replay `aquaops-stage4-smoke-20261210`); mapping then disabled by a saved plan | 1 invocation, 0 errors, 0 failed records; 1 raw and 1 scores object; 1 ledger item. The cold start ran past the 10 s Lambda init phase (init re-ran inside the invocation, 17.5 s in total) |
+| 2026-12-10 05:54-06:14 | Mandatory acceptance run (below) | **passed** |
+
+### Mandatory acceptance run, 10 December 2026
+
+Repository `main` at `29cd7a3af589280403fb639d1aa4b928268bc2e1`, clean before and after; profile
+`aquaops-terraform`; region ap-southeast-2. One stream: Chennai, `chiller_tower`, fault-injected
+synthetic data, replay id `aquaops-mandatory-acceptance-20261210`, one event per send.
+
+| UTC | Step |
+|---|---|
+| 05:52 | Preflight stopped: the mapping was Disabled (left so by the smoke test). Queues 0/0/0, Lambda Active on the approved digest |
+| 05:54:37 | Owner-approved saved plan `sqs-mapping-enabled-final.tfplan` applied (only the mapping, enabled false to true; 0 add, 1 change, 0 destroy; SHA-256 `2568E63FC355D2C0FFD832D55B973096AA06204CEB9527760B6165207A53A136`) |
+| ~05:55 | Baseline: lake 1 raw, 1 scores, 0 DQ objects; ledger 1 item (the smoke event); checkpoint `events_applied` 1 |
+| 06:00 | Owner chose the 01:00Z event (see below) |
+| 06:01:00-06:01:09 | Original send |
+| 06:01:13 | Lambda invocation for the original |
+| 06:07:44-06:08:01 | Duplicate send: the same command, 6.5 min after the original, beyond the 5-minute FIFO deduplication interval |
+| 06:08:04 | Lambda invocation for the duplicate |
+| 06:09:18 | Disable plan `sqs-mapping-disabled-final.tfplan` saved |
+| 06:10:01-06:10:31 | Saved disable plan applied after its checksum was re-verified; mapping Disabled |
+| 06:10-06:12 | Final read-only audit |
+| 06:13:58 | Teardown review (review mode only) |
+
+**Event selection: 01:00Z, not 00:00Z.** The run was specified with `--start 2024-01-01`, which with
+`--max-events 1` selects the 2024-01-01T00:00Z event of the stream. The event id is a hash of
+facility, cooling mode and event hour and does **not** include the replay id, so the new replay id
+still derived `61a59a5b0244423d18fc0ed7fe84fef1`: the event the smoke test had already applied. Sent
+again, the "original" would only have exercised the duplicate path. The owner approved one parameter
+change, `--start 2024-01-01T01:00:00`, with everything else as specified. The acceptance event is
+therefore **`65486403022ef93fb5ec25d5f702a918`**, event time **2024-01-01T01:00:00Z**. The next
+unused hour of this stream is 02:00Z.
+
+**Detector status of the acceptance event: `warming_up` / `partial_warmup`.** The one score record
+written for `65486403…` has `anomaly_status = warming_up`, `data_quality_status = partial_warmup`,
+`warmup_complete = false`, `anomaly_score = null` and `alarm = false`; the estimates and the raw
+water-balance residual are present, the z-scores are null. This is the expected output for the second
+hourly event of a stream: the stateful detector has not finished its warm-up, so it gives no anomaly
+verdict. The run therefore verifies transport, archiving, scoring-record persistence, checkpointing
+and idempotency on AWS. It does **not** verify anomaly detection or alarming on AWS, which needs a
+warmed-up stream (a longer replay, out of scope for this run).
+
+| Check | Result |
+|---|---|
+| Original send | offered 1, delivered 1, permanent failures 0 |
+| Original processing | invocation `822495ce`: 1 record, 0 batch item failures, init 3,426 ms (inside the 10 s limit), duration 1,380 ms; 1 raw and 1 scores object (one line each); ledger item added; checkpoint `events_applied` 1 to 2, `last_event_id` `65486403…`, revision 2 |
+| Duplicate send | same event id; offered 1, delivered 1, permanent failures 0 |
+| Duplicate processing | invocation `ea97e1bb`: 1 record, 0 failures, init 1,969 ms; raw copy archived; one DQ record with `category = duplicate`, `reason = event_id_already_processed`, `sent_to_dlq = false`; **no second score**; the ledger still holds one item for the event; checkpoint unchanged (`events_applied` 2, last updated 06:01:13) |
+| Polling closed | saved plan 0 add, 1 change, 0 destroy; the only change is `module.lambda.aws_lambda_event_source_mapping.sqs[0]` `enabled` true to false; SHA-256 `5CAF40FF32E99362BAA4BB5AEE21F9362FA222E21FED3C290E8A9E02728C8E60`; mapping Disabled (`USER_INITIATED`) |
+| Lambda, 05:50-06:15 | 2 invocations, 0 errors, 0 throttles; no ERROR, Traceback or timeout lines in the logs |
+
+### Final state (audit 06:10-06:12 UTC)
+
+| Item | State |
+|---|---|
+| Terraform state | 42 managed resource instances (29 resource blocks), 12 data sources, serial 9 |
+| Lambda `aquaops-dev-sqs-stream-processor` | Active, last update Successful, image `aquaops-dev-lambda@sha256:5e365946bb76467a3c61ebd57a607e22197a8a75985ac284bb65c976e77be428` |
+| Event source mapping `69b59579-67cf-4b4c-a505-12441e8616b1` | **Disabled** (batch 10, maximum concurrency 2) |
+| `aquaops-dev-telemetry.fifo` | 0 visible, 0 in flight, 0 delayed |
+| `aquaops-dev-telemetry-dlq.fifo` | 0 visible, 0 in flight, 0 delayed |
+| S3 lake | 3 raw, 2 scores, 1 DQ objects (smoke event, acceptance event, duplicate) |
+| DynamoDB | ledger 2 items (`61a59a5b…` smoke, `65486403…` acceptance); checkpoint `events_applied` 2 |
+| CloudWatch alarms | Lambda errors, DLQ messages, oldest message age: all OK |
+| Git | `main` 29cd7a3, clean |
+
+### Teardown review (not applied)
+
+`scripts/p2_teardown.sh --account <id> --region ap-southeast-2 --env dev` in review mode: destroy plan
+0 add, 0 change, 42 destroy; checker `ok = true`, no problems, no resources outside Terraform; plan
+SHA-256 `334f307d3a489cc377301a08a06e7e5d88ef0a4d4effe91cee0b3f7ed41a0c31`. The 4 untagged deletes
+are this stack's own policy attachments (SNS topic policy, the two TLS-only queue policies, the DLQ
+redrive-allow policy); no foreign or account-level resource is in the plan. `--apply-reviewed` was
+**not** run and nothing was destroyed: the MVP stays deployed and idle.
+
+Scope kept: two deliveries only; no full 8,928-event replay, no failure injection, no IAM change, no
+image push, no Terraform destroy, no commit and no Cost Explorer API call during the run.
+
+### Open items and warnings
+
+* Root user security of the member account: **NOT VERIFIED** (section 7), deferred by the owner.
+* Cold start: the smoke test's init exceeded the 10 s init phase; the acceptance run's inits took
+  3.4 s and 2.0 s. A watch item, not a failure.
+* Actual spend is unmeasured (no Cost Explorer API call); the idle estimate is $0.42 a month (section 4).
+* Whether a Disabled mapping stops all polling (`NumberOfEmptyReceives`) has not been checked.
+* Anomaly detection on AWS is unverified: the only scored events were in warm-up.
+* The saved enable and disable plans and the reviewed destroy plan stay git-ignored on the owner's
+  machine. The destroy plan must not be applied without a new owner decision.
+* The `credential_process` profile chain failed intermittently three times on read-only calls during
+  the run; each retry succeeded.

@@ -16,8 +16,28 @@ controls cooling equipment. See [P1: real-time operations platform](#p1-real-tim
 
 P2 adds an AWS-native data platform design (Kinesis, Lambda, DynamoDB, S3 lake, Glue,
 EMR Serverless, Aurora PostgreSQL, DMS, Redshift Serverless with dbt, Airflow, Terraform).
-**It has not been deployed to AWS**: everything ran against local stand-ins. See
+**Only its SQS-first MVP is deployed to AWS** (SQS FIFO, one Lambda, DynamoDB, S3, alarms;
+accepted on 10 December 2026 and left idle). The rest of P2 ran against local stand-ins only. See
 [P2: AWS data platform](#p2-aws-data-platform).
+
+## AWS SQS-first MVP (10 December 2026)
+
+**DEPLOYED AND ACCEPTED · IDLE.** With the owner's approval, the P2 SQS-first MVP
+([`docs/P2_SQS_MVP.md`](docs/P2_SQS_MVP.md)) runs in ap-southeast-2: **42** Terraform-managed
+resources; Lambda `aquaops-dev-sqs-stream-processor` **Active** on image digest
+`sha256:5e365946bb76467a3c61ebd57a607e22197a8a75985ac284bb65c976e77be428`; SQS polling **Disabled**;
+the telemetry queue and DLQ **empty**. The mandatory acceptance run on 10 December 2026 passed: two
+successful invocations, zero errors, and a duplicate delivery recorded as a data-quality duplicate
+with no second score (idempotency verified). The teardown review passed and was **not** applied.
+
+The acceptance event is the 2024-01-01T**01:00Z** event (`65486403022ef93fb5ec25d5f702a918`), not
+00:00Z: event ids do not depend on the replay id, and the 00:00Z event had already been applied by
+the earlier smoke test. Its score record is `warming_up` / `partial_warmup` (detector warm-up not
+complete), so anomaly detection on AWS is **not** verified. Details:
+[`docs/P2_SQS_MVP.md` section 8](docs/P2_SQS_MVP.md#8-deployment-and-acceptance-on-aws-december-2026).
+
+This is **not** the whole P2 platform: Kinesis, Glue, EMR Serverless, Aurora, DMS, Redshift and
+Airflow are not deployed. The P1 public demo is still not hosted (below).
 
 ## Deployment and demonstration status (1 December 2026)
 
@@ -30,7 +50,7 @@ AWS resource exists and none will be created until the owner approves an afforda
 | Local testing | **Completed** on 1 December 2026: unit, integration (local Redpanda + TimescaleDB), compose smoke, public-stack smoke, full 105,408-event initialization, failure injection |
 | Local demonstration | **Ready**: [`docs/LOCAL_DEMO_RUNBOOK.md`](docs/LOCAL_DEMO_RUNBOOK.md); evidence (LOCAL VALIDATION / SYNTHETIC DATA) in [`reports/local-demo/`](reports/local-demo/README.md) |
 | Cloud deployment | **Prepared but paused**: [`docs/P1_E2E_DEPLOYMENT.md`](docs/P1_E2E_DEPLOYMENT.md) (E2E Networks, Chennai), [`docs/P1_PUBLIC_DEPLOYMENT.md`](docs/P1_PUBLIC_DEPLOYMENT.md), [`docs/P2_AWS_DEPLOYMENT_STAGES.md`](docs/P2_AWS_DEPLOYMENT_STAGES.md) |
-| Cloud deployment performed | **No.** Nothing is hosted; cloud hosting spend is ₹0. No cloud acceptance criterion in [`docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md`](docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md) is ticked |
+| Cloud deployment performed | **No** as of 1 December 2026: nothing was hosted; cloud hosting spend was ₹0. No cloud acceptance criterion in [`docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md`](docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md) is ticked. **Superseded for P2 only** by the SQS-first MVP above (10 December 2026); the P1 public demo is still not hosted |
 
 ## Project status (30 November 2026)
 
@@ -39,8 +59,9 @@ AWS resource exists and none will be created until the owner approves an afforda
 | P0 simulator and evaluation | Completed and verified | PR #1; `reports/RESULTS.md`; PR #10 gate; `experiment` run 46292961766 on merged main: PASS, 18/18 tables byte-identical |
 | P1 real-time operations platform | Completed and verified | PRs #2 and #3; integration tests against Redpanda and TimescaleDB in CI |
 | P1 public read-only demo deployment | PREPARED AND TESTED LOCALLY · **CLOUD DEPLOYMENT PAUSED** (no hosting budget) · **NOT DEPLOYED** (no VM, domain or tunnel exists). Runs locally: [`docs/LOCAL_DEMO_RUNBOOK.md`](docs/LOCAL_DEMO_RUNBOOK.md) | [`docs/P1_PUBLIC_DEPLOYMENT.md`](docs/P1_PUBLIC_DEPLOYMENT.md), [`deploy/p1/`](deploy/p1/) |
-| P2 AWS data platform | Implemented and tested locally; **not deployed to AWS** | PR #4; [`docs/p2/STATUS.md`](docs/p2/STATUS.md). No AWS account was available. Deployment needs the owner's approval of account, region, resources, cost and teardown |
-| P2 staged AWS deployment | PREPARED AND TESTED LOCALLY · BLOCKED BY OWNER INPUT (no AWS account) · **NOT DEPLOYED** | [`docs/P2_AWS_DEPLOYMENT_STAGES.md`](docs/P2_AWS_DEPLOYMENT_STAGES.md) (stages 0–5, per-stage plans and costs); overview: [`docs/DEPLOYMENT_MASTER_PLAN.md`](docs/DEPLOYMENT_MASTER_PLAN.md), [`docs/DEPLOYMENT_COST_MODEL.md`](docs/DEPLOYMENT_COST_MODEL.md), [`docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md`](docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md) |
+| P2 AWS data platform | Implemented and tested locally; **only the SQS-first MVP is deployed** (row below) | PR #4; [`docs/p2/STATUS.md`](docs/p2/STATUS.md) |
+| P2 SQS-first AWS MVP | **DEPLOYED AND ACCEPTED · IDLE** (10 December 2026): 42 resources, Lambda Active on the approved digest, polling Disabled, queues empty, idempotency verified, teardown reviewed and not applied | PRs #19 to #22; [`docs/P2_SQS_MVP.md`](docs/P2_SQS_MVP.md#8-deployment-and-acceptance-on-aws-december-2026) |
+| P2 staged AWS deployment (Kinesis path, Glue, EMR, Aurora, DMS, Redshift) | PREPARED AND TESTED LOCALLY · **NOT DEPLOYED** | [`docs/P2_AWS_DEPLOYMENT_STAGES.md`](docs/P2_AWS_DEPLOYMENT_STAGES.md) (stages 0–5, per-stage plans and costs); overview: [`docs/DEPLOYMENT_MASTER_PLAN.md`](docs/DEPLOYMENT_MASTER_PLAN.md), [`docs/DEPLOYMENT_COST_MODEL.md`](docs/DEPLOYMENT_COST_MODEL.md), [`docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md`](docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md) |
 | P3.1 PSA dataset acquisition and audit | Completed and verified | PR #5 |
 | P3.2 benchmark of unchanged P0 tower physics | Completed and verified | PR #6 |
 | P3.3 evaporative-fraction calibration | Completed; **candidate only, not adopted** | PR #7; `reports/p3/wct_psa_fevap_candidate_params.yaml` (`status: candidate_not_adopted`); `experiments/p0.yaml` unchanged |
@@ -141,9 +162,11 @@ nothing from P0 is duplicated or modified.
 
 ## P2: AWS data platform
 
-**Status: designed, implemented and tested locally; not deployed.** No AWS account was
-available, so no AWS service has run. [`docs/p2/STATUS.md`](docs/p2/STATUS.md) lists, per
-service, what ran locally and what exists only as Terraform.
+**Status: designed, implemented and tested locally; only the SQS-first MVP is deployed to AWS**
+(accepted 10 December 2026, idle with polling Disabled; see
+[AWS SQS-first MVP](#aws-sqs-first-mvp-10-december-2026)). The Kinesis path, Glue, EMR Serverless,
+Aurora, DMS, Redshift and Airflow have not run on AWS. [`docs/p2/STATUS.md`](docs/p2/STATUS.md) lists,
+per service, what runs on AWS, what ran locally and what exists only as Terraform.
 
 | Path | Contents |
 |---|---|
