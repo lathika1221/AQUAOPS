@@ -153,3 +153,11 @@ Any one of these, plus a go-ahead from the project owner:
    and a makeup or evaporation measurement, preferably from a data-centre or large chiller plant.
 
 Until then the external validation of P0 rests on the single PSA pilot tower above.
+
+### P3.4 acquisition research (2026-12-10)
+
+At the owner's request a second screening re-verified the TUM open cooling tower, Head Baloki
+(Pakistan) and NREL/GSA Las Vegas courthouse candidates and searched for others. None qualifies;
+NREL/GSA (primary) and TUM (backup) need data-access requests, which have been drafted but not sent.
+Nothing was acquired. Details, the coverage matrix and the pre-specified validation protocol are in
+[`P3_4_DATA_ACQUISITION.md`](P3_4_DATA_ACQUISITION.md).
