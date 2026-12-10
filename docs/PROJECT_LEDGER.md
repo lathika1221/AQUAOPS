@@ -64,7 +64,8 @@ decisions. Newest entries last. Times are UTC.
 | 2026-12-09 | SQS Lambda, log group, mapping (Disabled) and errors alarm applied from a saved plan; mapping then enabled from a saved plan | 4 added; 42 managed | same |
 | 2026-12-10 05:42-05:46 | SQS smoke test ("Stage 4" in the deployment threads): event `61a59a5b0244423d18fc0ed7fe84fef1` (00:00Z); mapping disabled after | 1 invocation, 0 errors; cold start ran past the 10 s init phase | same |
 | 2026-12-10 05:54-06:14 | Mandatory acceptance run on `main` 29cd7a3 (owner-approved enable, run, disable) | **PASSED.** Event `65486403022ef93fb5ec25d5f702a918` (01:00Z, owner-approved instead of 00:00Z, already applied by the smoke test because event ids ignore the replay id): scored once, `warming_up` / `partial_warmup`; duplicate 6.5 min later detected, no second score; 2 invocations, 0 errors; mapping Disabled; queues 0/0; 42 managed; alarms OK; teardown review ok, not applied | `.p2/acceptance/REPORT.md` (git-ignored, owner's machine); [docs/P2_SQS_MVP.md §8](P2_SQS_MVP.md#8-deployment-and-acceptance-on-aws-december-2026) |
-| 2026-12-10 | Documentation close-out of the SQS-first MVP (README, P2 status, stages, completion report, this ledger) | docs only; no code, Terraform, AWS or state change | this PR |
+| 2026-12-10 | Documentation close-out of the SQS-first MVP (README, P2 status, stages, completion report, this ledger) | docs only; no code, Terraform, AWS or state change | PR #23 |
+| 2026-12-10 ~13:20 UTC | Read-only re-verification of the deployed MVP (describe/list/get only) | state matches the acceptance record: 42 managed, Lambda Active on the approved digest, mapping Disabled, queues 0/0, lake 3 raw / 2 scores / 1 DQ, alarms OK; `NumberOfEmptyReceives` 0 every hour after the disable. No plan, apply, message or invocation | [docs/P2_SQS_MVP.md §8](P2_SQS_MVP.md#read-only-re-verification-10-december-2026-about-1320-utc) |
 
 ### Current status (2026-12-10)
 

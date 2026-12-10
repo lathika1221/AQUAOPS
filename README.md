@@ -41,8 +41,10 @@ Airflow are not deployed. The P1 public demo is still not hosted (below).
 
 ## Deployment and demonstration status (1 December 2026)
 
-**CLOUD DEPLOYMENT PAUSED.** The owner has no budget for recurring hosting, so no VM, domain, tunnel or
-AWS resource exists and none will be created until the owner approves an affordable budget.
+**CLOUD DEPLOYMENT PAUSED** for the P1 public demo. The owner has no budget for recurring hosting, so
+no VM, domain or tunnel exists and none will be created until the owner approves an affordable budget.
+Update 10 December 2026: the only AWS resources are the P2 SQS-first MVP described
+[above](#aws-sqs-first-mvp-10-december-2026).
 
 | Category | Status |
 |---|---|

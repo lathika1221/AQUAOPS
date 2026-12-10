@@ -7,6 +7,8 @@ the event source mapping **Disabled** (idle), the telemetry queue and DLQ empty.
 acceptance run on 10 December 2026 passed: two successful invocations, zero errors, and a duplicate
 delivery detected without a second score. The teardown review passed and was **not** applied.
 Evidence: [../P2_SQS_MVP.md section 8](../P2_SQS_MVP.md#8-deployment-and-acceptance-on-aws-december-2026).
+A read-only re-check later on 10 December 2026 found the same state, and showed that SQS polling
+stopped once the mapping was disabled (section 8, *Read-only re-verification*).
 
 **The rest of P2 is not deployed.** The table below is per service of the full P2 design. Unless a
 row says otherwise, the status is the one recorded when P2 was built (no AWS account then: nothing
@@ -47,7 +49,7 @@ Legend: **Local** = the code ran end to end against a local stand-in;
 | DMS (full load + CDC) | Defined | A local emulator writes DMS-format files from PostgreSQL logical decoding; apply and reconciliation pass on all 7 tables. **Lag measured is the emulator's, not DMS's** | `reports/p2/local_run/cdc_*.json` |
 | Redshift Serverless + dbt | Defined | dbt (18 models, 45 tests, freshness) on PostgreSQL 16 standing in for Redshift; the project parses with dbt-redshift 1.11.2 | `reports/p2/local_run/dbt_build.json` |
 | Airflow | Local | DAG runs end to end with `airflow dags test` (133 s) and inside Docker Compose; MWAA not provisioned | `reports/p2/local_run/`, `reports/p2/airflow_compose/` |
-| Terraform | Defined | `fmt` and `validate` pass on `envs/dev` and `account`; offline plan against a Moto server: 81 resources with defaults, 104 with every flag on (the account-level DMS roles moved to `infra/terraform/account`: 4 to create in a fresh account, or 4 imports when adopting existing roles); with DMS on and the roles missing, or with a trust policy that fails the semantic check, the plan fails as intended; the trust check's 18 `terraform test` cases pass. Remote state (S3, `use_lockfile`) is configured by example only, never initialised ([TERRAFORM_STATE.md](TERRAFORM_STATE.md)) | `reports/p2/terraform/` |
+| Terraform | Defined | `fmt` and `validate` pass on `envs/dev` and `account`; offline plan against a Moto server: 81 resources with defaults, 104 with every flag on (the account-level DMS roles moved to `infra/terraform/account`: 4 to create in a fresh account, or 4 imports when adopting existing roles); with DMS on and the roles missing, or with a trust policy that fails the semantic check, the plan fails as intended; the trust check's 18 `terraform test` cases pass. Remote state (S3, `use_lockfile`) was configured by example only at that time; it was initialised for the SQS-first MVP on 2026-12-06 ([TERRAFORM_STATE.md](TERRAFORM_STATE.md)) | `reports/p2/terraform/` |
 | CloudWatch alarms, SNS, Budget | Defined | Not exercised | `infra/terraform/modules/observability` |
 
 ## Before anything else is deployed
