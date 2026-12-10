@@ -159,8 +159,9 @@ $13.43 a month in Sydney while it exists, idle or not.
 * **Lambda pollers**: while the mapping is enabled, Lambda long-polls even an empty queue and each
   empty receive is a billed request. The number of pollers is managed by AWS in standard mode.
   Mitigation: `sqs_event_source_enabled = false` outside a window (teardown also disables it). AWS
-  does not state explicitly that a disabled mapping stops polling; verify with the queue's
-  `NumberOfEmptyReceives` metric after the first window.
+  does not state explicitly that a disabled mapping stops polling. Checked on this account after the
+  acceptance run (section 8, read-only re-verification): `NumberOfEmptyReceives` fell to 0 in every
+  hour after the mapping was disabled.
 * **Lambda compute**: bounded *per hour* by the mapping's maximum concurrency 2 x 1 GB (about $0.12 per hour at
   the x86 rate), not per month. A month of continuous saturation would be about $88; only a
   sustained message flood can cause it, and the DLQ/age alarms and Lambda error alarm fire first.
@@ -351,10 +352,36 @@ image push, no Terraform destroy, no commit and no Cost Explorer API call during
 * Root user security of the member account: **NOT VERIFIED** (section 7), deferred by the owner.
 * Cold start: the smoke test's init exceeded the 10 s init phase; the acceptance run's inits took
   3.4 s and 2.0 s. A watch item, not a failure.
-* Actual spend is unmeasured (no Cost Explorer API call); the idle estimate is $0.42 a month (section 4).
-* Whether a Disabled mapping stops all polling (`NumberOfEmptyReceives`) has not been checked.
+* Actual spend is unmeasured (no Cost Explorer API call, Billing console not read); the idle estimate
+  is $0.42 a month (section 4).
+* Polling after disable: checked read-only on 10 December 2026; `NumberOfEmptyReceives` was 0 in
+  every hour from 07:00Z to 12:00Z (below).
 * Anomaly detection on AWS is unverified: the only scored events were in warm-up.
 * The saved enable and disable plans and the reviewed destroy plan stay git-ignored on the owner's
   machine. The destroy plan must not be applied without a new owner decision.
 * The `credential_process` profile chain failed intermittently three times on read-only calls during
   the run; each retry succeeded.
+
+### Read-only re-verification, 10 December 2026 (about 13:20 UTC)
+
+Describe, list and get calls only, profile `aquaops-terraform`, ap-southeast-2, from `main` `eea384f`.
+No Terraform plan or apply, no message sent, no invocation, no mapping change.
+
+| Check | Result |
+|---|---|
+| Terraform state (`terraform state list`) | 42 managed resource instances |
+| Lambda `aquaops-dev-sqs-stream-processor` | Active, last update Successful, image, x86_64, 1024 MB, 120 s, no reserved concurrency, digest `sha256:5e365946…` (unchanged since 2026-12-09 17:20Z) |
+| Event source mapping `69b59579…` | **Disabled** (`USER_INITIATED`), batch 10, maximum concurrency 2, `ReportBatchItemFailures`; last modified 06:10:11Z (the acceptance disable) |
+| Telemetry FIFO and FIFO DLQ | 0 visible, 0 in flight, 0 delayed; SSE-SQS on; visibility 720 s; redrive after 5 receives |
+| DynamoDB | `aquaops-dev-state` and `aquaops-dev-event-ledger` ACTIVE, on-demand; `ItemCount` 2 each (AWS refreshes this about every 6 hours) |
+| S3 lake | 3 raw, 2 scores, 1 DQ, 0 DLQ objects, all written 2026-12-10 05:43Z to 06:08Z |
+| ECR | one image, tag `29cd7a3af589`, digest `sha256:5e365946…` |
+| CloudWatch | the 3 alarms OK; Lambda `Invocations` 3 and `Errors` 0 on 2026-12-10 (smoke, original, duplicate) |
+| Polling after disable | queue `NumberOfEmptyReceives` per hour: 358 (04:00Z), 308 (05:00Z), 64 (06:00Z, disabled 06:10Z), then **0** in each hour 07:00Z to 12:00Z |
+| SNS | `aquaops-dev-alerts`, one confirmed e-mail subscription |
+| AWS Budgets (alert only) | both USD 10 monthly budgets exist. The account-wide budget showed month-to-date actual USD 0.001 at its last refresh (2026-12-10 01:55Z, before the acceptance run); the tag-filtered budget shows 0.00 (cost allocation tags not active). Budgets data lags and is not a spend measurement |
+
+Result: the deployed state matches the acceptance record above. The SQS-first MVP needs no further
+AWS step to count as deployed, accepted and idle. Not verified and still open, each needing an
+owner decision: anomaly detection on AWS (needs a warmed-up replay with polling enabled: test
+messages, billed), root user security (management-account check), and actual spend (Billing console).
