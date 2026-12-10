@@ -5,10 +5,9 @@ incomplete and is not a deployment prerequisite.**
 Research date and access date for every source below: **2026-12-10** (UTC), unless a row says otherwise.
 Branch base: `main` at `b21bb7a` (merge of PR #23, all eight CI checks green on the PR head and on `main`).
 
-This document records where a second, independent, real-world cooling-tower dataset could come
-from, how each candidate was checked, which one to pursue, and how it would be used once it is in
-hand. Nothing was downloaded into the repository, nobody was contacted, and no model parameter,
-P0 file or P3.3 candidate status was changed.
+This document records the screened candidates and the validation protocol that would apply only
+if a qualifying source becomes directly downloadable in future. Nothing was downloaded into the
+repository, nobody was contacted, and no model parameter, P0 file or P3.3 candidate status was changed.
 
 ## 1. Executive summary
 
@@ -180,84 +179,9 @@ second real-world source.
 
 ## 7. Validation protocol for a future qualifying dataset
 
-### 7.1 Draft A: NREL/GSA (not sent)
-
-**To:** `cebt@gsa.gov`; cc `jay.fine@gsa.gov` (from the 2020 report; confirm before sending). Consider
-also the NREL/NLR technical-report contact once the owner finds a current address for the authors.
-**Subject:** Request for M&V data from the Lloyd D. George Courthouse cooling tower study (NREL/TP-7A40-76756)
-
-> Dear GSA Center for Emerging Building Technologies team,
->
-> I am a researcher working on AQUAOPS, an open research project that models cooling-tower water
-> use (evaporation, blowdown and cycles of concentration) from first principles. I would like to
-> test the model against independent field measurements, and the 2020 NREL report *Continuous
-> Monitoring and Partial Water Softening for Cooling Tower Water Treatment* (NREL/TP-7A40-76756)
-> describes exactly the measurements needed: minute-level makeup and blowdown flow, conductivity,
-> condenser water flow and ambient conditions at the Lloyd D. George U.S. Courthouse.
->
-> Would GSA and NREL be willing to share the logged data from the baseline (September 2018) and
-> evaluation (July to October 2019) periods? Specifically:
->
-> 1. makeup and blowdown flow (including the AWT skid flows), with meter identifiers and units;
-> 2. makeup and recirculating/blowdown conductivity;
-> 3. ambient dry-bulb temperature and relative humidity;
-> 4. condenser water flow and, if trended in the building automation system, condenser water
->    supply and return temperatures and chiller load or status;
-> 5. any notes on meter calibration, data gaps and overflow events.
->
-> The data would be used only for model validation, never to fit model parameters, and the results
-> would credit GSA, NREL and the report. Please let me know what terms apply: whether the data may
-> be redistributed with the project, or only used with aggregate results published, and how you
-> would like it cited. If the building should not be named, I will follow your guidance.
->
-> Thank you for considering this request.
->
-> Kind regards,
-> [Owner name, affiliation, contact]
-
-### 7.2 Draft B: TUM (not sent)
-
-**To:** `tbaumann@tum.de` (corresponding author, as printed in the article); optionally cc Lilly Zacherl
-once a current address is confirmed.
-**Subject:** Data request: open cooling tower campaigns in Zacherl and Baumann, ACS Eng. Au 2025
-
-> Dear Professor Baumann,
->
-> I read your article "Digital Twin of an Open Cooling Tower: Experimental Studies and Numerical
-> Validation" (ACS Engineering Au 2025, 5, 347-358) with interest. I work on AQUAOPS, an open
-> research project that models cooling-tower water use from a water and dissolved-solids balance,
-> and I am looking for an independent field dataset to test it on.
->
-> Would you and the plant operator be willing to share the two campaign records (summer 2022 and
-> spring 2023, 5 to 6 minute resolution)? The channels most useful to me are recharge and
-> desalination volumes, loop electrical conductivity, the temperatures before and after the tower,
-> the loop volumetric flow, and the operator's evaporation or heat-load figures with a note on how
-> they were obtained. If ambient air temperature and humidity were logged, or if you could indicate
-> the nearest weather station, that would allow a wet-bulb comparison.
->
-> The data would be used only to evaluate an unchanged model, not to calibrate it, and any result
-> would cite your article. I would follow whatever conditions you and the operator set, including
-> anonymisation, no redistribution, or sharing only aggregate results.
->
-> With thanks and kind regards,
-> [Owner name, affiliation, contact]
-
-### 7.3 Optional draft C: Head Baloki authors (not sent; low priority)
-
-**To:** `muhammadusman@uet.edu.pk`, `m.mujtaba@uet.edu.pk`
-**Subject:** Raw data request: Head Baloki cooling tower, PLOS ONE e0351944 (2026)
-
-> Dear Dr Usman and Dr Abbas,
->
-> Thank you for your PLOS ONE article on cooling-tower performance at the Head Baloki power plant.
-> The Data Availability statement says all relevant data are within the manuscript, but only
-> summary statistics appear in Table 1. Could you share the 243 operating samples with their dates,
-> and say which of blowdown, evaporation and makeup were metered and which were calculated? I also
-> noticed that several means in Table 1 exceed the corresponding maxima; a corrected table would
-> help. The data would be used only to evaluate an unchanged model, with citation of your article.
->
-> Kind regards,
-> [Owner name, affiliation, contact]
+The earlier NREL/GSA, TUM and Head Baloki email drafts were never sent and are retired.
+They have been removed from the active work plan; do not send them. No access-request or reply-
+follow-up work is planned.
 
 ### 7.1 Proposed P3.4 validation protocol (fixed before any data are opened)
 
