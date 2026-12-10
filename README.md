@@ -39,7 +39,7 @@ complete), so anomaly detection on AWS is **not** verified. Details:
 This is **not** the whole P2 platform: Kinesis, Glue, EMR Serverless, Aurora, DMS, Redshift and
 Airflow are not deployed. The P1 public demo is still not hosted (below).
 
-## Deployment and demonstration status (1 December 2026)
+## Deployment and demonstration status (updated 10 December 2026)
 
 **CLOUD DEPLOYMENT PAUSED** for the P1 public demo. The owner has no budget for recurring hosting, so
 no VM, domain or tunnel exists and none will be created until the owner approves an affordable budget.
@@ -52,9 +52,9 @@ Update 10 December 2026: the only AWS resources are the P2 SQS-first MVP describ
 | Local testing | **Completed** on 1 December 2026: unit, integration (local Redpanda + TimescaleDB), compose smoke, public-stack smoke, full 105,408-event initialization, failure injection |
 | Local demonstration | **Ready**: [`docs/LOCAL_DEMO_RUNBOOK.md`](docs/LOCAL_DEMO_RUNBOOK.md); evidence (LOCAL VALIDATION / SYNTHETIC DATA) in [`reports/local-demo/`](reports/local-demo/README.md) |
 | Cloud deployment | **Prepared but paused**: [`docs/P1_E2E_DEPLOYMENT.md`](docs/P1_E2E_DEPLOYMENT.md) (E2E Networks, Chennai), [`docs/P1_PUBLIC_DEPLOYMENT.md`](docs/P1_PUBLIC_DEPLOYMENT.md), [`docs/P2_AWS_DEPLOYMENT_STAGES.md`](docs/P2_AWS_DEPLOYMENT_STAGES.md) |
-| Cloud deployment performed | **No** as of 1 December 2026: nothing was hosted; cloud hosting spend was ₹0. No cloud acceptance criterion in [`docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md`](docs/DEPLOYMENT_ACCEPTANCE_CHECKLIST.md) is ticked. **Superseded for P2 only** by the SQS-first MVP above (10 December 2026); the P1 public demo is still not hosted |
+| Cloud deployment performed | **P2 SQS-first MVP: deployed and accepted** (10 December 2026). **P1 public demo: not hosted**; its VM, hostname and tunnel are still owner inputs. Other P2 stages are not deployed. |
 
-## Project status (30 November 2026)
+## Project status (updated 10 December 2026)
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -67,14 +67,19 @@ Update 10 December 2026: the only AWS resources are the P2 SQS-first MVP describ
 | P3.1 PSA dataset acquisition and audit | Completed and verified | PR #5 |
 | P3.2 benchmark of unchanged P0 tower physics | Completed and verified | PR #6 |
 | P3.3 evaporative-fraction calibration | Completed; **candidate only, not adopted** | PR #7; `reports/p3/wct_psa_fevap_candidate_params.yaml` (`status: candidate_not_adopted`); `experiments/p0.yaml` unchanged |
-| P3.4 second real measurement source | **Not complete** (blocked by an external dependency) | See below |
+| P3.4 second independent measurement source | **Deferred by owner; not a deployment gate. Scientifically incomplete.** | No qualifying public direct-download dataset was found; see [P3.4 research](docs/p3/P3_4_DATA_ACQUISITION.md) |
 | P3.5 | Scientific scope **not defined**; integration and acceptance scope done | [`docs/PROJECT_COMPLETION_REPORT.md`](docs/PROJECT_COMPLETION_REPORT.md#p35-scope-proposed-and-implemented) |
 
-**P3.4 candidate outcomes.** No second dataset has been acquired:
+**P3.4 research outcome (10 December 2026).** No qualifying second independent dataset is publicly
+available for direct download under an acceptable open licence. NREL/GSA and TUM require access
+requests; IEEE DataPort CH3 is subscription-only and thermal-only; Head Baloki is summary-only and
+rejected; the PSA combined-cooling set is not independent; Mendeley and AquaSPICE lack the required
+measurements. No dataset was acquired.
 
-* Vanderbilt Engineering Science Building: **permission pending**. No licence or redistribution terms were found on any public source, so nothing was downloaded. Even with permission it has no makeup-water or evaporation measurement.
-* Mendeley "Cooling Tower Data" ([10.17632/ytwjtc2sr7.1](https://doi.org/10.17632/ytwjtc2sr7.1)): **rejected**. CC BY 4.0, but no humidity, wet-bulb, evaporation, makeup or blowdown measurements.
-* AquaSPICE pilot water treatment ([10.17632/249yhxbcvj.1](https://doi.org/10.17632/249yhxbcvj.1)): **rejected**. Water-treatment process data only, with no cooling-tower thermal or water-balance measurements.
+**Owner disposition (10 December 2026):** do not send access-request emails, pay for a subscription,
+or wait for external replies. P3.4 is deferred and is **not a deployment prerequisite**. Reopen it
+only if a suitable openly licensed dataset becomes directly downloadable without permission or
+payment. P3.4 remains scientifically incomplete; this does not change the limits stated below.
 
 **Scope of external validation.** The only real measurements used are 131 distinct steady-state
 points from one ~0.2 MWth pilot wet cooling tower at the Plataforma Solar de Almería (P3.1 to P3.3).

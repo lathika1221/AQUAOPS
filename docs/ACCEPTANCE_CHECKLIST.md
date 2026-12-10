@@ -1,8 +1,8 @@
 # AQUAOPS phase acceptance checklist
 
-Checked on 29 November 2026 against `main` at `5103f6d` and the PRs in the
-[completion report](PROJECT_COMPLETION_REPORT.md). `[x]` = met with the evidence shown;
-`[ ]` = not met, with the reason.
+Initial phase checks were recorded on 29 November 2026 against `main` at `5103f6d`. The P2
+SQS-first deployment and the P3.4 owner disposition were added on 10 December 2026.
+`[x]` = met with the evidence shown; `[ ]` = not met, with the reason.
 
 ## Final acceptance conditions
 
@@ -17,8 +17,9 @@ Checked on 29 November 2026 against `main` at `5103f6d` and the PRs in the
   Not deployed (condition does not require deployment).
 - [x] **4. P3.1 to P3.3 evidence and limitations accurately verified.** All P3 outputs
   regenerate byte for byte; P3.3 remains `candidate_not_adopted` (guarded by tests).
-- [x] **5. P3.4 and P3.5 honestly resolved or documented.** P3.4: blocked, with unblock criteria.
-  P3.5: scope undefined; integration and acceptance scope proposed and implemented.
+- [x] **5. P3.4 and P3.5 honestly resolved or documented.** P3.4: deferred by owner, scientifically
+  incomplete and explicitly not a deployment gate. P3.5: scope undefined; integration and acceptance
+  scope proposed and implemented.
 - [x] **6. Complete test suite and CI workflows pass.** `tests`, `p1-ci`, `p2-ci`, `experiment` green on main.
 - [x] **7. Documentation reflects the real implementation.** Integration audit in the completion
   report; stale trust-check counts corrected.
@@ -49,13 +50,18 @@ Checked on 29 November 2026 against `main` at `5103f6d` and the PRs in the
 - [x] IAM trust semantic check (18 cases)
 - [x] Cost estimate and teardown plan documented
 - [x] AWS deployment checklist prepared
-- [ ] Deployed and tested on AWS: **blocked** (no account, credentials, budget or approval)
-- [ ] Iceberg, Glue DQ, DMS, Spectrum, runtime IAM, CloudWatch/SNS/Budget exercised: **blocked** (need AWS)
-- [ ] EMR Serverless image built: **blocked** (base image registry unreachable from the build host)
+- [x] P2 SQS-first MVP deployed and accepted on AWS (10 December 2026); 42 resources, idempotency
+  verified, mapping Disabled and queues empty. See [P2_SQS_MVP.md](P2_SQS_MVP.md).
+- [ ] Remaining P2 AWS services (Kinesis path, Iceberg, Glue DQ, EMR, DMS, Spectrum, runtime IAM and
+  Redshift) deployed and exercised: **not deployed; each stage requires separate owner approval**.
+- [ ] EMR Serverless image built: **not yet built** (base image registry was unreachable from the
+  build host during the recorded attempt).
 
 ### P3
 - [x] P3.1 provenance, licence, checksums, mapping, units, limitations
 - [x] P3.2 unchanged-P0 benchmark
 - [x] P3.3 candidate fit and hold-out; `candidate_not_adopted`
-- [ ] P3.4 second independent source: **blocked** (Vanderbilt permission pending; Mendeley and AquaSPICE rejected)
+- [ ] P3.4 second independent source: **deferred by owner; scientifically incomplete and not a
+  deployment gate** (no suitable free direct-download dataset acquired; no outreach or paid access
+  authorised).
 - [x] P3.5 integration and acceptance scope (scientific scope undefined by the owner)

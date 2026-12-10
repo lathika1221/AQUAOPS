@@ -10,16 +10,21 @@ decisions. Newest entries last. Times are UTC.
 * No secrets in Git. `.env` stays local.
 * `experiments/p0.yaml`, its seed and P0 parameters are not changed to make anything pass.
 * P3.3 stays `candidate_not_adopted`.
-* External dataset search is frozen; P3.4 stays blocked until the owner supplies permission or a source.
+* P3.4 is deferred by the owner and is not a deployment prerequisite. Do not send access-request
+  emails, purchase subscriptions or wait for replies. Reopen only for a suitable openly licensed
+  dataset that is directly downloadable without permission or payment; until then P3.4 remains
+  scientifically incomplete. Synthetic data are never a substitute for this second real source.
 * P3.5 = integration and acceptance only, until the owner defines it.
 * Synthetic data are never described as real-world validation.
 * Figures are not re-rendered without an owner decision.
-* Deployment work is preparation only. No VM, domain, DNS, tunnel, AWS resource, `terraform apply` or
-  ECR push without the owner's explicit approval. Status labels: PREPARED AND TESTED LOCALLY, READY FOR
-  OWNER CONFIGURATION, BLOCKED BY OWNER INPUT, NOT DEPLOYED, LIVE AND VERIFIED (only after a real,
-  owner-verified deployment).
-* Cloud deployment is PAUSED (2026-12-01) until the owner approves an affordable recurring hosting budget
-  and the deployment itself. The E2E runbook stays as written for that day.
+* No VM, domain, DNS, tunnel, new AWS resource, `terraform apply` or ECR push without explicit
+  owner approval of scope, cost, access and teardown. The P2 SQS-first MVP is already deployed and
+  accepted under its prior approval; this does not authorise further AWS stages. Status labels:
+  PREPARED AND TESTED LOCALLY, READY FOR OWNER CONFIGURATION, BLOCKED BY OWNER INPUT, NOT DEPLOYED,
+  LIVE AND VERIFIED (only after a real, owner-verified deployment).
+* P1 public-demo cloud deployment remains PAUSED (2026-12-01) until the owner approves an
+  affordable recurring hosting budget and supplies the required host, access and tunnel inputs.
+  This does not change the separately approved and completed P2 SQS-first MVP.
 * 2026-12-03 to 2026-12-10: the owner approved the P2 SQS-first MVP in ap-southeast-2 (USD 10 a month
   ceiling), step by step. It is the only AWS deployment; the P1 public demo stays paused and P2 stages
   1-4 stay not deployed. The SQS mapping stays Disabled outside an owner-approved test window.
@@ -66,18 +71,22 @@ decisions. Newest entries last. Times are UTC.
 | 2026-12-10 05:54-06:14 | Mandatory acceptance run on `main` 29cd7a3 (owner-approved enable, run, disable) | **PASSED.** Event `65486403022ef93fb5ec25d5f702a918` (01:00Z, owner-approved instead of 00:00Z, already applied by the smoke test because event ids ignore the replay id): scored once, `warming_up` / `partial_warmup`; duplicate 6.5 min later detected, no second score; 2 invocations, 0 errors; mapping Disabled; queues 0/0; 42 managed; alarms OK; teardown review ok, not applied | `.p2/acceptance/REPORT.md` (git-ignored, owner's machine); [docs/P2_SQS_MVP.md §8](P2_SQS_MVP.md#8-deployment-and-acceptance-on-aws-december-2026) |
 | 2026-12-10 | Documentation close-out of the SQS-first MVP (README, P2 status, stages, completion report, this ledger) | docs only; no code, Terraform, AWS or state change | PR #23 |
 | 2026-12-10 ~13:20 UTC | Read-only re-verification of the deployed MVP (describe/list/get only) | state matches the acceptance record: 42 managed, Lambda Active on the approved digest, mapping Disabled, queues 0/0, lake 3 raw / 2 scores / 1 DQ, alarms OK; `NumberOfEmptyReceives` 0 every hour after the disable. No plan, apply, message or invocation | [docs/P2_SQS_MVP.md §8](P2_SQS_MVP.md#read-only-re-verification-10-december-2026-about-1320-utc) |
+| 2026-12-10 | Owner decision: stop P3.4 access-request and paid-download work | P3.4 deferred; no second dataset acquired; P3.4 explicitly removed as a deployment prerequisite. No emails sent and no purchase made. | Owner instruction; [P3.4 acquisition record](p3/P3_4_DATA_ACQUISITION.md) |
 
 ### Current status (2026-12-10)
 
 * P2 SQS-first MVP: **DEPLOYED AND ACCEPTED · IDLE** (42 resources, Lambda Active on the approved digest,
   polling Disabled, queues empty). Anomaly detection on AWS not verified (warm-up only).
-* P2 stages 1-4 and the P1 public demo: NOT DEPLOYED.
-* P3.3 stays `candidate_not_adopted`; P3.4 stays blocked by an external dependency; P3.5 stays undefined.
+* Remaining P2 stages and the P1 public demo: NOT DEPLOYED.
+* P3.3 stays `candidate_not_adopted`; P3.4 is deferred by owner and is not a deployment gate;
+  P3.5 stays undefined.
 * Open: root user security NOT VERIFIED (owner-deferred); actual spend unmeasured; the reviewed destroy
   plan is not to be applied without a new owner decision.
 
 ## Resume here
 
-Open items are only the external blockers in the
-[completion report](PROJECT_COMPLETION_REPORT.md#remaining-blockers-exact). Before new work:
-check `main` CI is green and re-read the standing decisions above.
+P2 SQS-first MVP is complete. P3.4 is deferred and must not hold up deployment work. The P1 public
+demo still needs its owner-approved host/cost and owner-held SSH, hostname and tunnel inputs; no
+hosting resource can be created without them. Remaining P2 services require separate approval and
+are not needed to call the SQS-first MVP complete. Before new work, check `main` CI is green and
+re-read the standing decisions above.

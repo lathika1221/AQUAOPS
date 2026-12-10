@@ -1,13 +1,14 @@
 # P3.4: second independent measurement source, acquisition research
 
-Status: **research complete, no dataset acquired. P3.4 is not complete.**
+Status: **DEFERRED BY OWNER (10 December 2026). No dataset acquired. P3.4 remains scientifically
+incomplete and is not a deployment prerequisite.**
 Research date and access date for every source below: **2026-12-10** (UTC), unless a row says otherwise.
-Branch base: `main` at `b21bb7a` (merge of PR #23, all eight CI checks green on the PR head and on `main`).
+Acquisition screening was completed on 10 December 2026 against the project state after the
+P2 SQS-first MVP acceptance. This record is historical research; no access requests were sent.
 
-This document records where a second, independent, real-world cooling-tower dataset could come
-from, how each candidate was checked, which one to pursue, and how it would be used once it is in
-hand. Nothing was downloaded into the repository, nobody was contacted, and no model parameter,
-P0 file or P3.3 candidate status was changed.
+This document records the screened candidates and the validation protocol that would apply only
+if a qualifying source becomes directly downloadable in future. Nothing was downloaded into the
+repository, nobody was contacted, and no model parameter, P0 file or P3.3 candidate status was changed.
 
 ## 1. Executive summary
 
@@ -31,9 +32,9 @@ P0 file or P3.3 candidate status was changed.
 * **Additional sources:** an IEEE DataPort data-centre chiller-plant dataset is **PARTIAL**
   (thermal only, no makeup or blowdown, unnamed facility, subscription download); the PSA combined
   cooling dataset is **REJECTED for P3.4** because it comes from the same facility and team as P3.1.
-* **Owner decisions needed** (section 8): approve sending the two drafted emails, decide whether a
-  thermal-only partial dataset is acceptable as a fallback, and decide the storage policy if
-  redistribution is refused.
+* **Owner disposition (10 December 2026):** no outreach, no access-request emails, no paid
+  subscription/download and no waiting period. P3.4 is deferred. Only a suitable openly licensed
+  dataset that can be downloaded directly without permission or payment may reopen this work.
 
 ## 2. What the existing model can actually be tested on
 
@@ -160,114 +161,30 @@ Any acquired data will follow the P3.1 pattern: originals never edited, SHA-256 
 provenance committed, and raw files committed only if the licence permits redistribution;
 otherwise fetched at run time into a git-ignored path.
 
-## 6. Recommendation
+## 6. Owner disposition (10 December 2026)
 
-| Criterion | NREL/GSA | TUM | IEEE CH3 | Head Baloki |
-|---|---|---|---|---|
-| Scientific relevance to P0 water balance | High (metered M, B, conductivity) | Medium-high (metered M, B, EC; no ambient) | Low (thermal only) | Low |
-| Data availability now | Request | Request | Subscription | None |
-| Measurement coverage | Best for water; thermal uncertain | Good for loop and chemistry | Good thermal | Summary only |
-| Licensing clarity | Pending | Pending (operator) | Clear | n/a |
-| Feasibility | Uncertain (old project) | Plausible (active group, recent) | High (pay and download) | Low |
+The owner has directed that the project must not wait for a second dataset. The search record above
+found no qualifying openly licensed dataset available for direct download without access requests
+or payment.
 
-* **Primary: NREL/GSA Lloyd D. George Courthouse.** Ask for the minute-level logger files for the
-  baseline and evaluation periods, plus any BAS trend of condenser water supply and return
-  temperature and chiller load, and written terms of use.
-* **Backup: TUM open cooling tower.** Ask for the two campaign series (or the recharge,
-  desalination, EC, temperature and flow channels only), the site's approximate location for
-  matching weather data, and the operator's terms.
-* **Fallback for a partial thermal holdout only:** IEEE DataPort CH3, if the owner accepts a
-  subscription cost and a thermal-only result. It cannot test any water relation.
-* **Not pursued:** Head Baloki (optional low-priority email in section 7.3 if the owner wants it),
-  PSA combined cooling (not independent).
+* Do not send the NREL/GSA, TUM or Head Baloki drafts.
+* Do not purchase the IEEE DataPort subscription or any other paid dataset.
+* Do not wait for replies or contact another facility.
+* Leave P3.4 **deferred and scientifically incomplete**. It is **not** a deployment gate.
+* Reopen P3.4 only if a suitable independent, real-world dataset becomes directly downloadable
+  under an openly stated licence without permission or payment.
 
-If both requests fail or go unanswered after about four weeks, the honest outcome is that P3.4
-remains blocked, and the next route is a direct approach to an operator who meters makeup and
-blowdown (for example a university central plant or a data-centre operator with published WUE),
-which is an owner-level decision.
+The existing PSA dataset remains the only independent real-measurement source used for P3.1 to
+P3.3. Do not combine partial datasets, infer unmeasured values or present synthetic data as a
+second real-world source.
 
-## 7. Access-request drafts and validation protocol
+## 7. Validation protocol for a future qualifying dataset
 
-### 7.1 Draft A: NREL/GSA (not sent)
+The earlier NREL/GSA, TUM and Head Baloki email drafts were never sent and are retired.
+They have been removed from the active work plan; do not send them. No access-request or reply-
+follow-up work is planned.
 
-**To:** `cebt@gsa.gov`; cc `jay.fine@gsa.gov` (from the 2020 report; confirm before sending). Consider
-also the NREL/NLR technical-report contact once the owner finds a current address for the authors.
-**Subject:** Request for M&V data from the Lloyd D. George Courthouse cooling tower study (NREL/TP-7A40-76756)
-
-> Dear GSA Center for Emerging Building Technologies team,
->
-> I am a researcher working on AQUAOPS, an open research project that models cooling-tower water
-> use (evaporation, blowdown and cycles of concentration) from first principles. I would like to
-> test the model against independent field measurements, and the 2020 NREL report *Continuous
-> Monitoring and Partial Water Softening for Cooling Tower Water Treatment* (NREL/TP-7A40-76756)
-> describes exactly the measurements needed: minute-level makeup and blowdown flow, conductivity,
-> condenser water flow and ambient conditions at the Lloyd D. George U.S. Courthouse.
->
-> Would GSA and NREL be willing to share the logged data from the baseline (September 2018) and
-> evaluation (July to October 2019) periods? Specifically:
->
-> 1. makeup and blowdown flow (including the AWT skid flows), with meter identifiers and units;
-> 2. makeup and recirculating/blowdown conductivity;
-> 3. ambient dry-bulb temperature and relative humidity;
-> 4. condenser water flow and, if trended in the building automation system, condenser water
->    supply and return temperatures and chiller load or status;
-> 5. any notes on meter calibration, data gaps and overflow events.
->
-> The data would be used only for model validation, never to fit model parameters, and the results
-> would credit GSA, NREL and the report. Please let me know what terms apply: whether the data may
-> be redistributed with the project, or only used with aggregate results published, and how you
-> would like it cited. If the building should not be named, I will follow your guidance.
->
-> Thank you for considering this request.
->
-> Kind regards,
-> [Owner name, affiliation, contact]
-
-### 7.2 Draft B: TUM (not sent)
-
-**To:** `tbaumann@tum.de` (corresponding author, as printed in the article); optionally cc Lilly Zacherl
-once a current address is confirmed.
-**Subject:** Data request: open cooling tower campaigns in Zacherl and Baumann, ACS Eng. Au 2025
-
-> Dear Professor Baumann,
->
-> I read your article "Digital Twin of an Open Cooling Tower: Experimental Studies and Numerical
-> Validation" (ACS Engineering Au 2025, 5, 347-358) with interest. I work on AQUAOPS, an open
-> research project that models cooling-tower water use from a water and dissolved-solids balance,
-> and I am looking for an independent field dataset to test it on.
->
-> Would you and the plant operator be willing to share the two campaign records (summer 2022 and
-> spring 2023, 5 to 6 minute resolution)? The channels most useful to me are recharge and
-> desalination volumes, loop electrical conductivity, the temperatures before and after the tower,
-> the loop volumetric flow, and the operator's evaporation or heat-load figures with a note on how
-> they were obtained. If ambient air temperature and humidity were logged, or if you could indicate
-> the nearest weather station, that would allow a wet-bulb comparison.
->
-> The data would be used only to evaluate an unchanged model, not to calibrate it, and any result
-> would cite your article. I would follow whatever conditions you and the operator set, including
-> anonymisation, no redistribution, or sharing only aggregate results.
->
-> With thanks and kind regards,
-> [Owner name, affiliation, contact]
-
-### 7.3 Optional draft C: Head Baloki authors (not sent; low priority)
-
-**To:** `muhammadusman@uet.edu.pk`, `m.mujtaba@uet.edu.pk`
-**Subject:** Raw data request: Head Baloki cooling tower, PLOS ONE e0351944 (2026)
-
-> Dear Dr Usman and Dr Abbas,
->
-> Thank you for your PLOS ONE article on cooling-tower performance at the Head Baloki power plant.
-> The Data Availability statement says all relevant data are within the manuscript, but only
-> summary statistics appear in Table 1. Could you share the 243 operating samples with their dates,
-> and say which of blowdown, evaporation and makeup were metered and which were calculated? I also
-> noticed that several means in Table 1 exceed the corresponding maxima; a corrected table would
-> help. The data would be used only to evaluate an unchanged model, with citation of your article.
->
-> Kind regards,
-> [Owner name, affiliation, contact]
-
-### 7.4 Proposed P3.4 validation protocol (fixed before any data are opened)
+### 7.1 Proposed P3.4 validation protocol (fixed before any data are opened)
 
 **Holdout rules**
 
@@ -344,36 +261,23 @@ failure is reported as a failure; it does not trigger refitting within P3.4.
 * **Partial thermal validation** = T1/T2 only (TUM without ambient data, or IEEE CH3). It tests the
   fixed approach and range assumptions only.
 
-### 7.5 What P3.4 will not claim
+### 7.2 What P3.4 will not claim
 
 No tier validates leak detection, stuck-valve or meter-drift detection, anomaly detection,
 forecasting, P1 streaming or P2 cloud processing: none of the candidates has labelled fault events,
 and none is the simulated 10 MW data-centre facility. A thermal-only dataset will not be described
 as validating water consumption.
 
-## 8. Remaining blockers and owner decisions
+## 8. Status and reopen condition
 
-**Blockers**
+There is no active P3.4 action. No contact has been made and none is authorised or planned under
+this decision. The access-request drafts were never sent and are retired. No subscription or paid
+download will be purchased, and there is no reply-waiting period.
 
-1. No candidate has public raw data with a usable licence. P3.4 cannot be completed until a data
-   owner responds.
-2. For the primary target, it is unknown whether the 2018-2019 files were retained and whether
-   condenser water temperatures were trended (needed for any evaporation-per-heat test).
-3. For the backup, the operator is unnamed, and no ambient data were reported.
-
-**Owner decisions**
-
-1. **Send Draft A (NREL/GSA)?** From which name and address, and with what affiliation.
-2. **Send Draft B (TUM)?** Same question. Sending both at once is recommended, since either may
-   not answer.
-3. **Send optional Draft C (Head Baloki)?** Recommended: no, unless the owner wants it on record.
-4. **Accept a partial thermal holdout** (IEEE DataPort CH3, subscription cost) if both requests
-   fail? It would not test water use.
-5. **Storage policy if redistribution is refused:** run-time fetch into a git-ignored path with
-   only checksums, provenance and aggregates committed (the approach already described for
-   Vanderbilt in `EXTERNAL_DATASETS.md`).
-6. **Timebox:** how long to wait for replies before recording P3.4 as blocked again (recommended:
-   four weeks from sending).
+P3.4 remains incomplete because a second independent real-world measurement source was not
+acquired. This is a documented research limitation, **not a deployment blocker**. Reopen only when
+a qualifying openly licensed dataset can be downloaded directly without a request, login-gated
+permission or payment.
 
 ## 9. References (all accessed 2026-12-10)
 

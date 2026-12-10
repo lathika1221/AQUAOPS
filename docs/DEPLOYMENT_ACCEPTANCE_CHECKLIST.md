@@ -3,13 +3,15 @@
 A target may be labelled **LIVE AND VERIFIED** in `docs/PROJECT_LEDGER.md` and the README only
 after every applicable box below is ticked by the owner on the real environment, with the
 evidence linked. Until then the labels stay PREPARED AND TESTED LOCALLY, READY FOR OWNER
-CONFIGURATION, BLOCKED BY OWNER INPUT or NOT DEPLOYED. Nothing below has been ticked: no
-environment exists yet.
+CONFIGURATION, BLOCKED BY OWNER INPUT or NOT DEPLOYED. The P1 public demo has not been deployed.
+The P2 SQS-first MVP is a separate AWS target and has already been deployed and accepted; see
+[`P2_SQS_MVP.md`](P2_SQS_MVP.md).
 
-**Status on 1 December 2026: CLOUD DEPLOYMENT PAUSED** (no budget for recurring hosting). The local
+**P1 status on 10 December 2026: public cloud hosting remains paused** pending the owner-approved
+host and recurring-cost decision plus the required SSH, hostname and tunnel inputs. The local
 demonstration evidence in [`reports/local-demo/`](../reports/local-demo/README.md) covers the same
-stack on one local machine. It is **not** evidence for any box below, all of which need the real
-environment.
+stack on one local machine; it is **not** evidence for the P1 public-hosting checks below. The P2
+SQS-first MVP has its own deployed acceptance evidence in [`P2_SQS_MVP.md`](P2_SQS_MVP.md).
 
 ## Before any deployment (repository)
 
@@ -41,7 +43,12 @@ Stack
 
 ## P2 AWS, per stage
 
-For each stage 1–4 that is deployed:
+The SQS-first MVP was deployed and accepted on 10 December 2026. Its verification record is
+[`P2_SQS_MVP.md` section 8](P2_SQS_MVP.md#8-deployment-and-acceptance-on-aws-december-2026).
+Polling is Disabled and the queues are empty. Do not reopen that deployment as part of P3.4 or
+the P1 public-demo work.
+
+For each additional stage 1–4 that is deployed:
 - [ ] Stage 0 checklist complete ([P2_AWS_DEPLOYMENT_STAGES.md](P2_AWS_DEPLOYMENT_STAGES.md#stage-0-account-and-access-checklist-owner))
 - [ ] Written approval of account, region, saved plan file and cost line, recorded in the ledger
 - [ ] `terraform show <stage>.tfplan` reviewed: resource count matches the stage (81 / 87 / 87 / 104) or every difference explained
