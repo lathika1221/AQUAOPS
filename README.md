@@ -54,7 +54,7 @@ Update 10 December 2026: the only AWS resources are the P2 SQS-first MVP describ
 | Cloud deployment | **Prepared but paused**: [`docs/P1_E2E_DEPLOYMENT.md`](docs/P1_E2E_DEPLOYMENT.md) (E2E Networks, Chennai), [`docs/P1_PUBLIC_DEPLOYMENT.md`](docs/P1_PUBLIC_DEPLOYMENT.md), [`docs/P2_AWS_DEPLOYMENT_STAGES.md`](docs/P2_AWS_DEPLOYMENT_STAGES.md) |
 | Cloud deployment performed | **P2 SQS-first MVP: deployed and accepted** (10 December 2026). **P1 public demo: not hosted**; its VM, hostname and tunnel are still owner inputs. Other P2 stages are not deployed. |
 
-## Project status (30 November 2026)
+## Project status (updated 10 December 2026)
 
 | Phase | Status | Evidence |
 |---|---|---|
