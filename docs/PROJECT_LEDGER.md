@@ -22,8 +22,9 @@ decisions. Newest entries last. Times are UTC.
   accepted under its prior approval; this does not authorise further AWS stages. Status labels:
   PREPARED AND TESTED LOCALLY, READY FOR OWNER CONFIGURATION, BLOCKED BY OWNER INPUT, NOT DEPLOYED,
   LIVE AND VERIFIED (only after a real, owner-verified deployment).
-* Cloud deployment is PAUSED (2026-12-01) until the owner approves an affordable recurring hosting budget
-  and the deployment itself. The E2E runbook stays as written for that day.
+* P1 public-demo cloud deployment remains PAUSED (2026-12-01) until the owner approves an
+  affordable recurring hosting budget and supplies the required host, access and tunnel inputs.
+  This does not change the separately approved and completed P2 SQS-first MVP.
 * 2026-12-03 to 2026-12-10: the owner approved the P2 SQS-first MVP in ap-southeast-2 (USD 10 a month
   ceiling), step by step. It is the only AWS deployment; the P1 public demo stays paused and P2 stages
   1-4 stay not deployed. The SQS mapping stays Disabled outside an owner-approved test window.
@@ -76,7 +77,7 @@ decisions. Newest entries last. Times are UTC.
 
 * P2 SQS-first MVP: **DEPLOYED AND ACCEPTED · IDLE** (42 resources, Lambda Active on the approved digest,
   polling Disabled, queues empty). Anomaly detection on AWS not verified (warm-up only).
-* P2 SQS-first MVP: **complete**. Remaining P2 stages and the P1 public demo: NOT DEPLOYED.
+* Remaining P2 stages and the P1 public demo: NOT DEPLOYED.
 * P3.3 stays `candidate_not_adopted`; P3.4 is deferred by owner and is not a deployment gate;
   P3.5 stays undefined.
 * Open: root user security NOT VERIFIED (owner-deferred); actual spend unmeasured; the reviewed destroy
