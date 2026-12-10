@@ -3,7 +3,8 @@
 Status: **DEFERRED BY OWNER (10 December 2026). No dataset acquired. P3.4 remains scientifically
 incomplete and is not a deployment prerequisite.**
 Research date and access date for every source below: **2026-12-10** (UTC), unless a row says otherwise.
-Branch base: `main` at `b21bb7a` (merge of PR #23, all eight CI checks green on the PR head and on `main`).
+Acquisition screening was completed on 10 December 2026 against the project state after the
+P2 SQS-first MVP acceptance. This record is historical research; no access requests were sent.
 
 This document records the screened candidates and the validation protocol that would apply only
 if a qualifying source becomes directly downloadable in future. Nothing was downloaded into the
