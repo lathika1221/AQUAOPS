@@ -7,8 +7,10 @@ Date: 29 November 2026. Baseline: `main` at `5103f6dd5b8ee6409e656c73cc1c049d698
 monitoring platform for data-centre cooling water. Facility data are **simulated**
 (`synthetic = true`); weather is real ERA5 reanalysis. The only real plant measurements are 131
 steady-state points from one ~0.2 MWth pilot cooling tower (PSA, P3). Nothing here is a
-real-world validation of leak detection, streaming, fault classification or forecasting, and
-nothing has been deployed to AWS. The platform never controls equipment.
+real-world validation of leak detection, streaming, fault classification or forecasting. At the
+date of this report nothing had been deployed to AWS; since 10 December 2026 only the P2 SQS-first
+MVP is ([update below](#update-10-december-2026-p2-sqs-first-mvp-on-aws)). The platform never
+controls equipment.
 
 Status categories used below: **COMPLETE AND VERIFIED**, **IMPLEMENTED BUT NOT DEPLOYED**,
 **BLOCKED BY EXTERNAL DEPENDENCY**, **NOT STARTED**, **NOT APPLICABLE**.
@@ -22,8 +24,9 @@ Status categories used below: **COMPLETE AND VERIFIED**, **IMPLEMENTED BUT NOT D
 | P1 real-time platform (local) | COMPLETE AND VERIFIED (local, simulated data) | `p1-ci` [46292949305](https://github.com/lathika1221/AQUAOPS/actions/runs/46292949305); local smoke, 15 integration tests, full replay, failure injection |
 | P1 local demonstration (1 Dec 2026) | COMPLETE AND VERIFIED (local Docker, simulated data) | [`docs/LOCAL_DEMO_RUNBOOK.md`](LOCAL_DEMO_RUNBOOK.md); evidence in [`reports/local-demo/`](../reports/local-demo/README.md) |
 | P1 public cloud deployment (E2E Networks) | **CLOUD DEPLOYMENT PAUSED**; NOT DEPLOYED | No hosting budget; [`docs/P1_E2E_DEPLOYMENT.md`](P1_E2E_DEPLOYMENT.md) kept for later |
-| P2 AWS-native platform | IMPLEMENTED BUT NOT DEPLOYED | `p2-ci` [46292949259](https://github.com/lathika1221/AQUAOPS/actions/runs/46292949259); local 38 tests, Terraform validate/test/plan offline |
-| P2 deployment to AWS | BLOCKED BY EXTERNAL DEPENDENCY | No AWS account, credentials, budget or approval; see [checklist](#aws-deployment-checklist-p2) |
+| P2 AWS-native platform | IMPLEMENTED BUT NOT DEPLOYED (except the SQS-first MVP, next row) | `p2-ci` [46292949259](https://github.com/lathika1221/AQUAOPS/actions/runs/46292949259); local 38 tests, Terraform validate/test/plan offline |
+| P2 SQS-first MVP on AWS (10 Dec 2026) | **DEPLOYED AND ACCEPTED · IDLE** (polling Disabled) | 42 resources; mandatory acceptance passed; [update below](#update-10-december-2026-p2-sqs-first-mvp-on-aws) |
+| P2 deployment of the rest (Kinesis path, Glue, EMR, Aurora, DMS, Redshift) | NOT DEPLOYED | Was blocked by the missing account until 3 Dec 2026; now needs owner approval per stage, and a Lambda concurrency quota for the Kinesis consumers |
 | P3.1 PSA dataset acquisition and audit | COMPLETE AND VERIFIED | PR #5; outputs regenerate byte for byte |
 | P3.2 benchmark of unchanged P0 tower physics | COMPLETE AND VERIFIED | PR #6; outputs regenerate byte for byte |
 | P3.3 f_evap calibration | COMPLETE AND VERIFIED as a candidate; **`candidate_not_adopted`** | PR #7, #8, #9; guard tests in PR #11 |
@@ -146,6 +149,30 @@ Nothing below may start until the project owner approves each item in writing.
    check the leftover listing and Cost Explorer two days later ([`docs/p2/TEARDOWN.md`](p2/TEARDOWN.md)).
    The account-level DMS roles are outside the environment teardown by design.
 
+### Update 10 December 2026: P2 SQS-first MVP on AWS
+
+**DEPLOYED AND ACCEPTED · IDLE.** Only the SQS-first MVP ([`docs/P2_SQS_MVP.md`](P2_SQS_MVP.md)) is
+on AWS (account ending 5839, ap-southeast-2), deployed in owner-approved steps from 3 to 9 December
+2026. Evidence: the owner's 10 December 2026 mandatory acceptance report (git-ignored
+`.p2/acceptance/`), summarised in
+[`docs/P2_SQS_MVP.md` section 8](P2_SQS_MVP.md#8-deployment-and-acceptance-on-aws-december-2026).
+
+| Item | Result |
+|---|---|
+| Terraform | 42 managed resources (state serial 9) |
+| Lambda `aquaops-dev-sqs-stream-processor` | Active on `sha256:5e365946bb76467a3c61ebd57a607e22197a8a75985ac284bb65c976e77be428` |
+| SQS polling | event source mapping **Disabled** after the run (saved plan, only `enabled` true to false) |
+| Queues | telemetry FIFO and DLQ both 0 visible, 0 in flight, 0 delayed |
+| Acceptance event | `65486403022ef93fb5ec25d5f702a918`, 2024-01-01T01:00Z (chosen with owner approval because event ids ignore the replay id and the 00:00Z event `61a59a5b0244423d18fc0ed7fe84fef1` was already applied by the smoke test) |
+| Original | offered 1, delivered 1, 0 permanent failures; scored once; ledger item added; checkpoint `events_applied` 1 to 2 |
+| Duplicate (6.5 min later) | same event id, delivered; recorded as DQ `duplicate` / `event_id_already_processed`; no second score; ledger and checkpoint unchanged |
+| Lambda | 2 invocations, 0 errors, 0 throttles; alarms OK |
+| Detector output | `warming_up` / `partial_warmup` (warm-up not complete): anomaly detection on AWS **not** verified |
+| Teardown | review passed (42 to destroy, none foreign); **not applied** |
+
+Open: root user security NOT VERIFIED (owner-deferred); actual spend not measured (no Cost
+Explorer API call); everything else in P2 not deployed.
+
 ## P3: external measurements
 
 | Sub-phase | Evidence | Limits |
@@ -216,8 +243,10 @@ validation. Each would need an owner decision.
 
 ## Remaining blockers (exact)
 
-1. **AWS deployment (P2)**: needs an AWS account id, region, credentials, a budget limit,
-   approved resource scope and teardown window from the owner. No AWS action has been taken.
+1. **AWS deployment (P2)**: as of 10 December 2026 the SQS-first MVP is deployed, accepted and
+   idle ([update](#update-10-december-2026-p2-sqs-first-mvp-on-aws)). The rest of P2 (Kinesis path,
+   Glue, EMR Serverless, Aurora, DMS, Redshift) needs a separate owner approval per stage and is
+   not deployed. Root user security of the account is not verified (owner-deferred).
 2. **P3.4**: needs written permission from the Vanderbilt data owner, or a different
    openly licensed dataset named by the owner. Nothing else can unblock it.
 3. **P3.5 scientific scope**: undefined; only integration and acceptance work was done.
