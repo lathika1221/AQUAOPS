@@ -13,7 +13,7 @@ MVP is ([update below](#update-10-december-2026-p2-sqs-first-mvp-on-aws)). The p
 controls equipment.
 
 Status categories used below: **COMPLETE AND VERIFIED**, **IMPLEMENTED BUT NOT DEPLOYED**,
-**BLOCKED BY EXTERNAL DEPENDENCY**, **NOT STARTED**, **NOT APPLICABLE**.
+**BLOCKED BY EXTERNAL DEPENDENCY**, **DEFERRED BY OWNER**, **NOT STARTED**, **NOT APPLICABLE**.
 
 ## Summary
 
@@ -30,7 +30,7 @@ Status categories used below: **COMPLETE AND VERIFIED**, **IMPLEMENTED BUT NOT D
 | P3.1 PSA dataset acquisition and audit | COMPLETE AND VERIFIED | PR #5; outputs regenerate byte for byte |
 | P3.2 benchmark of unchanged P0 tower physics | COMPLETE AND VERIFIED | PR #6; outputs regenerate byte for byte |
 | P3.3 f_evap calibration | COMPLETE AND VERIFIED as a candidate; **`candidate_not_adopted`** | PR #7, #8, #9; guard tests in PR #11 |
-| P3.4 second independent measurement source | BLOCKED BY EXTERNAL DEPENDENCY | Vanderbilt permission pending; Mendeley and AquaSPICE rejected |
+| P3.4 second independent measurement source | **DEFERRED BY OWNER; not a deployment gate** | No qualifying free, openly licensed direct-download source found; no dataset acquired; no outreach or paid access authorised |
 | P3.5 | Scope undefined by the owner; integration and acceptance scope proposed and implemented (below). No new scientific feature: NOT STARTED and not proposed | PR #11, this report |
 | Automated equipment control | NOT APPLICABLE (excluded by design) | Advisory-only CHECK constraints; human-only action triggers |
 | MWAA | NOT APPLICABLE (excluded by the owner) | Airflow runs locally and in Docker Compose |
@@ -186,20 +186,19 @@ Explorer API call); everything else in P2 not deployed.
 The P3 regression tests (`tests/test_p3_*.py`) pass in CI; numerically fragile bootstrap
 outputs are checked by invariants with documented tolerances (PRs #8 and #9).
 
-### P3.4 blocker
+### P3.4 deferred by owner (10 December 2026)
 
-* Vanderbilt Engineering Science Building: **permission pending**. No licence anywhere; data host
-  unreachable from the sandbox; even with permission it has no makeup or evaporation measurement.
-* Mendeley 10.17632/ytwjtc2sr7.1: **rejected** (no humidity, wet bulb, evaporation, makeup or blowdown).
-* AquaSPICE 10.17632/249yhxbcvj.1: **rejected** (water treatment only).
+The 10 December acquisition review found no qualifying second independent dataset that is openly
+licensed and directly downloadable without access requests or payment. The nearest candidates are
+documented in [`docs/p3/P3_4_DATA_ACQUISITION.md`](p3/P3_4_DATA_ACQUISITION.md): NREL/GSA and TUM
+require requests; IEEE DataPort CH3 is subscription-only and thermal-only; Head Baloki is summary-only;
+the PSA combined-cooling data are not independent. No second dataset was acquired.
 
-What would unblock it is recorded in
-[`docs/p3/EXTERNAL_DATASETS.md`](p3/EXTERNAL_DATASETS.md#what-would-unblock-p34): written permission
-from the Vanderbilt data owner (use, redistribution, attribution, preprocessing options), or
-permission to use without redistribution (git-ignored run-time fetch, checksums only committed),
-or a different openly licensed source named by the owner with ambient humidity, tower water
-temperatures, circulation flow and a makeup or evaporation measurement. Dataset searching
-stays frozen until then.
+Owner disposition: do not send access-request emails, buy a subscription or wait for replies.
+P3.4 remains scientifically incomplete but is **deferred and not a deployment prerequisite**.
+Reopen only if a suitable openly licensed dataset becomes directly downloadable without permission
+or payment. The existing PSA-only validation limits remain unchanged; synthetic facility data are
+not a substitute.
 
 ### P3.5 scope (proposed and implemented)
 
@@ -247,8 +246,8 @@ validation. Each would need an owner decision.
    idle ([update](#update-10-december-2026-p2-sqs-first-mvp-on-aws)). The rest of P2 (Kinesis path,
    Glue, EMR Serverless, Aurora, DMS, Redshift) needs a separate owner approval per stage and is
    not deployed. Root user security of the account is not verified (owner-deferred).
-2. **P3.4**: needs written permission from the Vanderbilt data owner, or a different
-   openly licensed dataset named by the owner. Nothing else can unblock it.
+2. **P3.4**: deferred by owner and not a deployment blocker. The second independent real-world
+   dataset remains unacquired, so the scientific validation limitation must remain explicit. Nothing else can unblock it.
 3. **P3.5 scientific scope**: undefined; only integration and acceptance work was done.
 4. **Figure pixels on GitHub runners**: compared only in the baseline environment. Re-rendering
    the committed figures under a repository-stored Matplotlib rc is an open owner decision.
