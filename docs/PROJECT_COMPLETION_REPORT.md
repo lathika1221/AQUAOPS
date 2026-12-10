@@ -8,9 +8,9 @@ monitoring platform for data-centre cooling water. Facility data are **simulated
 (`synthetic = true`); weather is real ERA5 reanalysis. The only real plant measurements are 131
 steady-state points from one ~0.2 MWth pilot cooling tower (PSA, P3). Nothing here is a
 real-world validation of leak detection, streaming, fault classification or forecasting. At the
-date of this report nothing had been deployed to AWS; since 10 December 2026 only the P2 SQS-first
-MVP is ([update below](#update-10-december-2026-p2-sqs-first-mvp-on-aws)). The platform never
-controls equipment.
+original report baseline nothing had been deployed to AWS; on 10 December 2026 the P2 SQS-first
+MVP was deployed and accepted ([update below](#update-10-december-2026-p2-sqs-first-mvp-on-aws)).
+The platform never controls equipment.
 
 Status categories used below: **COMPLETE AND VERIFIED**, **IMPLEMENTED BUT NOT DEPLOYED**,
 **BLOCKED BY EXTERNAL DEPENDENCY**, **DEFERRED BY OWNER**, **NOT STARTED**, **NOT APPLICABLE**.
@@ -180,7 +180,7 @@ Explorer API call); everything else in P2 not deployed.
 | P3.1 | Zenodo 10.5281/zenodo.10806201 v1.0.0, CC BY 4.0, MD5 `ac94e0076a9217b58e032a2545bf9fc4`; SHA-256 manifest checked before every read; `scripts/audit_wct_psa.py` regenerated `reports/p3/` with no diff in this audit | One pilot tower, steady-state, no timestamps; 147 distinct rows; derived load 48 to 206 kW versus published 27 to 207 kW unresolved |
 | P3.2 | 131 distinct Exp2 + Exp3 points; unchanged P0: outlet temperature bias -11.48 K (MAE 11.53 K), range bias -0.86 K; regenerated with no diff | Tests tower relations only; P0's fixed 4 K approach does not fit this tower |
 | P3.3 | `f_evap_ref` 0.9122 (95 % CI 0.9075 to 0.9232), slope 0.00924/K (0.00837 to 0.01088) fitted on 92 Exp2 rated-flow rows; Exp3 hold-out (17) evaporation MAE 24.40 to 4.59 kg/h; regenerated with no diff | **`candidate_not_adopted`**; meter gain/offset is the dominant uncertainty; P0 clip 0.95 binds above about 29 C; `experiments/p0.yaml` unchanged |
-| P3.4 | Three candidates screened 2026-11-29; none acquired | See below |
+| P3.4 | 10 December 2026 acquisition screen; no qualifying direct-download source; none acquired | Deferred by owner; not a deployment gate |
 | P3.5 | Integration and acceptance scope implemented (below) | No new scientific feature |
 
 The P3 regression tests (`tests/test_p3_*.py`) pass in CI; numerically fragile bootstrap
@@ -229,7 +229,7 @@ validation. Each would need an owner decision.
 | Docker Compose | P1 stack verified locally and in CI; P2 Compose run in CI history (`reports/p2/airflow_compose/`) |
 | CI | All 4 workflows green on merged main |
 | Documentation | Stale counts fixed: `docs/p2/STATUS.md` and `docs/p2/TESTING.md` said 16 trust-check cases; there are 18. Older dated test counts in `docs/p1/TESTING.md` and `docs/p2/TESTING.md` are historical and left as dated |
-| Misleading claims | None found. README and `docs/p2/STATUS.md` state P2 is not deployed; P3 docs state the PSA tower is not a data-centre validation |
+| Misleading claims | README and `docs/p2/STATUS.md` distinguish the deployed SQS-first MVP from the remaining P2 services; P3 docs state the PSA tower is not a data-centre validation |
 | Minor | `scripts/p2_tf_plan_offline.sh` names the total of planned actions `resources_to_change`; the `actions` field beside it gives the true split. Left unchanged to keep the committed summaries stable |
 
 ## Pull requests
@@ -240,14 +240,14 @@ validation. Each would need an owner decision.
 | #11 | P0 input integrity and cross-phase boundary tests | `696cc86` |
 | #12 | Completion report, runbook, architecture, acceptance checklist, ledger, P3.4 record | see [ledger](PROJECT_LEDGER.md) |
 
-## Remaining blockers (exact)
+## Remaining deployment dependencies and research limitations
 
 1. **AWS deployment (P2)**: as of 10 December 2026 the SQS-first MVP is deployed, accepted and
    idle ([update](#update-10-december-2026-p2-sqs-first-mvp-on-aws)). The rest of P2 (Kinesis path,
    Glue, EMR Serverless, Aurora, DMS, Redshift) needs a separate owner approval per stage and is
    not deployed. Root user security of the account is not verified (owner-deferred).
-2. **P3.4**: deferred by owner and not a deployment blocker. The second independent real-world
-   dataset remains unacquired, so the scientific validation limitation must remain explicit. Nothing else can unblock it.
+2. **P3.4 research limitation**: deferred by owner, not a deployment blocker. The second independent
+   real-world dataset remains unacquired, so the scientific validation limitation must remain explicit.
 3. **P3.5 scientific scope**: undefined; only integration and acceptance work was done.
 4. **Figure pixels on GitHub runners**: compared only in the baseline environment. Re-rendering
    the committed figures under a repository-stored Matplotlib rc is an open owner decision.
